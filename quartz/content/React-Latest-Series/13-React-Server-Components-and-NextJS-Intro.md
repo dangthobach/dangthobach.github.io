@@ -19,12 +19,13 @@ Hãy tưởng tượng bạn đặt một bộ đồ chơi Lego.
 - **Server Components (RSC):** Người ta lắp ráp sẵn bộ đồ chơi ở xưởng (Server) rồi mới gửi thành phẩm đến cho bạn. Bạn chỉ việc bày ra chơi thôi, không tốn sức lắp ráp nữa.
 
 ### So sánh Server vs Client:
+
 ```mermaid
 graph LR
     subgraph "Server (Xưởng sản xuất)"
     A[Lấy dữ liệu từ DB] --> B[Render Component thành HTML]
     end
-    B -- Gửi HTML nhẹ về --> C[Trình duyệt (Người dùng)]
+    B -- Gửi HTML nhẹ về --> C["Trình duyệt (Người dùng)"]
     subgraph "Client (Trình duyệt)"
     C --> D[Hiển thị ngay lập tức]
     D --> E[Tải thêm JS cho các nút bấm]

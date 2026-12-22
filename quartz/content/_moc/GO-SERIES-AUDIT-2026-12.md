@@ -98,3 +98,29 @@ tags: [go, audit, depth-pass, moc]
   - [[Rust-Zero-To-Hero/Bai-11-Axum-Middleware-Error|Bài 11 §2.1]]: thiếu `use axum::http::StatusCode` **và** thứ tự `RequestBodyLimitLayer` làm chuỗi layer không biên dịch (E0277); đã sửa tại chỗ và biên dịch lại với axum 0.8.9 / tower-http 0.6.11 `[chạy]`.
   - [[Rust-Zero-To-Hero/Bai-13-Serde-Reqwest-JWT|Bài 13]]: trích dẫn "Bài 11 §3" đổi thành "§1 và §3.2".
 - **Còn bị giới hạn:** `proxy.golang.org` vẫn bị chặn *trong phiên này* (cấu hình mới thường chỉ áp dụng cho chat mới) ⇒ phần framework Go chưa chạy lại với module thật; Docker daemon vẫn không có.
+
+
+## Rà soát cú pháp Mermaid — 23/12/2026
+
+- **Phương pháp:** tách mọi khối ```` ```mermaid ```` bằng tìm kiếm của Obsidian, chạy `mermaid.parse()` (mermaid 11, Node + jsdom) trên từng khối. 487 khối / 205 file `[chạy]`. Chỉ kiểm cú pháp (parse), **chưa** kiểm hiển thị thực tế trong Obsidian.
+- **Lỗi trong file đã sửa: 5 khối, đã vá tại chỗ và parse lại đều qua.**
+  - [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Go Bài 2]] §4, [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|Go Bài 4]] §0, [[Go-Zero-To-Hero/Bai-6-Interfaces-Generics|Go Bài 6]] §0 và §2: nhãn node có `(`, `{`, `:` hoặc `\n` nằm ngoài ngoặc kép ⇒ đặt nhãn trong `"…"`, đổi `\n` thành `<br/>`.
+  - [[Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced|Rust Bài 9b]] §1.1: `stateDiagram` không cho `::` trong nhãn chuyển trạng thái (`Poll::Pending`) ⇒ bỏ `::`.
+- **Phát hiện thêm ở Bài 9b:** ô cảnh báo §6.3 cũng khuyên `as _` (sai, xem đính chính E0034); đã thêm đính chính cuối bài.
+- **Còn lỗi ở 7 file ngoài hai series này (chưa sửa, không nằm trong đợt sửa của mình):** `Microservices-Patterns/Kafka-Configuration-Deep-Dive` (2 khối, `Note over` với 3 participant), `BPMP-Platform/BPMP-Architecture-Technology-Deep-Dive` (2 khối, sequenceDiagram), `Performance-System-Programming/.../01-Calamine-Cross-Language-Benchmark`, `concepts/data-binding-one-way-vs-two-way`, `concepts/ssr-vs-csr-deep-dive`, `Angular-Latest-Series/15-Change-Detection-and-OnPush`, `React-Latest-Series/13-React-Server-Components-and-NextJS-Intro`.
+
+
+## Cập nhật Mermaid — 23/12/2026 (khối ngoài phạm vi)
+
+Đã xử lý 9 khối mermaid từng báo lỗi ở 7 file ngoài series Rust/Go. Parser mermaid@11 (`mermaid.parse`) chạy lại trên 487 khối toàn vault: không còn khối nào lỗi thật.
+
+**Đã sửa thật (7 khối, 5 file):**
+- `Microservices-Patterns/Kafka-Configuration-Deep-Dive.md` (§3.0.4): 2 sequenceDiagram dùng `Note over C1,C2,C3`, vì `Note over` chỉ nhận tối đa 2 participant. Đổi thành `Note over C1,C3`.
+- `BPMP-Platform/BPMP-Architecture-Technology-Deep-Dive.md` (§6, §11): dấu `;` trong nội dung message (`Verify workload and actor; evaluate...`, `BEGIN; inbox...; COMMIT`). Parser coi `;` là dấu kết thúc câu lệnh, nên đã đổi thành dấu phẩy.
+- `Performance-System-Programming/03-Data-Format-Parsing/01-Calamine-Cross-Language-Benchmark.md`: `participant X as "..."` (alias có dấu nháy kép) không hợp lệ. Đã bỏ nháy, ghi `<row>`, `<c>` bằng entity `#lt;` / `#gt;`.
+- `Angular-Latest-Series/15-Change-Detection-and-OnPush.md` (§8): nhãn node có `()` chưa được bọc nháy. Đã bọc nháy.
+- `React-Latest-Series/13-React-Server-Components-and-NextJS-Intro.md`: nhãn `C[Trình duyệt (Người dùng)]` chưa được bọc nháy. Đã bọc nháy.
+
+**Dương tính giả (2 khối, không sửa):** `concepts/data-binding-one-way-vs-two-way.md` và `concepts/ssr-vs-csr-deep-dive.md`. Hai lỗi "stray K" và `"ve"` là do bước ghép các cửa sổ kết quả tìm kiếm của chính script rà soát (lệch offset ở ký tự đa byte), không có trong file thật. Đã đối chiếu: nội dung file đúng, API từ chối ghi đè vì nội dung đã giống hệt.
+
+Lưu ý: kiểm tra này chỉ là parse cú pháp. Nó không bảo đảm Obsidian vẽ đúng bố cục.

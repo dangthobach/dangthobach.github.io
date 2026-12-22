@@ -628,7 +628,7 @@ sequenceDiagram
     GC->>C1: STOP — REBALANCE_IN_PROGRESS
     GC->>C2: STOP — REBALANCE_IN_PROGRESS
 
-    Note over C1,C2,C3: ⏸️ TOÀN BỘ GROUP DỪNG CONSUME<br/>(downtime thường 10-30s)
+    Note over C1,C3: ⏸️ TOÀN BỘ GROUP DỪNG CONSUME<br/>(downtime thường 10-30s)
 
     C1->>GC: JoinGroup (rejoin)
     C2->>GC: JoinGroup (rejoin)
@@ -640,7 +640,7 @@ sequenceDiagram
     GC->>C2: SyncGroup → P1,P2
     GC->>C3: SyncGroup → P3
 
-    Note over C1,C2,C3: ▶️ Resume consuming với assignment mới
+    Note over C1,C3: ▶️ Resume consuming với assignment mới
 ```
 
 **Cooperative Rebalance (Kafka 2.4+) — Minimal Disruption:**
@@ -661,7 +661,7 @@ sequenceDiagram
     C2->>GC: P3 revoked
     GC->>C3: Assign P3
 
-    Note over C1,C2,C3: ▶️ Chỉ P3 bị gián đoạn trong vài giây<br/>C1 (P0,P1) và C2 (P2) không bị ảnh hưởng
+    Note over C1,C3: ▶️ Chỉ P3 bị gián đoạn trong vài giây<br/>C1 (P0,P1) và C2 (P2) không bị ảnh hưởng
 ```
 
 **Config để minimize rebalance downtime:**

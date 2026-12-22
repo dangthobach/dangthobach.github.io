@@ -260,18 +260,9 @@ flowchart TD
     Complex --> Depends{Có dùng Signals không?}
     
     Depends -- Có --> OnPushSignal[✅ OnPush + Signals<br/>Angular tự quản lý]
-    Depends -- Không --> CDRef[⚠️ Dùng Default hoặc<br/>OnPush + cdr.markForCheck()]
+    Depends -- Không --> CDRef["⚠️ Dùng Default hoặc<br/>OnPush + cdr.markForCheck()"]
     
     style OnPush fill:#c8e6c9
     style OnPushSignal fill:#c8e6c9
 ```
 
-### Best Practice tóm gọn:
-- **Luôn bắt đầu với OnPush** cho mọi component mới
-- **Dùng Signals** thay vì mutate trực tiếp
-- **async pipe** trong template tự động trigger CD với OnPush
-- Chỉ dùng `cdr.markForCheck()` khi thực sự cần (WebSocket, third-party callbacks)
-
----
-
-**Bài tiếp theo:** [[16-NgRx-State-Management|16. NgRx: Quản lý State tập trung cho ứng dụng lớn]] 🏪

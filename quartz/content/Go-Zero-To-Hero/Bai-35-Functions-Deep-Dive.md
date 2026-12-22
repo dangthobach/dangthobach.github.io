@@ -13,7 +13,8 @@ tags: []
 > Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, stdlib, máy 2 vCPU. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
 
 ## 0. Mục tiêu (cho người mới)
-Sau bài này bạn viết đúng hàm nhiều giá trị trả về, variadic, closure, đệ quy và `range`, và **không dính 6 bẫy** thường gặp (named result + shadow, variadic dùng chung mảng, loopvar, `range` copy, map khi `range`, đệ quy vô hạn). **Cần biết trước:** [[Go-Zero-To-Hero/Bai-34-Constants-Control-Flow-Arrays|Bài 34]], [[Go-Zero-To-Hero/Bai-2-Go-Collections-Memory|Bài 2]]. Đọc tiếp: [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|Bài 4]].
+
+Sau bài này bạn viết đúng hàm nhiều giá trị trả về, variadic, closure, đệ quy và `range`, và **không dính 6 bẫy** thường gặp (named result + shadow, variadic dùng chung mảng, loopvar, `range` copy, map khi `range`, đệ quy vô hạn). **Cần biết trước:** [[Go-Zero-To-Hero/Bai-34-Constants-Control-Flow-Arrays|Bài 34]], [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Bài 2]]. Đọc tiếp: [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|Bài 4]].
 
 ```mermaid
 flowchart TD
@@ -469,3 +470,6 @@ for k := range m {
 
 > [!note] Sửa liên kết (22/12/2026)
 > Dòng "Cần biết trước" ở khối depth-pass đầu bài có link `Bai-2-Go-Collections-Memory` **không tồn tại**; link đúng là [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Bài 2 — Syntax, Types & Structs]].
+
+> [!note] Đã sửa tại chỗ (23/12/2026)
+> Link sai ở dòng "Cần biết trước" (mục 0) đã được thay trực tiếp bằng `[[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Bài 2]]`. Ghi chú ngay phía trên giữ lại làm lịch sử.

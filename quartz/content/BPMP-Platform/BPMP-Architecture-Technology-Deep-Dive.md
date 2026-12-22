@@ -214,9 +214,9 @@ sequenceDiagram
     C->>G: Command + JWT + tenant + idempotency key
     G->>G: Recovery, request ID, coarse authn, rate limit, validation
     G->>E: gRPC command + original actor proof + workload proof
-    E->>A: Verify workload and actor; evaluate signed bundle
+    E->>A: Verify workload and actor, evaluate signed bundle
     alt Denied or stale revoke epoch
-        A-->>C: Fail closed; no state mutation
+        A-->>C: Fail closed, no state mutation
     else Allowed
         E->>E: Check tenant-scoped idempotency
         E->>D: decide(state, command, config snapshot, injected time)
@@ -232,17 +232,6 @@ sequenceDiagram
         K->>S: Persist checkpoint after ACK
     end
 ```
-
-### Invariant cốt lõi
-
-```text
-Committed command
-  = Raft quorum commit
-  + deterministic state-machine apply
-  + one RocksDB WriteBatch containing all authoritative consequences
-```
-
-Không có trạng thái hợp lệ trong đó workflow event đã commit nhưng idempotency result, security audit hoặc outbox bắt buộc lại thiếu. Kafka outage không rollback command: outbox giữ bản ghi và publisher retry theo thứ tự.
 
 ## 7. Storage và consistency model
 
@@ -352,7 +341,7 @@ sequenceDiagram
 
     E->>K: Publish committed event
     K->>P: Poll bounded batch
-    P->>DB: BEGIN; inbox + projection + checkpoint; COMMIT
+    P->>DB: BEGIN, inbox + projection + checkpoint, COMMIT
     P->>K: Commit offset
     K->>R: Committed event hint
     R-->>UI: SSE signal with cursor

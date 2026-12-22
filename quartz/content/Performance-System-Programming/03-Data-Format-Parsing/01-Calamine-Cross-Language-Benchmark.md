@@ -220,17 +220,17 @@ Calamine 0.22.1 tập trung vào **đọc cell values + VBA**, không có writin
 sequenceDiagram
     participant App as Go application
     participant Dec as XML Decoder
-    participant Row as "&lt;row&gt; boundary"
-    participant Cell as "&lt;c&gt; cell elements"
+    participant Row as row boundary
+    participant Cell as cell elements
 
     App->>Dec: rows.Next()
-    Dec->>Row: Di chuyển decoder đến &lt;row&gt; tiếp theo
+    Dec->>Row: Di chuyển decoder đến #lt;row#gt; tiếp theo
     Row-->>App: true
     Note over App,Row: 🔴 README benchmark DỪNG Ở ĐÂY — 44.254s<br/>Giá trị ô CHƯA được đọc!
 
     opt Chỉ khi gọi thêm
         App->>Dec: rows.Columns()
-        Dec->>Cell: Parse &lt;c&gt;, resolve shared string
+        Dec->>Cell: Parse #lt;c#gt;, resolve shared string
         Cell-->>App: []string — giá trị thật
         Note over App,Cell: ✅ Đây mới là "đọc toàn bộ 28M giá trị"
     end

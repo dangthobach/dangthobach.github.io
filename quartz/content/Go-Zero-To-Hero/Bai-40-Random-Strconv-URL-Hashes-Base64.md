@@ -395,7 +395,7 @@ func generateURLSafeToken(byteLen int) (string, error) {
 
 **Nhóm 4 hoàn thành: Bài 38 → 39 → 40** (Sorting đã có sẵn ở [[Bai-32-Data-Structures-Algorithms|Bài 32]], không lặp lại).
 
-**Liên quan trong vault:** [[Bai-34-Constants-Control-Flow-Arrays|Bài 34]] (checksum `[32]byte` ban đầu) · [[Bai-19|Bài 19]] (structured logging, liên quan mục 2.3 Bài 38)
+**Liên quan trong vault:** [[Bai-34-Constants-Control-Flow-Arrays|Bài 34]] (checksum `[32]byte` ban đầu) · [[Go-Zero-To-Hero/Bai-19-Config-Log-Trace|Bài 19]] (structured logging, liên quan mục 2.3 Bài 38)
 
 ---
 
@@ -409,5 +409,5 @@ func generateURLSafeToken(byteLen int) (string, error) {
 *Tags: #go #random #crypto #strconv #url #sha256 #base64 #security #zero-to-hero*
 
 
-> [!note] Sửa liên kết (22/12/2026)
-> Dòng "Liên quan trong vault" của bản gốc dùng link ngắn `[[Bai-19|Bài 19]]` (không khớp tên file). Link đúng: [[Go-Zero-To-Hero/Bai-19-Config-Log-Trace|Bài 19 — Config, Log, Trace]].
+> [!note] Sửa liên kết (22/12/2026, đã sửa tại chỗ 23/12/2026)
+> Dòng "Liên quan trong vault" của bản gốc dùng link ngắn `[[Bai-19|Bài 19]]` (không khớp tên file). Đã thay trực tiếp ở dòng đó bằng [[Go-Zero-To-Hero/Bai-19-Config-Log-Trace|Bài 19 — Config, Log, Trace]].

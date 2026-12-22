@@ -967,3 +967,7 @@ Hiển thị: task đang chạy/idle, thời gian busy so với idle, số lần
 > - rustc gợi ý sửa bằng cú pháp đầy đủ: `a::StreamExt::next(&mut v)`.
 >
 > Sửa đúng cho trường hợp `futures::StreamExt` + `tokio_stream::StreamExt`: **chỉ import một** trait; hoặc gọi tường minh `futures::StreamExt::next(&mut s)`. Lưu ý đây là mô hình hai trait tự định nghĩa (không tải được `futures`/`tokio-stream` thật để thử lại đúng cặp này), nhưng quy tắc giải quyết phương thức là như nhau. Dòng chú thích "chưa chạy lại riêng trường hợp này" ngay dưới bảng nay đã được chạy ở dạng mô hình.
+
+
+> [!bug] Đính chính §6.3 — cùng lỗi `as _` (23/12/2026)
+> Ô cảnh báo "Hai trait `StreamExt` trùng tên" ở §6.3 cũng khuyên "import một trong hai dưới bí danh: `use tokio_stream::StreamExt as _;`". **Cách này không hết mơ hồ** (xem đính chính §13 hàng 6 ngay phía trên, đã chạy `E0034`). Đúng là: chỉ import **một** trait vào phạm vi (thường `futures::StreamExt`), hoặc gọi tường minh `futures::StreamExt::next(&mut s)` / `tokio_stream::StreamExt::next(&mut s)`.
