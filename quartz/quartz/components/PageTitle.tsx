@@ -40,13 +40,14 @@ PageTitle.css = `
   flex: 0 0 auto;
   width: 2.35rem;
   height: 2.35rem;
-  border-radius: 0.72rem;
-  color: white;
-  background: linear-gradient(145deg, var(--secondary), var(--tertiary));
-  box-shadow: 0 7px 18px color-mix(in srgb, var(--secondary) 22%, transparent);
+  border: 2px solid var(--dark);
+  border-radius: 0;
+  color: var(--dark);
+  background: transparent;
+  box-shadow: none;
   font-family: var(--codeFont);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.03em;
 }
 
@@ -60,7 +61,7 @@ PageTitle.css = `
   overflow: hidden;
   color: var(--dark);
   font-size: 0.94rem;
-  font-weight: 750;
+  font-weight: 800;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -69,10 +70,11 @@ PageTitle.css = `
 .brand-subtitle {
   margin-top: 0.16rem;
   color: var(--gray);
-  font-family: var(--bodyFont);
-  font-size: 0.65rem;
-  font-weight: 550;
-  letter-spacing: 0.02em;
+  font-family: var(--codeFont);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 @media (max-width: 800px) {

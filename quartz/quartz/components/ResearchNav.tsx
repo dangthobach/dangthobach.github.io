@@ -96,75 +96,77 @@ ResearchNav.css = `
 .research-nav {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.5rem;
 }
 
 .research-nav-label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0 0.5rem;
-  color: var(--gray);
-  font-size: 0.68rem;
-  font-weight: 700;
+  padding: 0 0.35rem;
+  color: var(--dark);
+  font-family: var(--codeFont);
+  font-size: 0.63rem;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .research-nav-pulse {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--tertiary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tertiary) 14%, transparent);
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  background: var(--secondary);
+  box-shadow: none;
 }
 
 .research-nav-items {
   display: grid;
-  gap: 0.3rem;
+  gap: 0;
 }
 
 .research-nav-item {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.65rem;
   min-width: 0;
-  padding: 0.62rem 0.65rem;
-  border: 1px solid transparent;
-  border-radius: 0.75rem;
+  padding: 0.55rem 0.6rem;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0;
   color: var(--darkgray);
   background: transparent;
-  transition: 160ms ease;
+  transition: border-color 100ms, color 100ms;
 }
 
 .research-nav-item:hover {
   color: var(--dark);
-  background: var(--surface-subtle);
-  border-color: var(--border-soft);
-  transform: translateX(2px);
+  background: var(--accent-soft);
+  border-left-color: var(--border-soft);
+  transform: none;
 }
 
 .research-nav-item.active {
   color: var(--secondary);
   background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--secondary) 18%, transparent);
+  border-left-color: var(--secondary);
 }
 
 .research-nav-icon {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 0.58rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 0;
   color: var(--gray);
-  background: var(--surface);
+  background: transparent;
   border: 1px solid var(--border-soft);
 }
 
 .research-nav-item.active .research-nav-icon {
   color: var(--secondary);
-  border-color: color-mix(in srgb, var(--secondary) 22%, transparent);
+  border-color: var(--secondary);
 }
 
 .research-nav-icon svg {
@@ -186,15 +188,18 @@ ResearchNav.css = `
 
 .research-nav-copy strong {
   color: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .research-nav-copy small {
-  margin-top: 0.16rem;
+  margin-top: 0.14rem;
   overflow: hidden;
   color: var(--gray);
-  font-size: 0.68rem;
+  font-family: var(--codeFont);
+  font-size: 0.62rem;
   font-weight: 500;
+  letter-spacing: 0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
