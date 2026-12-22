@@ -85,9 +85,9 @@ Worker rảnh "ăn cắp" task từ hàng đợi của worker bận → tự câ
 stateDiagram-v2
     [*] --> Scheduled: spawn
     Scheduled --> Running: worker poll
-    Running --> Pending: .await trả Poll::Pending (đăng ký Waker)
-    Pending --> Scheduled: Waker.wake() (IO sẵn sàng / timer)
-    Running --> Ready: Poll::Ready
+    Running --> Pending: await trả Pending (đăng ký Waker)
+    Pending --> Scheduled: Waker.wake() khi IO sẵn sàng / timer
+    Running --> Ready: trả Ready
     Ready --> [*]
 ```
 

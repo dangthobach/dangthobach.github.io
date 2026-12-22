@@ -17,14 +17,14 @@ Sau bài này bạn viết được xử lý lỗi **đúng kiểu Go** mà khô
 
 ```mermaid
 flowchart TD
-  F[Hàm có thể thất bại] --> R{Lỗi do dữ liệu/môi trường\n(file thiếu, mạng, input sai)?}
-  R -- có --> E[return error: gọi bên ngoài quyết định]
-  R -- không: bug/vi phạm bất biến --> P[panic]
-  E --> W[Bọc ngữ cảnh: fmt.Errorf với %w]
-  W --> C{Nơi kiểm tra}
-  C --> I[errors.Is: so với giá trị sentinel]
-  C --> A[errors.As / errors.AsType: lấy kiểu cụ thể]
-  P --> RC[recover ở biên: HTTP handler, worker, main]
+  F["Hàm có thể thất bại"] --> R{"Lỗi do dữ liệu/môi trường<br/>(file thiếu, mạng, input sai)?"}
+  R -- "có" --> E["return error: gọi bên ngoài quyết định"]
+  R -- "không: bug/vi phạm bất biến" --> P["panic"]
+  E --> W["Bọc ngữ cảnh: fmt.Errorf với %w"]
+  W --> C{"Nơi kiểm tra"}
+  C --> I["errors.Is: so với giá trị sentinel"]
+  C --> A["errors.As / errors.AsType: lấy kiểu cụ thể"]
+  P --> RC["recover ở biên: HTTP handler, worker, main"]
 ```
 
 ## 1. Đính chính cho nội dung gốc

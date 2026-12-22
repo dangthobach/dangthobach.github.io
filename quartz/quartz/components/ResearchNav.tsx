@@ -21,12 +21,6 @@ const destinations = [
     description: "Structured learning paths",
     icon: "study",
   },
-  {
-    slug: "_inbox" as FullSlug,
-    label: "Research inbox",
-    description: "Capture & distillation queue",
-    icon: "inbox",
-  },
 ] as const
 
 const icons = {

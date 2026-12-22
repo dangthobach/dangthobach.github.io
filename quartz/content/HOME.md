@@ -122,7 +122,7 @@ Insight mới  →  _inbox/  →  review cuối tuần  →  concepts/  →  lin
 ---
 
 ## 🛠️ Tools
-- [[gemini-scribe/AGENTS|Gemini Scribe Agents]]
+- Gemini Scribe Agents
 - [[_moc/VAULT-DASHBOARD|Vault Dashboard — metadata, audit và distillation queue]]
 
 ## 🔄 Technology Updates

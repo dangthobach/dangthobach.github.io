@@ -64,10 +64,10 @@ Cũng nên biết: biến vòng lặp `for` có phạm vi **mỗi vòng** (từ 
 
 ```mermaid
 flowchart TD
-  Q{Method có sửa receiver,\nstruct lớn, hoặc chứa mutex?}
-  Q -- có --> PR[pointer receiver: func (u *User)]
-  Q -- không, struct nhỏ bất biến --> VR[value receiver: func (u User)]
-  PR --> R1[Nhất quán: nếu một method dùng pointer\nthì cả kiểu nên dùng pointer]
+  Q{"Method có sửa receiver,<br/>struct lớn, hoặc chứa mutex?"}
+  Q -- "có" --> PR["pointer receiver: func (u *User)"]
+  Q -- "không, struct nhỏ bất biến" --> VR["value receiver: func (u User)"]
+  PR --> R1["Nhất quán: nếu một method dùng pointer<br/>thì cả kiểu nên dùng pointer"]
 ```
 Đã chạy: `u.Deactivate()` (pointer receiver) đổi `IsActive` thành `false` dù `u` là biến giá trị — Go tự lấy `&u`. Embedding: `d.Name` và `d.Animal.Name` đều là `Rex`; `d.Breathe()` được *promote* từ `Animal`.
 

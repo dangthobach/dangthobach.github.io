@@ -404,7 +404,7 @@ SELECT wal_fpi, wal_bytes FROM pg_stat_wal;     -- so sánh trước/sau khi đ�
 - [[Database-Patterns/PostgreSQL/02-MVCC-Concurrency|PostgreSQL 02 — MVCC]]
 - [[Database-Patterns/PostgreSQL/08-MVCC-MySQL-PostgreSQL-Oracle|08 — MVCC: MySQL vs PostgreSQL vs Oracle]]
 - [[Database-Patterns/PostgreSQL/05-Performance-Tuning|PostgreSQL 05 — Performance Tuning]]
-- [[Notion Knowledge/Note/Database Indexing Demystified- Index Types and Use-Cases|Database Indexing Demystified]]
+- Database Indexing Demystified
 
 **Bộ nhớ & lưu trữ**
 - [[concepts/memory-hierarchy-cpu-cache|Memory Hierarchy & CPU Cache]] — vì sao locality quyết định tốc độ

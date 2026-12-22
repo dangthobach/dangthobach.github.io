@@ -17,10 +17,10 @@ Sau bài này bạn: (1) biết *vì sao* `Dog{}` không thỏa interface khi me
 
 ```mermaid
 flowchart TD
-  Q{Cần cùng một thuật toán cho nhiều kiểu?}
-  Q -- các kiểu có cùng HÀNH VI (method) --> I[interface: Sound(), Read()...]
-  Q -- các kiểu có cùng PHÉP TOÁN/ cấu trúc dữ liệu --> G[generics: Map, Set, Stack]
-  Q -- chỉ 1-2 kiểu cụ thể --> C[viết hàm cụ thể, đừng trừu tượng sớm]
+  Q{"Cần cùng một thuật toán cho nhiều kiểu?"}
+  Q -- "các kiểu có cùng HÀNH VI (method)" --> I["interface: Sound(), Read()..."]
+  Q -- "các kiểu có cùng PHÉP TOÁN / cấu trúc dữ liệu" --> G["generics: Map, Set, Stack"]
+  Q -- "chỉ 1-2 kiểu cụ thể" --> C["viết hàm cụ thể, đừng trừu tượng sớm"]
 ```
 **Quy tắc ngón tay cái:** "bắt đầu bằng kiểu cụ thể → thấy trùng lặp thật → mới tách interface/generic".
 
@@ -55,12 +55,12 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-  subgraph iface[Giá trị interface Animal - 16 B]
-    T[itab / type]:::a
-    D[data ptr]:::a
+  subgraph iface["Giá trị interface Animal - 16 B"]
+    T["itab / type"]:::a
+    D["data ptr"]:::a
   end
-  T --> M[bảng method của *Dog]
-  D --> V[(Dog{Name:"Rex"})]
+  T --> M["bảng method của *Dog"]
+  D --> V[("Dog{Name: 'Rex'}")]
   classDef a fill:#eef,stroke:#88a
 ```
 

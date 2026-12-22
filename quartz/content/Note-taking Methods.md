@@ -46,7 +46,7 @@ Since this vault is currently in its early stages, here are some ways to start o
 Start a dedicated folder or note called `Inbox` for "Fleeting Notes." This is where you can dump quick thoughts, links, or ideas before you decide where they belong.
 
 ### 🗺️ Build a "Home" Map of Content (MOC)
-Instead of just a [[Welcome]] note, create a `Home.md` that acts as your dashboard. It can link to major categories like "Projects," "Learning," and "Personal."
+Instead of just a Welcome note, create a `Home.md` that acts as your dashboard. It can link to major categories like "Projects," "Learning," and "Personal."
 
 ### 📂 Apply a Simplified PARA Structure
 You can create four top-level folders:

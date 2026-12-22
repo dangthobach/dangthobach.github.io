@@ -22,13 +22,13 @@ updated: 2026-04-14
 | Uber Eats | Dedup 100M+ product images | Perceptual hashing, LSH |
 | Google | URL dedup at crawler scale | Bloom filters, distributed frontier |
 
-- [[Notion Knowledge/Note/How Atlassian Migrated 4 Million Jira Databases to AWS Aurora|Atlassian: 4M Jira DBs → Aurora]]
+- Atlassian: 4M Jira DBs → Aurora
   → **Key insight:** Schema-first migration, dual-write period, cutover strategy. Relevant với PDMS data migration.
-- [[Notion Knowledge/Note/How LinkedIn Scaled User Restriction System to 5 Million Queries Per Second|LinkedIn: 5M QPS Restriction]]
+- LinkedIn: 5M QPS Restriction
   → **Key insight:** Read path optimization via cache layers. Async invalidation. Eventual consistency acceptable cho restriction check.
-- [[Notion Knowledge/Note/How Uber Eats Deduplicates Hundreds of Millions of Product Images|Uber Eats: Image Dedup]]
+- Uber Eats: Image Dedup
   → **Key insight:** Perceptual hash (pHash) + MinHash LSH. Approximate matching pipeline.
-- [[Notion Knowledge/Note/How to avoid crawling duplicate URLs at Google scale|Google: URL Dedup at Crawler Scale]]
+- Google: URL Dedup at Crawler Scale
   → **Key insight:** Bloom filter (probabilistic, space-efficient). Fingerprinting. Distributed crawl frontier với consistent hashing.
 
 ---
@@ -40,9 +40,9 @@ updated: 2026-04-14
 | Slack | Billions of messages/day | Channel-based sharding, message fanout |
 | Reddit | Tens of millions of users | Fan-out on write vs on read |
 
-- [[Notion Knowledge/Note/How Slack Supports Billions of Daily Messages|Slack: Billions of Daily Messages]]
+- Slack: Billions of Daily Messages
   → **Key insight:** Channel sharding. Presence system complexity. Message search với Elasticsearch. Workspace isolation.
-- [[Notion Knowledge/Note/How Reddit Delivers Notifications to Tens of Millions of Users|Reddit: Notifications at Scale]]
+- Reddit: Notifications at Scale
   → **Key insight:** Fan-out on write (pre-compute) vs fan-out on read (compute on demand). Celebrity problem. Push vs pull notifications.
 
 ---
@@ -54,25 +54,25 @@ updated: 2026-04-14
 | Grab | 180M users | Distributed session, multi-region |
 | Tinder | 1B swipes/day | API Gateway, recommendation cache |
 
-- [[Notion Knowledge/Note/How Grab Built An Authentication System for 180+ Million Users|Grab: Auth at 180M Users]]
+- Grab: Auth at 180M Users
   → **Key insight:** Token revocation at scale (distributed blacklist vs short-lived tokens). Multi-region auth failover.
-- [[Notion Knowledge/Note/How Tinder’s API Gateway Handles A Billion Swipes Per Day|Tinder: 1B Swipes/Day]]
+- Tinder: 1B Swipes/Day
   → **Key insight:** Recommendation pre-computation, gateway-level caching, request deduplication.
 
 ---
 
 ## 🤖 AI Systems
 
-- [[Notion Knowledge/Note/How Dropbox Built an AI Product Dash with RAG and AI Agents|Dropbox: AI Dash — RAG + Agents]]
+- Dropbox: AI Dash — RAG + Agents
   → **Key insight:** RAG pipeline (embed → store → retrieve → augment → generate). Agent orchestration. Latency vs quality trade-off.
 
 ---
 
 ## 🛠️ Tech Stacks
 
-- [[Notion Knowledge/Note/Shopify Tech Stack|Shopify Tech Stack]]
+- Shopify Tech Stack
   → Rails monolith at massive scale, Kafka for async, Kubernetes, Cell-based architecture. **Counter-example: monolith works if well-structured.**
-- [[Notion Knowledge/Note/EP177- The Modern Software Stack|The Modern Software Stack (2024)]]
+- The Modern Software Stack (2024)
   → Snapshot của tooling landscape: observability (Datadog/Grafana), data (dbt/Snowflake), deployment (K8s + ArgoCD), messaging (Kafka).
 
 ---

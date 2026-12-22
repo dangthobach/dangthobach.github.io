@@ -15,7 +15,7 @@ updated: 2026-05-01
 
 ## 🧠 Nền tảng khái niệm
 
-- [[Notion Knowledge/Note/Concurrency is NOT Parallelism|Concurrency ≠ Parallelism]]
+- Concurrency ≠ Parallelism
   → Rob Pike's definition. Concurrency = cấu trúc chương trình. Parallelism = thực thi đồng thời. Goroutine model vs thread model.
 
 ---
@@ -104,7 +104,7 @@ updated: 2026-05-01
 
 ## 📚 Reference Notes
 
-- [[Notion Knowledge/Note/Concurrency is NOT Parallelism|Concurrency ≠ Parallelism]] — conceptual foundation
+- Concurrency ≠ Parallelism — conceptual foundation
 - [[Rust-Zero-To-Hero/Bai-2-Borrowing-Multi-threading|Bài 2: Borrowing & Multithreading]] — Rust basics
 - [[Rust-Zero-To-Hero/Bai-8-Smart-Pointers-Error-Design|Bài 8: Arc/Mutex patterns]] — Rust shared state
 - [[Rust-Zero-To-Hero/Bai-9-Async-Tokio|Bài 9: Tokio Runtime]] — Rust async deep dive

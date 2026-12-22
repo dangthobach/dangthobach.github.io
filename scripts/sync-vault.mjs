@@ -1,9 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { fixHeadingAnchors } from './fix-heading-anchors.mjs';
+import { isExcluded, unlinkExcluded } from './exclude-folders.mjs';
 
 // --- CONFIGURATION ---
-const VAULT_PATH = 'C:\\Users\\Admin\\OneDrive\\Documents\\Obsidian Vault';
+const VAULT_PATH = process.env.VAULT_PATH || 'C:\\Users\\Admin\\OneDrive\\Documents\\Obsidian Vault';
 const CONTENT_PATH = path.resolve('quartz/content');
 const IGNORE_LIST = ['.obsidian', '.git', '.trash', '.DS_Store'];
 // ---------------------
@@ -36,7 +37,7 @@ async function sync() {
       recursive: true,
       filter: (src) => {
         const basename = path.basename(src);
-        return !IGNORE_LIST.includes(basename);
+        return !IGNORE_LIST.includes(basename) && !isExcluded(VAULT_PATH, src);
       },
     });
 
@@ -60,6 +61,9 @@ async function sync() {
         console.log('✅ Đã tạo index.md mặc định.');
       }
     }
+
+    const unlinked = unlinkExcluded(VAULT_PATH, CONTENT_PATH);
+    console.log(`🔒 Đã bỏ ${unlinked} link trỏ vào thư mục không công khai.`);
 
     // 5. Sửa/cảnh báo heading anchor lệch (chỉ sửa bản copy, không đụng Vault)
     const { fixed, unresolved } = fixHeadingAnchors(CONTENT_PATH);

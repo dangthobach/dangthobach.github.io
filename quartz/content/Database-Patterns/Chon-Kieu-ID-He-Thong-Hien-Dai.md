@@ -33,7 +33,7 @@ Một cột `id` gánh đồng thời nhiều vai trò, và mỗi kiểu ID th�
 | **Public identifier** | Có lộ ra URL/API không? | Đoán được → enumeration, lộ volume |
 | **Idempotency / correlation key** | Biết ID *trước* khi persist được không? | Outbox, retry, event sourcing cần ID sinh sớm |
 
-> Nền tảng B-Tree: [[Database-Patterns/PostgreSQL/04-Index-Internals|PostgreSQL Index Internals]] · [[Notion Knowledge/Note/Database Indexing Demystified- Index Types and Use-Cases|Clustered vs Non-clustered index]] · [[Notion Knowledge/Note/Database Index Internals- Understanding the Data Structures|Index data structures]]
+> Nền tảng B-Tree: [[Database-Patterns/PostgreSQL/04-Index-Internals|PostgreSQL Index Internals]] · Clustered vs Non-clustered index · Index data structures
 
 ---
 
@@ -391,7 +391,7 @@ Bảng chỉ nằm trên 1 DB, nội bộ, không lộ ra ngoài?
 - [[Database-Patterns/Hibernate-Performance-Deep-Dive|Hibernate Performance Deep Dive]] — IDENTITY vs SEQUENCE, batch insert
 - [[Database-Patterns/DBMigration/DBMigration-06-Flyway-TechLead-Governance|Flyway Tech Lead Governance]]
 - [[Microservices-Patterns/Transactional-Outbox|Transactional Outbox]] — event ID sinh sớm
-- [[Notion Knowledge/Note/Mastering Idempotency- Building Reliable APIs|Mastering Idempotency]] — idempotency key
+- Mastering Idempotency — idempotency key
 
 **Bối cảnh PDMS & quyết định**
 - [[_moc/MOC-PDMS|MOC PDMS]]

@@ -15,27 +15,27 @@ updated: 2026-04-12
 
 ## 🎫 Token-based Authentication
 
-- [[Notion Knowledge/Note/Mastering Modern Authentication- Cookies, Sessions, JWT, and PASETO|Modern Auth: Cookies → Sessions → JWT → PASETO]]
+- Modern Auth: Cookies → Sessions → JWT → PASETO
   → Evolution của auth. Stateful (session) vs Stateless (JWT). Refresh token rotation pattern. Khi nào dùng cái nào.
-- [[Notion Knowledge/Note/JWT vs PASETO- The Two Players of Token-Based Authentication|JWT vs PASETO]]
+- JWT vs PASETO
   → JWT pitfalls: `alg:none` attack, weak HMAC vs RSA confusion. PASETO: algorithm agility removed by design. Migration path.
 
 ---
 
 ## 🔑 OAuth2 & SSO
 
-- [[Notion Knowledge/Note/Oauth2|OAuth2 — Flows & Implementation]]
+- OAuth2 — Flows & Implementation
   → Authorization Code + PKCE (browser apps), Client Credentials (service-to-service), Device Flow (CLI). Token introspection. Revocation.
-- [[Notion Knowledge/Note/EP176- How Does SSO Work|How SSO Works]]
+- How SSO Works
   → SAML 2.0 vs OIDC. SP-initiated vs IdP-initiated. Token exchange. Enterprise SSO (Okta, Keycloak). **Relevant nếu PDMS cần SSO với VPBank IAM.**
 
 ---
 
 ## 🛡️ API Security
 
-- [[Notion Knowledge/Note/API Security Best Practices|API Security Best Practices]]
+- API Security Best Practices
   → Authentication (who are you?), Authorization (what can you do?), Input validation, Rate limiting, HTTPS, secrets rotation, OWASP API Top 10.
-- [[Notion Knowledge/Note/A Guide to Rate Limiting Strategies|Rate Limiting Strategies]]
+- Rate Limiting Strategies
   → Fixed window (simple, burst problem), Sliding window (smoother), Token bucket (burst-friendly), Leaky bucket (smooth output). Redis implementation.
 
 ---
