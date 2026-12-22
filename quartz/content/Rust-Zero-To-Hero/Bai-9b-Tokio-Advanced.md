@@ -958,3 +958,12 @@ Hiển thị: task đang chạy/idle, thời gian busy so với idle, số lần
 - [[Rust-Zero-To-Hero/Bai-8b-Cache-Eviction-Policies|Bài 8b: Cache]] — single-flight, `moka`
 - [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms|Bài 60]] · [[Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive|Bài 61]]
 - [[_moc/MOC-Rust|MOC Rust]]
+
+
+> [!bug] Đính chính §13 hàng 6 — `E0034` (22/12/2026, `rustc 1.97.0`)
+> Hàng 6 của bảng "Lỗi thường gặp" nói cách sửa là "chỉ một, hoặc `as _`". **Phần `as _` sai.** Đã chạy mô hình tối thiểu (hai trait cùng tên `StreamExt`, cùng có `next`, đều impl cho `Vec<u32>`):
+> - `use a::StreamExt; use b::StreamExt as _;` rồi gọi `v.next()` ⇒ **vẫn** `error[E0034]: multiple applicable items in scope` (`as _` chỉ bỏ *tên* trait khỏi namespace, **không** bỏ trait khỏi phạm vi giải quyết phương thức).
+> - Chỉ `use a::StreamExt;` ⇒ biên dịch và chạy (`Some(1)`).
+> - rustc gợi ý sửa bằng cú pháp đầy đủ: `a::StreamExt::next(&mut v)`.
+>
+> Sửa đúng cho trường hợp `futures::StreamExt` + `tokio_stream::StreamExt`: **chỉ import một** trait; hoặc gọi tường minh `futures::StreamExt::next(&mut s)`. Lưu ý đây là mô hình hai trait tự định nghĩa (không tải được `futures`/`tokio-stream` thật để thử lại đúng cặp này), nhưng quy tắc giải quyết phương thức là như nhau. Dòng chú thích "chưa chạy lại riêng trường hợp này" ngay dưới bảng nay đã được chạy ở dạng mô hình.

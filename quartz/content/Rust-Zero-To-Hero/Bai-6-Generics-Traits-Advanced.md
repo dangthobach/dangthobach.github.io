@@ -639,3 +639,11 @@ Không bịa số liệu; mô hình chi phí đã kiểm chứng ở mức cấu
 - [[Rust-Zero-To-Hero/Bai-3-Struct-Enum-Trait|Bài 3: Traits cơ bản]] · [[Rust-Zero-To-Hero/Bai-3c-Standard-Traits-Conversions|Bài 3c]] · [[Rust-Zero-To-Hero/Bai-3d-Operator-Overloading|Bài 3d]]
 - [[Rust-Zero-To-Hero/Bai-8-Smart-Pointers-Error-Design|Bài 8]] — `Box`, `Arc`, thiết kế lỗi · [[Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin|Bài 21]] — async & `dyn Future`
 - [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms|Bài 60]] — `impl Trait` capture · [[Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive|Bài 61]]
+
+
+> [!bug] Đính chính §5.1 — vì sao `Box<dyn Error>` không qua `tokio::spawn` (22/12/2026, `rustc 1.97.0`, `tokio 1.55.0`)
+> Câu "không đi qua `tokio::spawn` được vì future không `Send`" **đúng một nửa**. Đã chạy thật, có **hai** nguyên nhân tách biệt:
+> 1. **Kiểu trả về (Output) không `Send`.** `tokio::spawn(run())` với `async fn run() -> Result<i32, Box<dyn Error>>` ⇒ `error[E0277]: (dyn std::error::Error + 'static) cannot be sent between threads safely` — dù thân hàm không có `.await` nào giữ lỗi.
+> 2. **Giá trị `Box<dyn Error>` sống qua một `.await`** ⇒ `error: future cannot be sent between threads safely … the trait Send is not implemented for dyn std::error::Error … future is not Send as this value is used across an await`.
+>
+> Ngược lại, nếu `Box<dyn Error>` được **drop trước** `.await` và **không** nằm trong kiểu trả về thì `spawn` vẫn biên dịch và chạy (`Ok(5)`). Với `Result<i32, Box<dyn Error + Send + Sync>>` thì `spawn` chạy bình thường (lỗi `"invalid digit found in string"` được trả ra đúng). Quy tắc dùng nhanh: **lỗi nào có thể đi qua ranh giới task thì phải `Send` (thường `Send + Sync`)**.

@@ -740,3 +740,7 @@ reqwest, 200 GET tuần tự tới localhost:
 - [[Rust-Zero-To-Hero/Bai-14-Kafka-rdkafka|Bài 14: Kafka (dùng Serde cho sự kiện)]]
 - [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms|Bài 60]] · [[Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive|Bài 61]]
 - [[MOC-PDMS]]
+
+
+> [!bug] Đính chính trích dẫn chéo (22/12/2026)
+> Ở ghi chú về thứ tự layer của `require_auth`/`require_admin`, bài viết dẫn "**Bài 11 §3 (đã đo)**". Trích dẫn đó **lệch mục**: thứ tự layer ngoài/trong được đo ở [[Rust-Zero-To-Hero/Bai-11-Axum-Middleware-Error|Bài 11 §1]] (`Router.layer(A).layer(B)` chạy B rồi A; `ServiceBuilder` chạy A rồi B), còn **§3.2** nói về `layer` vs `route_layer` (404 không bị đổi thành 401). Đọc "Bài 11 §3" trong bài này thành "**Bài 11 §1 và §3.2**".

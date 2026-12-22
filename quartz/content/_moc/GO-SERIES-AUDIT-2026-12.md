@@ -88,3 +88,13 @@ tags: [go, audit, depth-pass, moc]
 - Chạy lại các phần framework bằng module thật khi mạng cho phép `proxy.golang.org` (đổi `[chưa chạy]` → `[chạy]`).
 - Build Dockerfile Bài 21 ở môi trường có Docker daemon.
 - Kiểm JEP Structured Concurrency, Tokio/Rust baseline, hành vi `UnmarshalText` của Gin với tham số vắng mặt.
+
+
+## Cập nhật chiều 22/12/2026 — xử lý các giới hạn
+
+- **Bốn việc Rust còn mở: đã xử lý** (đều có đính chính trong bài):
+  - [[Rust-Zero-To-Hero/Bai-6-Generics-Traits-Advanced|Bài 6 §5.1]]: `Box<dyn Error>` + `tokio::spawn` có hai nguyên nhân (Output không `Send`; giá trị sống qua `.await`) `[chạy]`.
+  - [[Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced|Bài 9b §13 hàng 6]]: `E0034` tái hiện được; **`as _` không hết mơ hồ** (cách sửa gốc sai) `[chạy]` (mô hình hai trait tự định nghĩa).
+  - [[Rust-Zero-To-Hero/Bai-11-Axum-Middleware-Error|Bài 11 §2.1]]: thiếu `use axum::http::StatusCode` **và** thứ tự `RequestBodyLimitLayer` làm chuỗi layer không biên dịch (E0277); đã sửa tại chỗ và biên dịch lại với axum 0.8.9 / tower-http 0.6.11 `[chạy]`.
+  - [[Rust-Zero-To-Hero/Bai-13-Serde-Reqwest-JWT|Bài 13]]: trích dẫn "Bài 11 §3" đổi thành "§1 và §3.2".
+- **Còn bị giới hạn:** `proxy.golang.org` vẫn bị chặn *trong phiên này* (cấu hình mới thường chỉ áp dụng cho chat mới) ⇒ phần framework Go chưa chạy lại với module thật; Docker daemon vẫn không có.

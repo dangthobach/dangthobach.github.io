@@ -67,7 +67,6 @@ Java: `Filter` chain của Spring Security / `OncePerRequestFilter` — bạn đ
 ## 2. Middleware dựng sẵn (`tower-http`)
 
 ### 2.1 Gói layer — bản đúng, biên dịch được
-
 ```toml
 tower = { version = "0.5", features = ["timeout", "util", "limit"] }
 tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip", "timeout", "limit", "catch-panic", "request-id", "propagate-header"] }
@@ -75,10 +74,15 @@ tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip",
 
 > [!bug] Đính chính: mỗi layer của `tower-http` nằm sau một **feature**; thiếu feature là lỗi "không tìm thấy module", không phải lỗi logic. Chỉ bật cái bạn dùng để giảm thời gian build.
 
+> [!bug] Đính chính lần 2 (22/12/2026, biên dịch lại với `axum 0.8.9`, `tower 0.5.3`, `tower-http 0.6.11`, `rustc 1.97.0`, Edition 2024)
+> Bản code trước đó **chưa biên dịch được**, vì hai lỗi:
+> 1. Thiếu `use axum::http::StatusCode;` ⇒ `error[E0433]: cannot find type StatusCode in this scope`.
+> 2. Đặt `RequestBodyLimitLayer` **trong cùng** (cuối chuỗi `ServiceBuilder`) ⇒ `error[E0277]: the trait bound tower_http::limit::ResponseBody<Body>: Default is not satisfied`: layer này bọc body của response thành `ResponseBody<Body>`, kiểu không có `Default`, mà các layer **ngoài** nó (như `TimeoutLayer`, `TraceLayer`) cần `Default`. Đặt `RequestBodyLimitLayer` **ngoài cùng** (đầu chuỗi) thì biên dịch được `[chạy]`; đặt nó giữa chuỗi (sau `CompressionLayer`, trước `TimeoutLayer`) vẫn lỗi `[chạy]`. Thí nghiệm chỉ kiểm **biên dịch**; hành vi chạy của chuỗi đã đổi thứ tự chưa chạy lại (giới hạn body vẫn là trần ở lớp ngoài cùng).
+
 ```rust
-use axum::{routing::get, Router};
+use axum::{http::StatusCode, routing::get, Router};   // ← bản trước thiếu StatusCode
 use std::time::Duration;
-use tower::ServiceBuilder;                         // ← bản cũ thiếu import này
+use tower::ServiceBuilder;
 use tower_http::{
     catch_panic::CatchPanicLayer,
     compression::CompressionLayer,
@@ -92,12 +96,12 @@ let app = Router::new()
     .route("/users", get(list_users))
     .layer(
         ServiceBuilder::new()                      // NGOÀI → TRONG
+            .layer(RequestBodyLimitLayer::new(10 * 1024 * 1024)) // ← NGOÀI CÙNG (bản trước đặt cuối ⇒ không biên dịch)
             .layer(TraceLayer::new_for_http())     // log mọi request (kể cả bị các lớp trong từ chối)
             .layer(CatchPanicLayer::new())         // panic → 500, không đóng kết nối (§7)
             .layer(CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any)) // trước auth (§2.3)
             .layer(CompressionLayer::new())
-            .layer(TimeoutLayer::with_status_code(StatusCode::GATEWAY_TIMEOUT, Duration::from_secs(30)))
-            .layer(RequestBodyLimitLayer::new(10 * 1024 * 1024)),
+            .layer(TimeoutLayer::with_status_code(StatusCode::GATEWAY_TIMEOUT, Duration::from_secs(30))),
     );
 ```
 
