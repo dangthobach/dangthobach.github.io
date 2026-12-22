@@ -9,6 +9,40 @@ tags: []
 
 # 🗺️ Framework Mastery Plan — Axum · ActixWeb · Leptos · SQLx · Diesel · Tonic
 
+> [!info] Đồng bộ 22/12/2026 — kế hoạch này đã được thực hiện
+> File viết 12/04/2026 như *kế hoạch* cho Bài 24–29 (các mục "← next" ở cuối đã xong). Nay Bài 24–29 đều tồn tại và đã được patch phiên bản (Wave 4), kèm Bài 30–46 (mở rộng) và Bài 50–56 (cập nhật 2026), Bài 57–59 (dự án). Các snippet bên dưới là **bản kế hoạch ban đầu, dùng phiên bản cũ** (axum 0.7, leptos 0.7, tonic 0.12, diesel-async 0.5) — khi code, theo bài tương ứng, không theo file này. Nội dung gốc được **giữ nguyên**.
+
+> [!tip] Nhãn
+> `[chạy]` đã compile/chạy thật (rustc 1.97.0) · `[nguồn]` crate/doc · `[chưa chạy]` chưa kiểm chứng.
+
+## Bài thực tế thay cho các mục "next"
+
+| Mục kế hoạch | Bài thực tế | Bản cập nhật 2026 |
+|---|---|---|
+| Bài 24 Axum Advanced | [[Rust-Zero-To-Hero/Bai-24-Axum-Advanced\|Bài 24]] | [[Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update\|Bài 51]] |
+| Bài 25 ActixWeb | [[Rust-Zero-To-Hero/Bai-25-ActixWeb\|Bài 25]] | [[Rust-Zero-To-Hero/Bai-52-Actix-Web-2026-Update\|Bài 52]] |
+| Bài 26 SQLx Advanced | [[Rust-Zero-To-Hero/Bai-26-SQLx-Advanced\|Bài 26]] | [[Rust-Zero-To-Hero/Bai-53-SQLx-0.8-Diesel-2.3-Update\|Bài 53]] |
+| Bài 27 Diesel | [[Rust-Zero-To-Hero/Bai-27-Diesel\|Bài 27]] | [[Rust-Zero-To-Hero/Bai-53-SQLx-0.8-Diesel-2.3-Update\|Bài 53]] |
+| Bài 28 Tonic/gRPC | [[Rust-Zero-To-Hero/Bai-28-Tonic-GRPC\|Bài 28]] | [[Rust-Zero-To-Hero/Bai-54-Tonic-0.14-Production-gRPC\|Bài 54]] |
+| Bài 29 Leptos | [[Rust-Zero-To-Hero/Bai-29-Leptos\|Bài 29]] | [[Rust-Zero-To-Hero/Bai-55-Leptos-0.8-Migration\|Bài 55]] |
+| Capstone "Mini PDMS" | [[Rust-Zero-To-Hero/Bai-58-DuAn-Axum-Postgres-FullStack\|Bài 58]], [[Rust-Zero-To-Hero/Bai-59-DuAn-Concurrent-Pipeline-Vs-Go\|Bài 59]] | — |
+
+## Đính chính cho nội dung gốc (22/12/2026)
+
+| # | Mục | Nội dung gốc | Đính chính | Nhãn |
+|---|-----|--------------|------------|------|
+| 1 | "Axum — Testing (axum-test / TestClient) ✅ Bài 15" | Đánh dấu đã có | Không có `TestClient` public trong axum (`test_helpers` chỉ bật dưới `cfg(test)`/feature `__private`). Cách đúng: `tower::ServiceExt::oneshot` hoặc crate `axum-test` (hiện chỉ có **22.0.0-rc.1** pre-release). Chưa kiểm tra riêng Bài 15 có dùng đúng cách hay không. | `[nguồn]` · `[chưa chạy]` |
+| 2 | Bài 24.1 WebSocket — `socket.send(Message::Text(format!("Echo: {txt}")))` | Dùng `String` | **Không compile trên axum 0.8.9**: `E0308 expected Utf8Bytes, found String`. Sửa: `Message::Text(format!("Echo: {txt}").into())`. Bản đã sửa compile OK (0 lỗi). | `[chạy]` |
+| 3 | Bài 25.6 `ResponseError` | `fn status_code(&self) -> StatusCode` | Snippet thiếu import: `E0425 cannot find type StatusCode` — cần `use actix_web::http::StatusCode;`. | `[chạy]` |
+| 4 | Bài 25.4 `web::Path<UserPath>` + `web::Query<Pagination>` | Extractor | Compile OK (với actix-web 4.24.2, rust-version 1.89). | `[chạy]` |
+| 5 | Versions trong snippet (`tonic = "0.12"`, `leptos = "0.7"`, `axum = "0.7"`, `diesel-async = "0.5"`) | Phiên bản kế hoạch | Hiện hành: tonic **0.14.11** (build qua `tonic-prost-build`, không phải `tonic-build::compile_protos` đơn thuần), leptos **0.8.23** + leptos_axum 0.8.10 (dùng axum 0.8.9), axum **0.8.9**, diesel-async **0.10.1** (`transaction` cần closure `async \|conn\|`), sqlx **0.9.1**, diesel **2.4.1**, tokio **1.55.0**. | `[nguồn]` `[chạy]` |
+| 6 | Bài 24.2 SSE: `BroadcastStream::new(rx).map(\|msg\| Ok(Event::default().data(msg.unwrap())))` | Ví dụ | `msg.unwrap()` sẽ panic khi receiver bị lag (`BroadcastStreamRecvError::Lagged`); và snippet thiếu import `Stream`, `Infallible`, `KeepAlive`. Chưa compile. | `[chưa chạy]` |
+| 7 | Bài 24.3 Multipart / 24.4 utoipa / Bài 26–27 SQL & Diesel DSL / Bài 28 server streaming / Bài 29 Leptos | Snippet minh họa | Không chạy lại ở file này; kiểm chứng ở các bài tương ứng (Bài 51, 53, 54, 55). | `[chưa chạy]` |
+| 8 | Bảng "ActixWeb: Throughput — Cao nhất (TechEmpower)" | Khẳng định xếp hạng | Không có nguồn/đo trong file; xếp hạng TechEmpower thay đổi theo vòng và cấu hình — coi là **không kiểm chứng**. Bài 52 chỉ đo hành vi (limit, worker block), không đo throughput. | `[chưa chạy]` |
+| 9 | Tokio — "`tokio_util`, `Notify`, `Barrier` ❌ Chưa có" | Khoảng trống | Một phần đã bổ sung: `Notify`/`Semaphore`/`CancellationToken`… ở [[Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced\|Bài 9b]] và [[Rust-Zero-To-Hero/Bai-50-Tokio-1.52-Runtime-Update\|Bài 50]] (tokio-util hiện **0.7.20**). Chưa kiểm tra riêng `Barrier`. | `[nguồn]` · `[chưa chạy]` |
+| 10 | Leptos `path!("users/:id")` | Cú pháp route | Giữ nguyên là cú pháp `path!` của leptos_router 0.7/0.8 (khác axum `{id}`); không phải lỗi. Đừng nhầm hai cú pháp. | `[nguồn]` |
+
+
 > **Dành cho:** Java Spring Boot Senior Developer học Rust production stack  
 > **Prerequisite:** Đã hoàn thành Bài 1–23 (Rust-Zero-To-Hero)  
 > **Mục tiêu:** Full-feature mastery, production-grade, từ cơ bản → nâng cao

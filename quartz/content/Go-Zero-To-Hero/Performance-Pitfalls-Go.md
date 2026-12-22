@@ -895,3 +895,60 @@ for {
 2. Viết benchmark so sánh `string +=` vs `strings.Builder` với 1000 iterations.
 3. Thêm `/debug/pprof` endpoint vào một service. Chạy load test và capture heap profile.
 4. Tìm một map trong codebase không có size hint. Đo impact khi thêm hint với benchmark.
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc (05/2026) giữ nguyên bên trên. `[chạy]`/`[đo]` = chạy trên **Go 1.24.7 linux/amd64, 2 vCPU**, `go test -bench . -benchtime=200ms -benchmem`, một lần chạy, máy chia sẻ ⇒ **số tuyệt đối dao động**, chỉ tin **tỷ lệ và số alloc**. `[nguồn]` = `go build -gcflags=-m`, mã nguồn GOROOT. Liên quan: [[Go-Zero-To-Hero/Bai-3-Goroutines-Channels|Bài 3]], [[Go-Zero-To-Hero/Bai-8-Testing-Benchmarking|Bài 8]], [[Go-Zero-To-Hero/Bai-36-Scheduler-GMP-Internals|Bài 36]], [[Go-Zero-To-Hero/Bai-41-Timers-Tickers-Atomic-Stateful-Goroutines|Bài 41]].
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | Mental model: "Stack: 2KB initial, grows dynamically (**segmented**)" | Mô tả | **Sai thuật ngữ cũ**: Go đã dùng stack **liên tục (copy khi lớn lên)** từ Go 1.3, không còn segmented. Stack khởi đầu nhỏ (khoảng 2 KB; số cụ thể phụ thuộc phiên bản). Đo thực: sau khi để rò 1000 goroutine, `StackInuse` ≈ **2,3 MB** (≈ 2,3 KB/goroutine — trùng cỡ 2 KB cộng chi phí khác). | `[đo]` |
+| 2 | "GC … STW ~100µs" | Số liệu | Không có nguồn/đo kèm theo; thời gian dừng phụ thuộc workload. Từ Go 1.26 Green Tea GC là mặc định (Bài 24). Đừng trích số này. | `[chưa chạy]` |
+| 3 | Pitfall 1: "mỗi goroutine tốn 2KB–8MB stack"; "360,000 goroutines → ~720MB" | Số liệu | Phép nhân 2 KB × 360 000 ≈ 720 MB đúng số học nhưng **số goroutine 360 000/giờ là giả định**. Đo mô hình: 1000 lần gọi `leakyWorker` (goroutine gửi vào kênh không buffer, không ai nhận) ⇒ `NumGoroutine`: **2 → 1002** (tức 1000 goroutine rò, còn lại là runtime/test). Bản gốc nói "~1001" — đúng cỡ. "8MB" là giới hạn trên của stack, không phải mức thường gặp. | `[chạy]` |
+| 4 | Pitfall 1: "GC không bao giờ thu goroutine leak" | Cơ chế | Đúng với Go ≤ 1.25 mặc định. Go 1.26 thêm `goroutineleak` profile **thử nghiệm** (cần `GOEXPERIMENT=goroutineleakprofile`), Go 1.27 GA (Bài 24 hàng 14) — công cụ **phát hiện**, không tự thu hồi. | `[nguồn]` |
+| 5 | Pitfall 1 "Fix": `demoSafe` in `~1` goroutine | Kết quả giả định | Chưa chạy. Với `time.Sleep(2s)` và `expensiveCompute` 1 s thì goroutine kịp thoát; số còn lại phụ thuộc runtime. Dùng `goleak` hoặc đo `NumGoroutine` như trên. | `[chưa chạy]` |
+| 6 | Pitfall 2: benchmark `240 ns/op, 16B, 1 alloc` vs `24 ns, 0 B, 0 alloc` ("10x") | Số liệu | **Phép so sánh không công bằng.** Đo lại: `printPoint(Point{1,2})` (ghi `io.Discard` qua `fmt`) = **194 ns/op, 21 B, 2 allocs**; `Point{1,2}.String()` = **85 ns/op, 5 B, 1 alloc** (vì `String()` tự gọi `Sprintf`); chỉ khi **không** gọi gì (`p.X+p.Y`) mới **2 ns, 0 alloc**. Tức "0 alloc, 24ns" của bản gốc không đạt được với `String()` dùng `Sprintf`; chi phí chính là `fmt`, không chỉ boxing. | `[đo]` |
+| 7 | Pitfall 2 — chú thích escape | Phân tích | Đã chạy `go build -gcflags=-m`: `newPoint` → "moved to heap: p" ✔; `counter` → "moved to heap: c" ✔; `formatID` → "**id escapes to heap**" ✔ (và `... argument does not escape`); `formatIDFast` → chuỗi kết quả "escapes to heap" (vì trả ra); `printPoint(p)` → "p escapes to heap" ✔. Bản gốc đúng; lưu ý "return value type stays on stack" chỉ đúng khi caller không lấy địa chỉ. | `[chạy]` |
+| 8 | Pitfall 3: `1,240 ns/op, 864 B, 6 allocs` / Join 120 / Builder 110 ("10x") | Số liệu | Đo lại với đúng 6 từ: `+=` **255 ns/op, 128 B, 6 allocs**; `Join` **79 ns, 32 B, 1 alloc**; `Builder+Grow` **47 ns, 32 B, 1 alloc**. Tỷ lệ Builder nhanh hơn `+=` ≈ **5,4×**, alloc **6 → 1** (không phải 10× / 864 B). **Số alloc đúng (6→1); thời gian bản gốc phóng đại.** Độ phức tạp O(N²) chỉ thấy rõ khi N lớn. | `[đo]` |
+| 9 | Pitfall 4b: append chia sẻ backing array | Bug | **Đã chạy, đúng**: `a=[1 2 3]` (cap 6), `b=a[:2]`, `append(b,99)` ⇒ `a = [1 2 99]`. Với `c := a[:2:2]` thì append cấp mảng mới, `a` giữ `[1 2 3]`, `c=[1 2 99]`. | `[chạy]` |
+| 10 | Pitfall 4c: JSON nil vs empty slice | Hành vi | **Đã chạy, đúng**: `json.Marshal([]int(nil))` = `null`, `[]int{}` = `[]`. | `[chạy]` |
+| 11 | Pitfall 5a: map no-hint `1,850µs, 520KB, 25 allocs` vs hint `980µs, 280KB, 8 allocs` | Số liệu | Đo với 10 000 bản ghi `string→struct`: no-hint **964 µs/op, 1,31 MB, 79 allocs**; hint **440 µs/op, 656 KB, 33 allocs** ⇒ hint nhanh **2,2×**, ít bộ nhớ **2×**. Hướng đúng, **con số gốc không tái lập**. Cơ chế "load factor 6.5, rehash tại 8,16,32…" là của map cũ (bucket); Go **1.24 dùng Swiss map** (có thư mục `internal/runtime/maps` trong GOROOT) — mô tả rehash nên đọc lại theo phiên bản. | `[đo]` |
+| 12 | Pitfall 5c: map không shrink | Cơ chế | **Đã chạy, đúng trên 1.24**: 1 triệu mục `int→[16]byte` → heap **56,9 MB**; xoá hết (`len=0`) và GC ⇒ vẫn **56,9 MB**; gán `m = nil` rồi GC ⇒ **1,1 MB**. Vậy rebuild/gán map mới mới trả bộ nhớ. | `[chạy]` |
+| 13 | Pitfall 7c: `sync.Pool` — `1,200 ns, 65536 B, 1 alloc` vs `240 ns, 0 B` ("5x") | Số liệu | Đo: cấp phát 64 KB mỗi lần **14 355 ns/op, 65 536 B, 1 alloc**; pool **18,8 ns/op, 0 B, 0 alloc** (≈ **760×** trên vi benchmark này; thật sự hạ GC đáng kể). Lưu ý: vi benchmark một goroutine, `Put` ngay ⇒ lạc quan; pool bị GC xả nên **không đảm bảo** giữ đối tượng; **phải reset/xoá dữ liệu nhạy cảm** trước `Put`. Đoạn code gốc `defer bufPool.Put` đúng. | `[đo]` |
+| 14 | Tips: padding struct "24 → 16 byte" | Cơ chế | **Đã chạy, đúng**: `unsafe.Sizeof(Bad{}) = 24`, `Good{} = 16`. | `[chạy]` |
+| 15 | Pitfall 7a: dùng `RWMutex` cho read-heavy | Khuyến nghị | Không phải lúc nào cũng nhanh hơn `Mutex` (có chi phí quản lý reader); **chưa đo** ở đây — hãy đo workload của bạn. | `[chưa chạy]` |
+| 16 | Pitfall 8: "reflection 10–100× chậm" "~200ns/~1ns" | Số liệu | Không đo trong đợt này. | `[chưa chạy]` |
+| 17 | Mẫu `pprof` "Đọc Memory Profile" (số MB, `strings.(*Builder).copyCheck`) | Ví dụ | **Đầu ra minh hoạ, không phải đo thật** (`copyCheck` không phải nút cấp phát tiêu biểu). Đừng coi là kết quả thực. | `[mô hình]` |
+| 18 | Pitfall 9: worker "GOMAXPROCS × 2–4 cho I/O-bound" | Heuristic | Quy tắc kinh nghiệm, không có nguồn. Với I/O thì giới hạn nên theo **tài nguyên đích** (pool DB, rate limit), không theo CPU. Từ Go 1.25 `GOMAXPROCS` mặc định theo giới hạn CPU của cgroup (Bài 21) — quan trọng trên K8s. | `[nguồn]` |
+| 19 | Pitfall 10: ví dụ semaphore | Mẫu | Đúng cơ chế; thêm: nếu `process` panic thì `defer` trong goroutine vẫn trả slot. Dùng `errgroup.SetLimit` (x/sync) cho gọn — chưa chạy ở đây. | `[chưa chạy]` |
+| 20 | Tips #7: "Tránh `time.Sleep`… dùng ticker" | Khuyến nghị | Từ Go 1.23 `time.Tick`/`Ticker` không rò khi không còn tham chiếu (Bài 41) — nhưng vẫn nên `Stop`. | `[nguồn]` |
+
+### Mẫu dùng ngay (đã chạy ở đây)
+
+```go
+// Đo đúng: nhiều lần chạy, so sánh bằng benchstat khi cần (chưa cài trong môi trường này)
+func BenchmarkX(b *testing.B) { b.ReportAllocs(); for i := 0; i < b.N; i++ { sink = f() } } // gán vào biến toàn cục để compiler không xoá
+// go test -bench . -benchmem -count=10
+// go build -gcflags=-m ./...   // xem escape
+```
+
+### Bẫy người mới khi **đọc benchmark**
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| Tin con số trong bài viết (kể cả bài này) | quyết định sai | tự đo trên workload + phần cứng của bạn |
+| Không gán kết quả vào biến toàn cục | compiler xoá lời gọi, ra "0 ns" | `sink` toàn cục |
+| So sánh hai thứ làm việc khác nhau | kết luận sai (xem hàng 6) | cùng đầu vào, cùng đầu ra |
+| Chạy một lần trên máy chia sẻ | nhiễu | `-count=10`, `benchstat` |
+| Tối ưu trước khi có profile | code phức tạp vô ích | pprof trước |
+
+### Lab & tự kiểm tra
+1. Chạy lại benchmark Pitfall 3 với 6 từ và với 6000 từ; xem tỷ lệ thay đổi thế nào (bản gốc không đo N lớn).
+2. Chạy `go build -gcflags=-m` trên một package của bạn; đếm dòng "escapes to heap".
+3. Chép `TestMapShrink` ở trên và đổi `1_000_000` thành `10_000`; ghi lại `HeapAlloc`.
+4. [ ] Vì sao `ConcreteString` không phải 0 alloc? [ ] Map có trả bộ nhớ sau `delete` hết không? [ ] Stack Go hiện là segmented hay contiguous?

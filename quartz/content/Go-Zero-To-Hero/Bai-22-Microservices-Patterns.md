@@ -530,3 +530,75 @@ gateway := NewGateway(map[string]string{
 
 ---
 *Tags: #go #microservices #saga #outbox #circuit-breaker #service-discovery #zero-to-hero*
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc phía trên giữ nguyên. `[chạy]` = chạy thật trên Go 1.24.7 bằng **stdlib** (mô hình Saga y cấu trúc mã trong bài, và `net/http/httputil` thật); không tải được gobreaker/GORM/Consul nên không có `[chạy]` cho chúng. `[nguồn]` = đã đọc: pkg.go.dev `sony/gobreaker` (**v1.0.0, 30/04/2024**; trang nói bản cao nhất đã gắn tag là **v2**), PostgreSQL docs (`SELECT`), blog grpc.io về cân bằng tải. Liên quan: [[Go-Zero-To-Hero/Bai-17-Kafka-Sarama|Bài 17]], [[Go-Zero-To-Hero/Bai-18-gRPC|Bài 18]], [[Go-Zero-To-Hero/Bai-20-Redis-Caching|Bài 20]], [[Go-Zero-To-Hero/Bai-10-GORM-PostgreSQL|Bài 10]], [[Go-Zero-To-Hero/Bai-21-Docker-Deploy|Bài 21]].
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §2 `type Saga struct{ completed []int }` + `NewCreateDocumentSaga` trả **một** `*Saga` dùng lại | Theo dõi bước đã xong | **`completed` không bao giờ được reset** và nằm trong chính `Saga`. Mô hình stdlib đúng cấu trúc: chạy lần 1 thành công (`completed=[0 1]`), lần 2 hỏng ở bước `Notify` ⇒ log bù trừ in ra `Create → Notify → Create` cho dữ liệu `doc-2`: **bù trừ cả bước "Notify" chưa từng chạy cho `doc-2`** và bù trừ bước của lần chạy trước. Chạy đồng thời 8 lần trên cùng một `*Saga`: `len(completed) = 8` (mảng dùng chung, đồng thời còn là **data race** — chưa chạy `-race` riêng cho bài này). Sửa: tạo trạng thái **cục bộ** (`completed := make([]int,0,len(steps))`) trong mỗi lần `Execute`. | `[chạy]` |
+| 2 | §2 đây có phải "Choreography"? | Sơ đồ: sự kiện qua Kafka | Mã `Saga.Execute` là **orchestrator trong cùng một tiến trình, gọi đồng bộ** từng dịch vụ — không phải choreography (không có sự kiện nào). Nếu tiến trình chết giữa chừng, **không có trạng thái bền** để tiếp tục/bù trừ (suy ra từ mã). Saga thật cần lưu trạng thái (bảng/Camunda — xem bài workflow trong PDMS) và bước idempotent (Tip 4). | `[mô hình]` |
+| 3 | §2 vòng bù trừ | Lỗi bù trừ chỉ `log.Printf` | Bù trừ lỗi bị **nuốt**: không retry, không đưa vào hàng chờ thủ công ⇒ dữ liệu bất nhất âm thầm. Ngoài ra bước **bị lỗi** không được bù trừ dù có thể đã áp dụng một phần (cần ngữ nghĩa "hoàn tác nửa chừng" riêng). "Gửi email huỷ" (bù trừ của `NotifyOwner`) là một tác dụng phụ **mới**, không phải hoàn tác. | `[mô hình]` |
+| 4 | §3 `processBatch`: `Clauses(clause.Locking{… "SKIP LOCKED"}).Find(&events)` | Khoá hàng để nhiều worker không xử lý trùng | `Find` được gọi **ngoài giao dịch** ⇒ mỗi câu lệnh tự commit, khoá hàng `FOR UPDATE` **được nhả ngay khi câu lệnh kết thúc** (mô hình auto-commit; thời gian giữ khoá row-level **không nêu trên trang `SELECT` đã đọc** — trang chỉ trích dẫn rằng `SKIP LOCKED` dùng cho "queue-like table" với nhiều consumer). Bọc cả **SELECT … FOR UPDATE SKIP LOCKED → publish → UPDATE** trong **một transaction**, nếu không hai worker vẫn lấy trùng một sự kiện. | `[nguồn]` `[mô hình]` |
+| 5 | §3 `Publish` thành công rồi `UPDATE sent` lỗi | "Guaranteed" | Nếu publish xong mà cập nhật `sent` thất bại (hoặc tiến trình chết) ⇒ sự kiện **gửi lại** (**at-least-once** — bài đã nói) ⇒ consumer **phải idempotent** (Bài 17 Tip 4). Bảng `outbox` **không có dọn dẹp** (xoá/lưu trữ bản ghi `sent`) ⇒ phình mãi; chỉ số `status` trên bảng lớn cũng nặng. | `[mô hình]` |
+| 6 | §3 `w.producer.Publish(ctx, event.EventType, event.Payload)` | Không truyền khoá | Không có `AggregateID` làm khoá phân vùng ⇒ **mất thứ tự theo tài liệu** (Bài 17 Tip 1: key = doc id). Nên truyền `event.AggregateID`. | `[mô hình]` |
+| 7 | §3 `Payload []byte` với `type:jsonb` | Model | Việc GORM/pgx ghi `[]byte` vào cột `jsonb` có thành công hay không (có thể bị coi là `bytea`) **chưa chạy**; cách an toàn: kiểu `datatypes.JSON`/`json.RawMessage` hoặc `string`. | `[chưa chạy]` |
+| 8 | §4 `ReadyToTrip` comment "≥5 failures AND >60% failure rate" | Comment | Mã dùng **`||`**, không phải `AND`: trip nếu `ConsecutiveFailures >= 5` **hoặc** (≥10 request và tỉ lệ lỗi ≥ 0,6). Comment sai ("AND", ">60%" vs mã `>=0.6`). Docs: `ReadyToTrip` được gọi **khi một request ở trạng thái CLOSED thất bại**; mặc định "nhiều hơn 5 lỗi liên tiếp". | `[nguồn]` |
+| 9 | §4 `MaxRequests: 3` và sơ đồ "1 probe request" | Mâu thuẫn | Docs gobreaker: `MaxRequests` giới hạn số request qua được khi **half-open**; `0` ⇒ chỉ 1. Mã đặt 3, sơ đồ nói 1. Khi vượt giới hạn trả **`ErrTooManyRequests`**; mã bài chỉ xử lý `ErrOpenState` ⇒ nên xử lý cả hai. `Interval: 10s`: đếm lại ở trạng thái closed; `Timeout: 30s`: thời gian giữ open (docs: nếu ≤0 mặc định **60 s**). | `[nguồn]` |
+| 10 | §4 `resp.StatusCode >= 500` mới tính lỗi | Chỉ lỗi 5xx | Theo docs: mặc định mọi `err != nil` là lỗi, nên **4xx được coi là thành công** (đúng ý), nhưng `http.Client` timeout trả `err` ⇒ vẫn tính lỗi (hợp lý). Khi circuit OPEN, bài **đổi sang xác thực JWT cục bộ** — đó là **hạ cấp bảo mật** (bỏ qua thu hồi token do IAM kiểm) nếu IAM là nguồn sự thật; cần chủ động chấp nhận rủi ro và ghi lại. Gói v1.0.0 (04/2024); có v2 (chưa đọc API). | `[nguồn]` `[mô hình]` |
+| 11 | §8 Tip 3 "CB timeout < HTTP client timeout" | Tiêu đề vs số | Tiêu đề nói CB timeout **nhỏ hơn** HTTP timeout nhưng ví dụ ghi CB 30 s, HTTP 5 s (CB lớn hơn) — mâu thuẫn nội tại. Hai tham số khác bản chất: HTTP timeout = chờ **một** request; CB `Timeout` = **thời gian giữ mạch mở**. Không cần so sánh nhỏ/lớn. | `[mô hình]` |
+| 12 | §5 `grpc.NewClient("pdms-iam-service:50051", …)` "Option 1 recommended" | Chỉ dùng tên dịch vụ | Blog grpc.io: cân bằng tải L3/L4 hoạt động ở **mức kết nối**; gRPC dồn nhiều request lên **một kết nối HTTP/2 lâu dài** ⇒ phân phối lệch về một backend (suy luận từ trang, trang không nhắc ClusterIP). Với Service `ClusterIP`, nên dùng **headless Service + resolver `dns:///` + round_robin** hoặc service mesh/LB L7 — **chưa chạy trong cụm**. `NewClient` dùng resolver `dns` mặc định (Bài 18). | `[nguồn]` `[chưa chạy]` |
+| 13 | §5 Consul `RegisterWithConsul` | Đăng ký | Bỏ qua lỗi `consul.NewClient`, không **deregister khi tắt**, `ID` ghép từ addr — khi pod đổi IP vẫn tồn tại bản ghi cũ. Chưa chạy Consul. | `[mô hình]` `[chưa chạy]` |
+| 14 | §6 `httputil.NewSingleHostReverseProxy` + `StripPrefix` | Cổng API đơn giản | Đã chạy với backend `httptest`: (a) **`Host` không bị đổi** — backend thấy `Host=127.0.0.1:40415` **trùng host của gateway**, không phải của backend (đúng hành vi docs: Director không đặt Host); (b) client gửi `X-Forwarded-For: 6.6.6.6` ⇒ backend nhận **`"6.6.6.6, 127.0.0.1"`** (giá trị giả của client **được giữ lại** và nối thêm). Dùng `ReverseProxy{Rewrite: func(pr){ pr.SetURL(u); pr.SetXForwarded() }}` (Go 1.20+): backend nhận `Host` của backend và `X-Forwarded-For: "127.0.0.1"` — **giá trị giả bị loại**. `StripPrefix` cho đường dẫn `/42` hoạt động. | `[chạy]` |
+| 15 | §6 chi `r.Handle(prefix+"/*", …)` | Định tuyến | Cách `chi` khớp `/api/v1/documents` (không có dấu `/` cuối) với mẫu `…/*` **chưa kiểm** (không tải chi). Thứ tự `range map` ngẫu nhiên — vô hại ở đây. `url.Parse` bỏ qua lỗi. | `[chưa chạy]` |
+| 16 | §7/§8 Tip 1 idempotency | `X-Idempotency-Key` | Nên lưu `(key, hash(request), kết quả)` và **từ chối cùng key với nội dung khác**; TTL cho bảng khoá. Nguyên tắc chung (không có nguồn đọc trong lượt này). | `[mô hình]` |
+| 17 | §9 Tổng kết "Phase 1 — Bài 1-5…", "Gin ★75K" | Mô tả series | Đã **lỗi thời**: series hiện có 44 bài (xem [[Go-Zero-To-Hero/Curriculum-Full|Curriculum-Full]] sau khi đồng bộ), Gin ghi **89,8k** sao (Bài 11); ánh xạ "Bài 1-5 = GMP scheduler" không còn khớp (Bài 36 mới là GMP). | `[nguồn]` |
+
+### Mẫu dùng ngay
+
+```go
+// Saga: trạng thái cục bộ cho mỗi lần chạy (mô hình stdlib đã kiểm)
+func (s *Saga) Execute(ctx context.Context, data any) error {
+    var done []int
+    for i, st := range s.steps {
+        if err := st.Execute(ctx, data); err != nil {
+            for j := len(done) - 1; j >= 0; j-- {
+                if cerr := s.steps[done[j]].Compensate(ctx, data); cerr != nil {
+                    // KHÔNG nuốt: ghi vào hàng chờ xử lý tay/outbox
+                }
+            }
+            return fmt.Errorf("saga %s: %w", st.Name, err)
+        }
+        done = append(done, i)
+    }
+    return nil
+}
+
+// Reverse proxy: Host và X-Forwarded-For an toàn (chạy được, stdlib)
+p := &httputil.ReverseProxy{Rewrite: func(pr *httputil.ProxyRequest) {
+    pr.SetURL(target); pr.SetXForwarded()
+}}
+```
+
+### Bẫy người mới
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| `completed` nằm trong struct dùng chung | bù trừ nhầm, race | trạng thái cục bộ |
+| `FOR UPDATE SKIP LOCKED` ngoài transaction | nhiều worker lấy trùng | bọc trong một transaction |
+| Outbox không khoá phân vùng | mất thứ tự | key = aggregate id |
+| Chỉ xử lý `ErrOpenState` | `ErrTooManyRequests` rơi vào lỗi chung | xử lý cả hai |
+| `NewSingleHostReverseProxy` ở cổng vào | Host sai, XFF giả được giữ | `Rewrite` + `SetXForwarded` |
+| Fallback JWT cục bộ khi IAM sập | bỏ qua thu hồi token | quyết định có chủ đích |
+| `ClusterIP` + gRPC | tải lệch một pod | headless + `dns:///` |
+
+### Lab & tự kiểm tra
+1. Chạy lại mô hình Saga, sửa `completed` thành cục bộ, và chạy `go test -race` với 100 goroutine.
+2. Tự viết bảng test cho gateway: có/không `X-Forwarded-For` giả, với `Director` và `Rewrite`.
+3. [ ] Vì sao `SKIP LOCKED` ngoài transaction vô nghĩa? [ ] `ReadyToTrip` trong bài dùng `&&` hay `||`? [ ] Vì sao gRPC qua `ClusterIP` lệch tải?

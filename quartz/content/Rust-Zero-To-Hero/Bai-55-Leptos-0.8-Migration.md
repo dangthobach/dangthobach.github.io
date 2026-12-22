@@ -10,6 +10,33 @@ source_checked: 2026-07-24
 
 # Bài 55 — Leptos 0.8 Migration
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026
+> Kiểm chứng native (không có target wasm32 trong môi trường) trên **leptos 0.8.23** stable (`rust-version = 1.88`), leptos_axum **0.8.10** (kéo axum 0.8.9 và server_fn 0.8.13), reactive_graph 0.2.16, tachys 0.2.19, tokio 1.55.0, rustc 1.97.0. `cargo search` hiện liệt kê **leptos 0.9.0-rc2** (pre-release) đứng đầu — đó **không** phải bản ổn định; bản ổn định vẫn là 0.8.23. Nội dung gốc được **giữ nguyên**.
+
+> [!tip] Nhãn
+> `[chạy]` đã chạy thật · `[nguồn]` lấy từ `Cargo.toml`/source crate · `[mô hình]` suy luận · `[chưa chạy]` chưa kiểm chứng.
+
+## Đính chính (Wave 5 — patch, không viết lại)
+
+| # | Vị trí | Nội dung gốc | Đính chính / kết quả kiểm chứng | Nhãn |
+|---|--------|--------------|----------------------------------|------|
+| 1 | "Leptos đang ở dòng 0.8.x" | Đúng | Đúng, nhưng cụ thể: bản ổn định mới nhất 22/12/2026 là **0.8.23**. Khối "Cập nhật 26/07/2026" ghi "0.8.19 (16/04/2026)" và "0.9.0-alpha từ 19/05/2026" — **đã lỗi thời**: nay có **0.9.0-rc2** (leptos, leptos_router, leptos_axum, leptos_meta, server_fn đều ở 0.9.0-rc2). Chưa build thử 0.9.0-rc2, nên chưa liệt kê breaking change của 0.9. | `[chạy]` `[nguồn]` |
+| 2 | "Axum integration" | Vùng audit | `leptos_axum 0.8.10` phụ thuộc **axum 0.8.9** (cùng bản với Bài 51) và `server_fn 0.8.13`; `cargo tree` xác nhận chỉ có một bản axum. | `[chạy]` |
+| 3 | §Hydration mental model — "server render HTML" | Mô hình | Chạy SSR đồng bộ: `view!{ <div id="app"><Counter initial=3/></div> }.to_html()` → `<div id="app"><p class="c">n = <!>3</p></div>`. Có **comment marker rỗng `<!>`** giữa chuỗi tĩnh và giá trị reactive — đây là chỗ client dùng để nối lại node khi hydrate. Hydration thật trong trình duyệt **chưa chạy** (không có target wasm32, không có trình duyệt). | `[chạy]` · `[chưa chạy]` |
+| 4 | Gap "Side effect chạy cả server và client" | Cảnh báo | Quan sát: `Effect::new` trong component **không chạy trên server** khi SSR (bộ đếm = 0 sau khi render và nhường executor một lượt). Nghĩa là logic đặt trong `Effect` chỉ chạy ở client sau hydrate; side effect cần ở server phải nằm trong resource/server function, không phải `Effect`. | `[chạy]` |
+| 5 | "Signal ownership và disposal" | Vùng audit | Đo: `RwSignal` tạo trong một `Owner` đã bị drop → `try_get()` trả `None`, còn `get()` **panic** với thông báo "you tried to access a reactive value which was defined at … but it has already been disposed". `ArcRwSignal` (reference-counted) vẫn đọc được (`7`) sau khi owner bị drop. Quy tắc: signal `Copy` gắn với owner/arena; để sống lâu hơn component dùng `Arc*` hoặc `try_get`. | `[chạy]` |
+| 6 | "Resource/server-function API", "Loading/error state" | Vùng audit / Lab | `Resource::new(|| (), async …)` bọc trong `<Suspense fallback=…>` và render bằng `to_html_stream_in_order()` cho ra `<b>42</b>` sau khi future hoàn tất (không còn fallback). Lưu ý API: không có phương thức `to_html_async` trên `View` ở leptos 0.8.23 (lỗi E0599); dùng `to_html_stream_in_order()` (hoặc `…_out_of_order()`). `server_fn` thật (RPC qua HTTP) và Router/search param **chưa chạy**. | `[chạy]` · `[chưa chạy]` |
+| 7 | "Feature flags giữa CSR/SSR/hydrate" | Vùng audit | Chạy được với `features = ["ssr"]` native. Không thử `csr`/`hydrate` vì cần target `wasm32-unknown-unknown` (không có trong môi trường). `cargo-leptos` hiện **0.3.13** (xem Bài 44). | `[chạy]` · `[chưa chạy]` |
+| 8 | Khối "Cập nhật 26/07/2026" — "bảo trì nhẹ" (issue #4707), "feature-complete" | Trích dẫn tín hiệu bảo trì | **Không** kiểm chứng lại trong lần này (cần đọc GitHub; môi trường chặn `github.com`). Việc xuất hiện chuỗi 0.8.19 → 0.8.23 và 0.9.0-rc2 cho thấy dự án vẫn phát hành, nhưng đó chưa chứng minh mức độ chủ động của maintainer. | `[chưa chạy]` |
+| 9 | Khối "Cập nhật 26/07/2026" — đối chiếu Dioxus ("vẫn đang phát triển tích cực, xem Bài 56") | Tham chiếu chéo | Dioxus hiện: **0.7.10 stable**, 0.8.0-alpha.4 (pre-release) — xem đính chính ở Bài 56 để biết chi tiết đã kiểm chứng. | `[nguồn]` |
+| 10 | Liên kết `Bai-29-Leptos`, `Bai-41-Auth-SSR`, `concepts/ssr-vs-csr-deep-dive`, `concepts/frontend-concept-map` | Trỏ bài/ghi chú | Chưa kiểm tra tồn tại — sẽ đối chiếu ở bước kiểm tra liên kết toàn vault. | `[chưa chạy]` |
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (leptos 0.8.23, native, `ssr`):** SSR render sang chuỗi (marker `<!>`); `Effect` không chạy trên server; disposal (`try_get`/`get`/`ArcRwSignal`); `Resource` + `Suspense` stream-in-order; `cargo tree` leptos_axum 0.8.10 ↔ axum 0.8.9.
+> **Đối chiếu nguồn:** `Cargo.toml` leptos 0.8.23; `cargo search` các crate leptos.
+> **Không chạy:** hydration trong trình duyệt, `csr`/`hydrate` (không có wasm32), `server_fn` qua HTTP, Router/search param, build 0.9.0-rc2, issue #4707.
+
+
 ## Migration strategy
 
 Leptos đang ở dòng 0.8.x. Vì ecosystem Rust full-stack thay đổi nhanh, hãy tách migration thành compiler fixes và behavior verification.

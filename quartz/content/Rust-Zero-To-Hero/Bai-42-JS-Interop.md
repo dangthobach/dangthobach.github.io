@@ -11,6 +11,38 @@ updated: 2026-05-06
 
 # Bài 42: JS Interop — wasm-bindgen, web-sys & Gọi Chart.js / D3
 
+> [!info] Phiên bản kiểm tra — 2026-12-22
+> Đã đối chiếu với **wasm-bindgen 0.2.130 (CLI cùng số)**, **js-sys/web-sys 0.3.107**, **gloo 0.13.0**, **leptos 0.8.23**, **dioxus 0.7.10**, rustc 1.97.0. Nội dung gốc **giữ nguyên bên dưới**; sửa đổi nằm ở bảng "Đính chính".
+
+> [!warning] Giới hạn kiểm chứng của bài này
+> Môi trường kiểm tra **không có target `wasm32-unknown-unknown`** (không tải được) và không có trình duyệt, nên **không chạy được WASM**. Mọi mục `[chạy]` dưới đây nghĩa là **type-check native bằng `cargo check`** (wasm-bindgen/web-sys/leptos/dioxus biên dịch được trên host; hàm gọi vào JS chỉ panic nếu *chạy*). Hành vi lúc chạy trong trình duyệt (Chart.js, D3, WebSocket, localStorage) **chưa được kiểm**.
+
+> [!warning] Đính chính (Bài 42) — nhãn: `[chạy]` = `cargo check` pass · `[nguồn]` theo mã nguồn/tài liệu · `[mô hình]` lập luận · `[chưa chạy]`
+>
+> | # | Vị trí | Vấn đề | Cách sửa | Nhãn |
+> |---|---|---|---|---|
+> | 1 | §1.2 `local_storage_get` | `window().ok()?` → E0599: `web_sys::window()` trả `Option<Window>`, không phải `Result` | `window()?.local_storage().ok()??.get_item(key).ok()?` | `[chạy]` |
+> | 2 | §1.2 `get_location` | `web_sys::Position` **không tồn tại** (E0425). Kiểu hiện là `GeolocationPosition` / `GeolocationCoordinates` và chỉ có khi bật `--cfg=web_sys_unstable_apis` (đặt trong `RUSTFLAGS` hoặc `.cargo/config.toml`) cùng feature `"GeolocationPosition"`, `"GeolocationCoordinates"`. Với cfg đó `get_current_position(..)` trả `()` nên **bỏ `.unwrap()`** | Sửa tên kiểu, bật cfg + feature, bỏ `.unwrap()` | `[chạy]` |
+> | 3 | §1.2 `copy_to_clipboard` | `navigator.clipboard()` **không có** nếu thiếu `--cfg=web_sys_unstable_apis` và feature `"Clipboard"` (E0599). Khi có, nó trả **`Clipboard` trực tiếp** (không `Option`) nên `.unwrap()` là E0599. Thiếu `wasm-bindgen-futures` trong Cargo (E0433) | Thêm `wasm-bindgen-futures = "0.4"`, feature `"Clipboard"`, cfg unstable; `let clipboard = navigator.clipboard();` | `[chạy]` |
+> | 4 | §1.1 Cargo | Danh sách feature web-sys thiếu `GeolocationPosition`, `GeolocationCoordinates`, `Clipboard`; `gloo = "0.11"` đã cũ (bản hiện tại **0.13.0**, `LocalStorage::get/set` vẫn compile) | Cập nhật | `[chạy]` |
+> | 5 | §2.2 Leptos `LineChart` | `#[wasm_bindgen(constructor, js_name="Chart")] fn new_chart(..) -> ChartInstance;` biến thành **hàm gắn với kiểu**: gọi `ChartInstance::new_chart(&canvas, &config)`, không phải `new_chart(..)` (E0425). Phần còn lại của component (`NodeRef`, `StoredValue<Option<ChartInstance>>`, `on_cleanup`, `Effect` có `?`) type-check được | Gọi `ChartInstance::new_chart(..)` | `[chạy]` |
+> | 6 | §1.3 & §2.2 extern Chart.js | Binding **type-check được nhưng nhiều khả năng sai lúc chạy**: với `constructor`, wasm-bindgen sinh `new <tên kiểu JS>(…)` theo *kiểu trả về* (`ChartJs`/`ChartInstance`), không theo `js_name` của hàm; `js_namespace = Chart` còn biến nó thành `Chart.ChartJs`. Chart.js phơi bày lớp toàn cục `Chart` | Khai báo kiểu với tên JS đúng: `#[wasm_bindgen(js_name = Chart)] type ChartInstance;` rồi `#[wasm_bindgen(constructor)] fn new(..) -> ChartInstance;` (hoặc dùng `js_class = "Chart"`) | `[mô hình]` (chưa chạy trên wasm32) |
+> | 7 | §2.2 `build_line_chart_config` | Compile được nhưng `labels`/`values` (`js_sys::Array`) khai báo rồi **không dùng**, và `serde_json` **không có trong Cargo** của bài (cần thêm; comment nhắc `serde_wasm_bindgen` nhưng không dùng) | Xoá 2 biến thừa; thêm `serde_json` (hoặc dùng `serde-wasm-bindgen 0.6.5`) | `[chạy]` |
+> | 8 | §2.2 `DocumentTrends` | `fetch_chart_data()` chưa được định nghĩa trong bài; `Resource::get()` phải trả `Result` để khớp `Some(Ok(new_data))` | Tự định nghĩa `async fn fetch_chart_data() -> Result<ChartData, ServerFnError>` | `[nguồn]` |
+> | 9 | §2.3 Dioxus `BarChart` | Type-check được (`use_effect`, `web_sys`, `js_sys::eval`) — chỉ chạy ở client. Cần `Chart` đã tải trong `index.html` | Không đổi | `[chạy]` (compile) |
+> | 10 | §3.1 D3 bridge | `#[wasm_bindgen(module = "/assets/d3-bridge.js")]` compile; **`d3_render_force_graph` được khai báo ở Rust nhưng file JS mẫu không export** (chỉ có `d3_render_pie_chart`, `d3_clear`). Nếu hàm này bị gọi sẽ lỗi lúc chạy; nếu không gọi, wasm-bindgen thường loại import không dùng | Export đủ 3 hàm trong JS hoặc xoá khai báo thừa | `[nguồn]` (compile `[chạy]`) |
+> | 11 | §3.2 `PieChart` | Type-check được (`Effect`, `on_cleanup`, `serde_json`). `Effect::new` không chạy khi SSR nên không gọi D3 trên server — đúng ý | Không đổi | `[chạy]` (compile) |
+> | 12 | §4.1 localStorage | `gloo::storage::{LocalStorage, Storage}` + `ThemeToggle` type-check được với gloo 0.13 | Không đổi | `[chạy]` (compile) |
+> | 13 | §4.2 WebSocket | 3 `Closure::forget()` + `set_onopen/onmessage/onclose` type-check được. Lưu ý: không có cleanup — mỗi lần effect chạy lại sẽ mở **thêm** một WebSocket và **không đóng** socket cũ; nên lưu `ws` và gọi `ws.close()` trong `on_cleanup`. URL `wss://api.vpbank.com/...` chỉ minh hoạ | Thêm cleanup | `[mô hình]` |
+> | 14 | §4.3 / TIP 5 Dioxus eval | `eval(..)` **không nằm trong `dioxus::prelude`** ở 0.7 (E0425). Dùng `dioxus::document::eval("..")` (cần feature `document`); `.await` trên kết quả compile. Ghi chú "Chưa stable trong Dioxus 0.6" đã lỗi thời: API tồn tại ở 0.7 | `document::eval(..)` | `[chạy]` |
+> | 15 | TIP 1 | Các con số "~2KB / ~3KB / ~5KB / ~8KB" cho từng feature web-sys **không có số đo** trong bài; kích thước thật phụ thuộc cây phụ thuộc và tree-shaking | Đừng dùng làm số liệu; đo bằng `twiggy`/`wasm-opt -Oz` trên build thật | `[mô hình]` |
+> | 16 | TIP 2 | Hướng dẫn `Closure::forget()` vs giữ closure rồi drop: đúng khái niệm (forget = rò bộ nhớ có chủ ý) | Không đổi | `[nguồn]` |
+> | 17 | §1.3 `Calculator` / `greet_from_rust` | `#[wasm_bindgen] struct` + `impl` (constructor, `&mut self`) type-check được; xuất sang JS cần `wasm-bindgen` CLI trên build wasm32 | Không đổi | `[chạy]` (compile) |
+>
+> **Đã chạy:** `cargo check` native cho toàn bộ ví dụ Rust (sau các sửa #1–#5, #14).
+> **Không chạy:** build wasm32, chạy trong trình duyệt, Chart.js/D3/WebSocket/Geolocation/Clipboard thật, đo kích thước bundle.
+
+
 > **Áp dụng cho:** Leptos · Dioxus (cả 2 đều compile sang WASM)  
 > **Mục tiêu:** Gọi JS libraries từ Rust, dùng Web APIs, tích hợp Chart.js & D3.js
 

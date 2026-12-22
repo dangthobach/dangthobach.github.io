@@ -9,6 +9,100 @@ tags: []
 
 # Bài 33: Dependency Injection trong Go — MVC vs Hexagonal, Pointer Semantics, Wire/Fx 2026
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7** (stdlib, driver `database/sql` giả). Wire/Fx/testify không tải được nên chỉ `[nguồn]`. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+DI trong Go **chỉ là "truyền phụ thuộc qua tham số constructor"**. Sau bài này bạn dựng được `main.go` làm composition root, biết vì sao interface đặt ở phía **người dùng**, tránh được 4 bẫy (con trỏ-tới-interface, receiver lẫn lộn, typed-nil, tạo `*sql.DB` nhiều lần) và biết khi nào mới cần Fx. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-6-Interfaces-Generics|Bài 6]], [[Go-Zero-To-Hero/Bai-15-Chi-Clean-Architecture|Bài 15]], [[Go-Zero-To-Hero/Bai-23-Pointers-Deep-Dive|Bài 23]].
+
+```mermaid
+flowchart TD
+  M[main = composition root] --> DB[sql.Open - 1 lần]
+  M --> R[NewRepo db - trả *concrete]
+  M --> U[NewUseCase r - nhận interface do chính use case định nghĩa]
+  M --> H[NewHandler u]
+  H --> U
+  U -.interface.-> R
+  T[Test] --> F[fake thỏa interface]
+  F --> U
+```
+**Mẹo nhớ:** *"Accept interfaces, return structs" + interface do người dùng định nghĩa + một nơi duy nhất nối dây.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §5 "google/wire … archive … coi là hoàn chỉnh, không phải bị khai tử" | Trạng thái Wire | Trang GitHub: *"archived by the owner on Aug 25, 2025. It is now read-only."* Phần README ghi *"This project is no longer maintained. If you wish to update or extend wire, please do so in a fork."* và nói **từ v0.3.0 Wire là beta, feature-complete, không nhận tính năng mới**. Tức diễn giải "hoàn chỉnh, không bị khai tử" **không phải lời của tác giả**: README nói thẳng "không còn bảo trì". Wire vẫn dùng được, nhưng đừng chọn cho dự án mới nếu cần hỗ trợ lâu dài. | `[nguồn]` github.com/google/wire (bản lưu 13/12/2026) |
+| 2 | §5 "Fx v1 ổn định" | SemVer | pkg.go.dev: phiên bản **v1.24.0 (13/05/2025)**, README: tuân thủ SemVer, không đổi API xuất khẩu trước v2.0.0. Các API: `fx.Provide` (constructor chạy **lười**, kết quả được cache), `fx.Invoke` (chạy **ngay khi khởi động**), `fx.Lifecycle` (hook start/stop), `fx.Module`, `fx.Annotate`. | `[nguồn]` pkg.go.dev/go.uber.org/fx · `[chưa chạy]` |
+| 3 | §3.1 `repo *domain.DocumentRepository` | "Sai — thêm một tầng gián tiếp" | Còn **không dùng được**: gọi `u.repo.Save()` báo `u.repo.Save undefined (type *Repo is pointer to interface, not interface)` (đã chạy). Giải thích gốc về cấu trúc `(type, value)` của interface đúng hướng. | `[chạy]` |
+| 4 | §3.2 receiver lẫn lộn | "thường là compile-error ngay lập tức" | Chính xác: mỗi receiver **tự biên dịch bình thường**; lỗi chỉ xuất hiện **tại chỗ gán vào interface**: `UserService does not implement Service (method CreateUser has pointer receiver)` (đã chạy). Nói cách khác `go build` vẫn pass nếu bạn không gán `T` vào interface — bẫy nằm ở chỗ khác trong chương trình. | `[chạy]` |
+| 5 | §3.3 typed-nil | `repo == nil` → `false` | Đã chạy: `NewRepositoryBad(nil) == nil` ⇒ **false**; và gọi `r.Save()` **không panic** (vì method không đụng receiver) ⇒ lỗi được che giấu đến khi method dùng `r.db`. Bản đúng: trả `(Repository, error)` với `return nil, err` ⇒ `r2 == nil` là **true**. | `[chạy]` |
+| 6 | §3.3 lời khuyên "không khai báo `var r *T` rồi return" | Quy tắc | Đúng, hệ quả cụ thể: trong hàm trả **interface** hãy `return nil` literal khi lỗi, không return một biến con trỏ có thể nil. | `[chạy]` |
+| 7 | §3.4 "Guidance chính thức … Code Review Comments" | Trích dẫn | Trang Go Wiki *CodeReviewComments*: interface *"belong in the package that uses values of the interface type"*, package triển khai *"should return concrete (usually pointer or struct) types"*, và *"Do not define interfaces before they are used"*; cảnh báo không định nghĩa interface bên implementor chỉ "for mocking". Khớp với bài. | `[nguồn]` go.dev/wiki/CodeReviewComments |
+| 8 | §4 `*sql.DB` là pool | Mô tả | Đã chạy với driver giả: `sql.Open` **không kết nối** (driver `Open` được gọi **0 lần**, "lười"); 10 lệnh `Exec` đồng thời với `SetMaxOpenConns(3)` ⇒ driver `Open` được gọi **3 lần** (≤ giới hạn). Muốn kiểm tra kết nối sớm dùng `db.PingContext`. Nhớ đặt `SetMaxOpenConns/SetMaxIdleConns/SetConnMaxLifetime` ở composition root. | `[chạy]` |
+| 9 | §1 "không có tầng diễn giải nào ở giữa" | So sánh Spring | Hợp lý: Go không dùng reflection để nối dây khi tự viết constructor. Spring dùng reflection/proxy ở runtime (có AOT/native khác đi). Mức chi tiết Spring/Quarkus **không đo** ở đây. | `[mô hình]` |
+| 10 | §2 Hexagonal "core không import adapter" | Luật | Go ép điều này **ở mức package**: nếu core và adapter import lẫn nhau, `go build` báo `import cycle not allowed` (đã chạy với `t/a ↔ t/b`). Nghĩa là **vòng phụ thuộc không biên dịch được** — ép bạn đảo phụ thuộc qua interface. | `[chạy]` |
+| 11 | §6 test dùng `require.NoError` | testify | Chưa chạy được testify; bản stdlib tương đương đã chạy: `fake.Save` ghi `saved="doc-1"` và `if err != nil { t.Fatal(err) }`. Dùng `NewDocumentUseCase(repo, nil, nil)` nhận `nil` cho tham số khác — nếu code gọi chúng sẽ panic; nên truyền fake. | `[chạy]` (stdlib) · `[chưa chạy]` (testify) |
+| 12 | §6 "gomock/mockery sinh fake" | Công cụ | Xem Bài 8 hàng 13 (`go.uber.org/mock`). Chưa chạy `mockgen`/`mockery`. | `[nguồn]` · `[chưa chạy]` |
+| 13 | Chưa nêu | Thứ tự khởi tạo & tắt | Cách đơn giản không cần Fx: tạo theo thứ tự phụ thuộc, `defer` đóng ngược thứ tự; kết hợp `signal.NotifyContext` + `srv.Shutdown` (Bài 7 §7). | `[chạy]` (Bài 7) |
+| 14 | Mới (Go 1.25–1.27) | Liên quan | `testing/synctest` (1.25) giúp test code có `time`/goroutine mà không cần mock đồng hồ; `testing.T.Context` (1.24). | `[nguồn]` · `[chưa chạy]` (1.25+) |
+
+## 2. Mẫu `main.go` chuẩn (chỉ stdlib)
+
+```go
+func main() {
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+    defer stop()
+
+    db, err := sql.Open("pgx", os.Getenv("DB_URL"))        // 1 lần duy nhất
+    if err != nil { log.Fatal(err) }
+    defer db.Close()
+    db.SetMaxOpenConns(20); db.SetMaxIdleConns(10); db.SetConnMaxLifetime(30 * time.Minute)
+    if err := db.PingContext(ctx); err != nil { log.Fatal(err) }
+
+    repo := postgres.NewDocumentRepo(db)        // *concrete
+    uc   := usecase.NewDocumentUseCase(repo)    // tham số là interface do usecase định nghĩa
+    h    := httpapi.NewHandler(uc)
+
+    srv := &http.Server{Addr: ":8080", Handler: h.Routes(), ReadHeaderTimeout: 2 * time.Second}
+    go func() { <-ctx.Done(); sctx, c := context.WithTimeout(context.Background(), 20*time.Second); defer c(); _ = srv.Shutdown(sctx) }()
+    if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) { log.Fatal(err) }
+}
+```
+`[mô hình]` (khung mẫu; các phần `ctx`/`Shutdown` đã chạy ở Bài 7, `sql.DB` pool đã chạy ở đây; driver `pgx` chưa chạy).
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Field `*Interface` | `pointer to interface, not interface` | field là interface |
+| Trộn receiver `T`/`*T` | lỗi "pointer receiver" khi gán interface | thống nhất `*T` |
+| Constructor trả `var r *T` qua interface | `== nil` sai | `return nil, err` |
+| `sql.Open` mỗi request | cạn kết nối | tạo 1 lần |
+| Interface đặt ở package implement | import cycle / ràng buộc | đặt ở package dùng |
+| Truyền `nil` cho phụ thuộc trong test | panic khi bị gọi | dùng fake |
+| Dùng Wire cho dự án mới vì "vẫn dùng được" | rủi ro không còn bảo trì | wiring tay hoặc Fx |
+
+## 4. Lab & đáp án gợi ý
+1. Dựng 3 package `domain` (interface), `postgres` (adapter), `httpapi`; kiểm tra `go list -deps ./domain` **không** chứa adapter.
+2. Cố tình tạo vòng import và đọc lỗi.
+3. Viết fake repo và test use case bằng stdlib.
+4. Viết constructor gây typed-nil, rồi sửa thành trả `(T, error)`.
+5. Đo số kết nối thật mở khi chạy 100 goroutine `db.Exec` với `SetMaxOpenConns(5)` bằng `db.Stats()`.
+**Gợi ý 1:** `go list -deps ./internal/domain | grep adapter` phải rỗng.
+
+## 5. Tự kiểm tra
+- [ ] Vì sao `*Interface` làm hỏng lời gọi method?
+- [ ] `sql.Open` có kết nối ngay không?
+- [ ] Vì sao gán `T` vào interface cần `*T` báo lỗi ở chỗ gán chứ không ở chỗ khai báo?
+- [ ] README của Wire nói gì về bảo trì?
+- [ ] Interface nên nằm ở package nào?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (Go 1.24.7):** typed-nil (`== nil` false, `Save()` không panic), constructor đúng `(T, error)`, lỗi `pointer to interface`, lỗi `pointer receiver`, import cycle, `sql.Open` lười + giới hạn `MaxOpenConns` với driver giả, fake repo test.
+> **Chỉ theo tài liệu:** trạng thái Wire (archived 25/08/2025, README "no longer maintained"), Fx v1.24.0, Code Review Comments. **Không chạy:** Wire, Fx, testify, mockgen, driver Postgres.
+
+
 > **Mục tiêu:** Hiểu DI trong Go ở tầng bản chất — composition root, hướng phụ thuộc khác nhau giữa MVC và Hexagonal, các quy tắc pointer/interface hay gây bug (typed-nil, method set), và tình trạng thực tế của Wire/Fx tính đến 2026. So sánh trực tiếp với Spring DI.
 >
 > **Level:** Intermediate → Advanced. Đọc sau [[Bai-15-Chi-Clean-Architecture|Bài 15]] (đã áp dụng DI cơ bản) và [[Bai-23-Pointers-Deep-Dive|Bài 23]] (nền tảng pointer/escape analysis).

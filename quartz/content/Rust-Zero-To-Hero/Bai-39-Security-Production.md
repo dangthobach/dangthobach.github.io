@@ -23,6 +23,29 @@ updated: 2026-12-21
 
 # Bài 39: Security & Traffic Control — Production-Ready
 
+> [!info] Phiên bản — kiểm chứng 22/12/2026
+> Toolchain: Rust 1.97.0 · Edition 2024 · axum 0.8.9 · tower-http 0.7.1 · validator 0.21.0 · redis 1.8.5 · deadpool-redis 0.23.1 · tokio 1.55.0 · reqwest 0.13.5. Nội dung gốc **giữ nguyên** bên dưới (đã có hotfix Axum 0.8 từ 21/12). Test crate: `/tmp/bai39` (server chạy thật + `reqwest` gọi vào; Redis 7.0.15 cục bộ, đã tắt sau khi test).
+> Bài này chồng lấn với [[Rust-Zero-To-Hero/Bai-30-Validation|Bài 30]] (validator) và [[Rust-Zero-To-Hero/Bai-32-Security|Bài 32]] (rate limit/Redis) — các đính chính ở đó vẫn áp dụng.
+
+> [!warning] Đính chính — Bài 39 (12 mục)
+> | # | Mục | Vấn đề | Cách đúng | Nhãn |
+> |---|-----|--------|-----------|------|
+> | 1 | §1.2 versions | `tower-http = "0.6"` (hotfix cũ) và `deadpool-redis = "0.14"` (§2.3), `validator = "0.18"` (§3.2/3.3) | `tower-http 0.7.1` (feature `cors`), `deadpool-redis 0.23.1`, `validator 0.21.0`, `redis 1.8.5` — toàn bộ code của bài **compile & chạy** trên các bản này | `[chạy]` |
+> | 2 | §1.2 `expose_headers` | `.expose_headers(["x-ratelimit-remaining".parse::<HeaderValue>().unwrap()])` **không compile**: `E0277 ExposeHeaders: From<[HeaderValue; 1]>` (cần `HeaderName`, không phải `HeaderValue`) | `.expose_headers(["x-ratelimit-remaining".parse().unwrap()])` (suy ra `HeaderName`) hoặc `HeaderName::from_static("x-ratelimit-remaining")` → compile | `[chạy]` |
+> | 3 | §1.2 `cors_wrong` | Ví dụ "SAI" chỉ có `allow_origin(Any)` **không có** credentials nên tự nó hợp lệ. Cấu hình thực sự sai là `Any` **kết hợp** `allow_credentials(true)`: tower-http 0.7.1 **panic** `Invalid CORS configuration: Cannot combine Access-Control-Allow-Credentials: true with Access-Control-Allow-Origin: *` | Sửa ví dụ sai thành `.allow_origin(Any).allow_credentials(true)`; luôn dùng `AllowOrigin::list/exact/predicate` khi có credentials | `[chạy]` |
+> | 4 | §1.2 preflight | Với `cors_production`, preflight từ origin **được phép** → 200 + `access-control-allow-origin: https://pdms.vpbank.com`, `allow-credentials: true`, `max-age: 3600`. Từ `https://evil.com` → vẫn **200** nhưng **không có** `allow-origin` (browser tự chặn); `allow-credentials` vẫn có | Đúng ý bài: server không "từ chối", browser chặn. Đừng coi 200 là "được phép" khi kiểm bằng curl | `[chạy]` |
+> | 5 | §2.1 / §2.2 thuật toán | Tiêu đề nói **Token Bucket** nhưng code là **fixed-window counter** (`(count, window_start)`) | Đổi tên là "Fixed Window", hoặc dùng `governor` (GCRA) cho token bucket thật (xem Bài 32) | `[nguồn]` (đọc code) |
+> | 6 | §2.2 burst biên cửa sổ | Fixed window cho phép **2× limit** quanh ranh giới: limit 3/400 ms, gửi 3 request cuối cửa sổ + 3 ngay sau reset → **6/6 được chấp nhận trong 407 ms** | Dùng sliding window / token bucket nếu cần giới hạn chặt | `[chạy]` |
+> | 7 | §2.2 bộ nhớ | `HashMap<String, (u32, Instant)>` **không bao giờ xóa** key cũ: mỗi IP mới thêm 1 entry vĩnh viễn → tăng bộ nhớ không giới hạn (IP giả mạo/IPv6) | Thêm tác vụ dọn định kỳ (`retain` theo `window`) hoặc dùng `moka` TTL (xem Bài 31) | `[nguồn]` (đọc code; test chỉ có 1 IP nên `store.len()==1`) |
+> | 8 | §2.2 hành vi | Đo thực tế limit 3: trả `200, 200, 200, 429, 429` với `x-ratelimit-remaining` = `2, 1, 0`, 429 không có header đó; `ConnectInfo` chỉ hoạt động khi serve bằng `into_make_service_with_connect_info::<SocketAddr>()` (nếu không → 500) | Ghi rõ yêu cầu `into_make_service_with_connect_info` | `[chạy]` |
+> | 9 | §2.3 **bỏ qua rate limit** | `smart_rate_limit_mw` lấy khóa từ header `x-user-id` **do client gửi**. Client chỉ cần đổi giá trị mỗi request là qua mặt: cùng client không header → `[200,200,200,429,429]` (limit 3), nhưng gửi `x-user-id: fake0..fake7` → **8/8 đều 200** | **Không tin header từ client.** Lấy `user_id` từ JWT/session đã xác thực (extension do middleware auth đặt), chỉ dùng IP khi chưa xác thực | `[chạy]` |
+> | 10 | §2.3 Lua | Script `INCR` + `EXPIRE` khi `n == 1` đúng và chạy được trên redis 1.8.5 + deadpool-redis 0.23.1 (`script.key().arg().invoke_async(&mut conn)`). Vẫn là fixed window (mục 6). Fail-open khi Redis lỗi đúng như TIP 5 | Giữ nguyên | `[chạy]` |
+> | 11 | §3.2 `ValidatedJson` | Trên Axum 0.8 + validator 0.21: `async fn from_request` không cần `async_trait` — **chạy đúng**. Body sai nhiều field → **422** với **5 lỗi** gồm cả hai lỗi password; body thiếu field → **400 `parse_error`**; body hợp lệ → 200. Hai attribute `#[validate(...)]` trên cùng một field và `custom(function = "tên_hàm")` dạng chuỗi đều dùng được ở 0.21 | Lưu ý thứ tự lỗi trong `fields` **không ổn định** (lấy từ `HashMap`) → đừng assert theo thứ tự | `[chạy]` |
+> | 12 | §3.3 isomorphic | Form Dioxus: `use_memo(move \|\| form.read().validate().err())` + `errs.field_errors().get("title")` **compile** trên dioxus 0.7.10 + validator 0.21 (`ValidationErrors: PartialEq`). Phần Leptos, và việc crate `shared` có thật sự compile cho `wasm32` hay không, **chưa kiểm** (môi trường không có target `wasm32`) | Trước khi dùng cho production, chạy `cargo check -p shared --target wasm32-unknown-unknown` | Dioxus `[chạy]` (compile); Leptos + wasm32 `[chưa chạy]` |
+>
+> **Đã chạy:** 1–4, 6, 8–12 (Dioxus). **Chỉ đọc code:** 5, 7. **Chưa chạy:** Leptos form, build `shared` cho `wasm32`, các bài tập 4–5 (localization, integration test).
+
+
 > **Áp dụng cho:** Axum (backend) · Leptos (fullstack) · Dioxus (fullstack)  
 > **Mục tiêu:** CORS đúng chuẩn, Rate Limiting, Input Validation — 3 lớp bảo vệ không thể thiếu
 

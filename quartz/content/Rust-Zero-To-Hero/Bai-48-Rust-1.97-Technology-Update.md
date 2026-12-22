@@ -10,6 +10,32 @@ source_checked: 2026-07-24
 
 # Rust 1.97 — Technology Update
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026
+> Bài này chốt tại **Rust 1.97.1** (24–26/07/2026). Baseline hiện tại của series là **Rust 1.100.1** — xem [[Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive|Bài 61]]. Theo `RELEASES.md` (bản lưu, truy cập 07/10/2026) 1.98.0 phát hành 2026-08-20, nên câu "stable vẫn là 1.97.1" ở cuối bài **không còn đúng**. Kiểm chứng chạy trên rustc/cargo **1.97.0** và registry crates.io ngày 22/12/2026. Nội dung gốc bên dưới được **giữ nguyên**.
+
+> [!tip] Nhãn
+> `[chạy]` đã chạy thật · `[nguồn]` lấy từ tài liệu chính thức · `[mô hình]` suy luận, chưa chạy · `[chưa chạy]` chưa kiểm chứng. Phần symbol v0, `build.warnings`, linker, `pin!` đã được kiểm chứng chi tiết ở [[Rust-Zero-To-Hero/Bai-47-Rust-Changelog-2026-Deep-Dive|Bài 47]] (đặc biệt: `build.warnings` đặt ở `.cargo/config.toml`/biến môi trường, không phải `Cargo.toml`; cờ `symbol-mangling-version=legacy` bị từ chối trên stable).
+
+## Đính chính (Wave 5 — patch, không viết lại)
+
+| # | Vị trí | Nội dung gốc | Đính chính / kết quả kiểm chứng | Nhãn |
+|---|--------|--------------|----------------------------------|------|
+| 1 | §2 "không còn cần phá build cache" | `RUSTFLAGS="-Dwarnings"` làm đổi cache key, rebuild tốn thời gian | Đúng, đã quan sát: sau một lần `cargo check` đã cache, chạy lại với `RUSTFLAGS="-Dwarnings"` → cargo **`Checking` lại** crate. Ngược lại `CARGO_BUILD_WARNINGS=deny` **không** biên dịch lại (không có dòng `Checking`), cargo phát lại warning từ cache rồi báo `error: warnings are denied by build.warnings configuration`. Chạy lại không đặt `RUSTFLAGS` thì `Finished` ngay (artifact cũ vẫn còn). Thí nghiệm chỉ với một crate nhỏ; lợi ích với workspace lớn là suy ra từ cơ chế (`[mô hình]`). | `[chạy]` |
+| 2 | §2 cách dùng | `CARGO_BUILD_WARNINGS=deny cargo check --keep-going`, `=allow` | Chạy đúng như mô tả (exit 101 khi có warning với `deny`; `allow` không in warning). Lưu ý: nếu muốn **cấu hình cố định trong repo** thì dùng `.cargo/config.toml` (`[build]` / `warnings = "deny"`); `Cargo.toml` không nhận khóa này. | `[chạy]` |
+| 3 | Sơ đồ "API bit operations ổn định" | Mô tả chung, không nêu API | Theo `RELEASES.md` 1.97.0 các API ổn định: `isolate_highest_one`, `isolate_lowest_one`, `highest_one`, `lowest_one`, `bit_width` cho số nguyên và `NonZero`; ngoài ra `Default` cho `RepeatN`, `char::is_control` dùng được trong `const`. Chạy thật với `0b0101_1000u32`: `isolate_highest_one=0b1000000`, `isolate_lowest_one=0b1000`, `highest_one=Some(6)`, `lowest_one=Some(3)`, `bit_width=7`; với `0u32`: `highest_one=None`, `bit_width=0`; `NonZero<u32>`: `isolate_highest_one=64`, `highest_one=6`, `lowest_one=3`, `bit_width=7` (trên `NonZero` trả thẳng số, không bọc `Option`). `i32::highest_one`/`isolate_lowest_one` có chạy (`12` → `Some(3)`, `4`), nhưng `bit_width` **chỉ có ở số nguyên không dấu** (`(-1i8).bit_width()` → `E0599`). | `[nguồn]` `[chạy]` |
+| 4 | §1 symbol v0 | Mô tả tác động lên tooling | Khớp `RELEASES.md` (mục Compatibility Notes "v0 symbol mangling becomes the default"). `nm -C` (Binutils 2.42) và `c++filt -n` giải mã được symbol v0 — chi tiết ở Bài 47. | `[nguồn]` `[chạy]` |
+| 5 | §3 linker message | "Không bật -D warnings cho linker_messages một cách máy móc" | `RELEASES.md` ghi "Linker output warned on by default". `rustc -W help` liệt kê lint `linker-messages` (mặc định `warn`) và `linker-info` (mặc định `allow`). Ý khuyến cáo về khác biệt giữa các nền tảng là `[mô hình]` (chỉ chạy trên Linux). | `[nguồn]` `[chạy]` · `[mô hình]` |
+| 6 | §4 Axum | "0.8.9, tháng 4/2026, MSRV 1.80" | `axum 0.8.9` trong registry có `rust-version = "1.80"` — đúng. Tháng phát hành chưa kiểm chứng. Phụ thuộc đồng bộ thực tế khi `cargo add axum@0.8.9 tokio tower-http hyper`: tower-http **0.7.1**, hyper **1.13.1**, tower **0.5.3**. | `[chạy]` |
+| 7 | §4 Tokio | "1.52.3 vào tháng 5/2026" | **Đã lỗi thời.** Ngày 22/12/2026 bản mới nhất trong registry là **tokio 1.55.0** (`rust-version = "1.85"`). Mốc "1.52.3 tháng 5/2026" chưa kiểm chứng. Lời khuyên "không nâng chỉ vì có bản mới, xem feature flag/MSRV/scheduler" vẫn hợp lý; lưu ý MSRV của tokio hiện cao hơn MSRV của axum 0.8.9 (1.85 so với 1.80), nên MSRV của dự án thực tế là giá trị cao hơn. | `[chạy]` |
+| 8 | Checklist nâng Rust service | `rustup update stable`, `cargo update`, `cargo check --all-targets --all-features`, … | Là quy trình, không có số liệu. Bước 4 nên ghi rõ cấu hình ở `.cargo/config.toml` hoặc biến môi trường CI. | `[chưa chạy]` |
+| 9 | "Article nên bổ sung tiếp" và mục "Cập nhật 26/07/2026" | Danh sách đề xuất Bài 49–55 và ánh xạ sang các bài thực tế | Các bài thực tế tồn tại với tên như bảng ánh xạ (49 Framework Radar, 50 Tokio 1.52, 51 Axum 0.8.9, 55 Leptos 0.8, 56 Dioxus 0.7→0.8). Tên cũ trong danh sách "nên bổ sung" (vd `Bai-49-Rust-Symbol-Mangling-and-Profiling`) **không phải file có thật** — đó chỉ là đề xuất, đừng nhầm với liên kết. Hai "gap còn thật" (Tower middleware architecture, native linking/FFI diagnostics) vẫn chưa có bài riêng. | `[chạy]` (đã liệt kê vault) |
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (1.97.0):** invalidate cache khi đổi `RUSTFLAGS` vs không đổi với `CARGO_BUILD_WARNINGS`; các API bit mới (số nguyên không dấu, có dấu, `NonZero`); MSRV axum 0.8.9 và tokio 1.55.0 từ registry; phiên bản tower/tower-http/hyper.
+> **Đối chiếu nguồn:** `RELEASES.md` cho 1.97.0 và ngày 1.98.0.
+> **Không chạy:** tháng phát hành axum/tokio, 1.98–1.100, nền tảng ngoài Linux.
+
+
 Rust stable mới nhất tại thời điểm kiểm tra là **1.97.1**; 1.97.0 phát hành ngày 09/07/2026 và 1.97.1 ngày 16/07/2026.
 
 ## Bức tranh tổng thể

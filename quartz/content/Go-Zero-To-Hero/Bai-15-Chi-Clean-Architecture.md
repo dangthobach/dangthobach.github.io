@@ -483,3 +483,59 @@ func main() {
 
 ---
 *Tags: #go #chi #clean-architecture #domain-driven #zero-to-hero*
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc phía trên giữ nguyên. `[chạy]` = chạy thật trên Go 1.24.7 bằng **stdlib** mô phỏng đúng cấu trúc Domain/UseCase/Repo (không có chi/gorm vì không tải được module). `[nguồn]` = pkg.go.dev `go-chi/chi/v5` (**v5.5.0, 14/10/2026**) và `chi/v5/middleware`. `[mô hình]` = suy ra từ mã. Liên quan: [[Go-Zero-To-Hero/Bai-10-GORM-PostgreSQL|Bài 10]] (GORM), [[Go-Zero-To-Hero/Bai-33-Dependency-Injection-Go|Bài 33]] (DI), [[Go-Zero-To-Hero/Bai-30-Chi-5.3-Production-Router|Bài 30]] (Chi production).
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §2 `middleware.RealIP` | Dùng làm middleware mặc định | **Đã bị đánh dấu Deprecated** trong chi v5.5.0: docs gọi là "vulnerable to IP spoofing"; nó **ghi đè `r.RemoteAddr`** từ `True-Client-IP`/`X-Real-IP`/`X-Forwarded-For` kể cả khi hạ tầng của bạn không đặt các header đó. Thay bằng `ClientIPFromXFF`, `ClientIPFromXFFTrustedProxies`, `ClientIPFromHeader` hoặc `ClientIPFromRemoteAddr`. Tên chính xác dùng khi nâng cấp: xem [[Go-Zero-To-Hero/Bai-30-Chi-5.3-Production-Router|Bài 30]]. | `[nguồn]` |
+| 2 | §2 `middleware.Timeout(60s)` | "Per-request timeout" | Docs: hủy context sau thời hạn và trả **504**, nhưng handler phải `select` trên `ctx.Done()` — "otherwise the timeout signal will be just ignored". Nghĩa là **không giết goroutine/truy vấn đang chạy**; chỉ có tác dụng nếu truy vấn DB dùng `r.Context()` (như `WithContext(ctx)` ở §7). | `[nguồn]` |
+| 3 | §2 thứ tự middleware | `Logger` rồi `Recoverer` | Docs `Logger`: nên đặt **trước** `Recoverer` — thứ tự trong bài đúng. Docs `Compress`: phải đặt `Content-Type` cho response nếu không body **không được nén**; "5" được mô tả là mức hợp lý. | `[nguồn]` |
+| 4 | §2 `http.ListenAndServe(":8080", r)` | Chạy thẳng | Không timeout, không graceful shutdown (xem [[Go-Zero-To-Hero/Bai-9-Net-Http-Deep|Bài 9]] và Bài 12 phụ lục). Dùng `http.Server{ReadHeaderTimeout…}` + `Shutdown`. | `[mô hình]` |
+| 5 | §8 `r.Context().Value("userID").(string)` | Khoá context là chuỗi, ép kiểu trực tiếp | Đã chạy: nếu giá trị lưu là `int`, ép `.(string)` **panic** `interface conversion: interface {} is int, not string`; dạng `v, ok := …(string)` trả `ok=false`. Khoá kiểu `string` dễ **va chạm giữa các package** — dùng kiểu khoá riêng (`type ctxKey struct{}`). | `[chạy]` |
+| 6 | §6/§8 `Get`: `CanBeAccessedBy` → `ErrUnauthorized` (403) | Phân biệt "không tồn tại" (404) và "không có quyền" (403) | Đã chạy: `attacker` hỏi `d1` (tồn tại) → **403**; hỏi `nope` → **404** ⇒ kẻ tấn công **dò được id nào tồn tại**. Với tài nguyên riêng tư, trả **404 cho cả hai** (chọn theo chính sách). | `[chạy]` |
+| 7 | §6 `Archive`: Find → sửa → Save | Đọc-sửa-ghi | **Lost update.** Mô phỏng hai thao tác đồng thời (một `Archive`, một đổi `Title`) với kho in-memory sao chép bản ghi, đồng bộ bằng hàng rào để cả hai đã đọc trước khi ghi: **2000/2000 lần một thay đổi bị ghi đè**. Không có khoá lạc quan/`version`/`SELECT … FOR UPDATE`. Đây là mô hình stdlib, **không phải GORM**; nhưng `Save(model)` ở §7 ghi **toàn bộ** cột nên chịu cùng rủi ro (xem Bài 10: `Save` là upsert). | `[chạy]` `[nguồn]` |
+| 8 | §7 `Save` + `DeletedAt` | `toModel` không được hiển thị | `toModel` **không được định nghĩa** trong bài (chỉ có `toDomain`); `documentModel.DeletedAt` không có trong domain ⇒ `toModel` tạo model với `DeletedAt` rỗng; nếu `Save` upsert một hàng đã xoá mềm sẽ làm gì — **chưa kiểm**. Xem Bài 10 hàng `Save`. | `[chưa chạy]` |
+| 9 | §7 imports | Thiếu | File `postgres` dùng `time` và `errors` nhưng chỉ import `context`, `gorm`, `domain` ⇒ **không biên dịch**. Phần usecase dùng `EventPublisher`, `PDFGenerator`, `DocumentArchivedEvent` chưa định nghĩa; §8 dùng `errors`, `writeJSON`, `toResponse`, `NewDocumentHandler` chưa có. Đây là sơ đồ, cần bổ sung để chạy. | `[mô hình]` |
+| 10 | §9 `main()` | `db, _ := newDB(cfg)` | Bỏ qua lỗi; `JWTMiddleware(cfg.JWTSecret)` ở §9 có đối số trong khi §2 viết `JWTMiddleware` không đối số — không nhất quán. Nên kiểm lỗi và dừng sớm. | `[mô hình]` |
+| 11 | §10 Tip 3 `chi.URLParam` vs `r.PathValue` | "`PathValue` là stdlib 1.22+" | `PathValue` của **`ServeMux` stdlib** hoạt động (đã chạy: `GET /documents/{id}` → `abc`, Go 1.24.7). Việc **chi có điền `r.PathValue` hay không**: trang chi đã đọc **không nhắc** ⇒ không khẳng định; cứ dùng `chi.URLParam`. | `[chạy]` `[nguồn]` |
+| 12 | §3 "Dependency rule" + §5 | Interface nằm ở domain | Phù hợp triết lý; tuy vậy cộng đồng Go thường định nghĩa interface **tại nơi dùng** (usecase) cho gọn. Không phải lỗi, là lựa chọn thiết kế (xem Bài 33). `DocumentRepository.Save` gộp create+update ẩn lỗi ngữ nghĩa (ghi đè). | `[mô hình]` |
+| 13 | §1 "100% net/http compatible" | Mô tả | Khớp `Mount`: docs nói `Mount` gắn `http.Handler` hay chi Router, "sets a wildcard along the pattern", và **panic nếu hai `Mount` cùng pattern**. Chi hỗ trợ "bốn phiên bản Go chính gần nhất" (không nêu số). | `[nguồn]` |
+| 14 | §10 Tip 5 | Test usecase không cần HTTP | Đúng về nguyên tắc; mock phải kiểm cả các nhánh `ErrUnauthorized`, `ErrDocumentArchived`. Nhánh `Archive` hai lần liên tiếp trả `ErrArchived` (đã chạy ở mô hình). | `[mô hình]` |
+
+### Mẫu dùng ngay (chưa chạy với chi/gorm)
+
+```go
+// Khoá context an toàn kiểu
+type ctxKey struct{}
+func UserID(ctx context.Context) (string, bool) { v, ok := ctx.Value(ctxKey{}).(string); return v, ok }
+
+// Khoá lạc quan: UPDATE ... WHERE id=? AND version=?  (RowsAffected==0 => ErrConflict)
+type Document struct{ /* … */ Version int64 }
+
+// Che sự tồn tại của tài nguyên
+if !doc.CanBeAccessedBy(requesterID) { return nil, domain.ErrDocumentNotFound }
+```
+
+### Bẫy người mới
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| `middleware.RealIP` | giả IP | `ClientIPFrom*` |
+| Timeout mà handler không đọc `ctx` | 504 nhưng việc vẫn chạy | truyền `r.Context()` |
+| Read-modify-write không khoá | mất cập nhật | `version`/`FOR UPDATE` |
+| 403 vs 404 | lộ id tồn tại | cùng một mã |
+| Khoá context kiểu `string` | va chạm | kiểu khoá riêng |
+| Sơ đồ bài không biên dịch | tưởng lỗi môi trường | thêm import/định nghĩa còn thiếu |
+
+### Lab & tự kiểm tra
+1. Tự chạy lại mô phỏng lost update, sau đó thêm `Version` vào `Doc` và chứng minh chỉ một bên thắng, bên kia nhận `ErrConflict`.
+2. Viết bảng test cho `Get` (404/403) và sửa theo quyết định riêng tư của bạn.
+3. [ ] Vì sao `RealIP` bị deprecated? [ ] `Timeout` có hủy truy vấn DB không? [ ] Lost update xảy ra ở bước nào?

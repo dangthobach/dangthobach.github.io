@@ -9,6 +9,89 @@ tags: []
 
 # Bài 34: Constants, Control Flow & Arrays — Nền Tảng Hay Bị Bỏ Qua
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]` = Go **1.24.7**, stdlib. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn dùng đúng `const`/`iota`, 4 dạng `for` (cộng `range` trên số nguyên), `if` với init statement, `switch` không rơi xuống, và hiểu **mảng `[N]T` là kiểu giá trị**. Đây là bài **nền tảng**, đọc ngay sau Bài 1. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-1-Go-Mindset|Bài 1]].
+
+```mermaid
+flowchart LR
+  C[const] --> U[untyped: kiểu theo ngữ cảnh]
+  C --> T[typed: kiểu cố định]
+  C --> I[iota: đếm theo dòng trong block]
+  F[for] --> F1[3 phần] & F2[điều kiện] & F3[vô hạn] & F4[range]
+  S[switch] --> S1[không fallthrough] & S2[không điều kiện] & S3[type switch]
+  A["[N]T"] --> V[copy khi gán/truyền/range]
+```
+**Mẹo nhớ:** *const = tính lúc biên dịch; switch = tự break; array = giá trị, slice = tham chiếu.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §1.1 untyped constant | `x + MaxRetries` cho int32/int64 | Đã chạy: `13 23 4.5` (int32, int64, float64 cùng một `MaxRetries`). Kiểu mặc định khi không có ngữ cảnh: `3`→`int`, `3.0`→`float64`, `'a'`→`int32` (rune), `1<<3`→`int`. Hằng số chưa định kiểu có **độ chính xác tùy ý** (đã chạy: `1<<100 >> 98 = 4`) nhưng khi gán vào biến phải vừa: `var small int32 = 1<<40` ⇒ lỗi `cannot use big (untyped int constant 1099511627776) as int32 value in variable declaration (overflows)`. | `[chạy]` |
+| 2 | §1.1 typed const | `Timeout time.Duration` | Đã chạy: `%T` = `time.Duration`, in ra `5s`. | `[chạy]` |
+| 3 | §1.2 `iota` + "skip bằng `_`" | Lớp ví dụ | Đã chạy: `StatusDraft, StatusPendingReview, _ , StatusArchived` → `0 1 3` (`_` chiếm số 2). Hai mẫu rất hay dùng: bit flag `1 << iota` → `1 2 4`; nhiều giá trị trên một dòng cùng `iota`: `a, b = iota, iota*10` → `0 0` rồi `1 10`. | `[chạy]` |
+| 4 | §1.2 enum bằng `iota` | "dùng thay cho enum" | Không phải enum thật: **`DocumentStatus(99)` vẫn biên dịch** (đã chạy, in `99`) và giá trị **zero = `StatusDraft`**. Nên có `func (s DocumentStatus) Valid() bool`, `String()` (hoặc `stringer`), và cân nhắc bắt đầu từ `iota + 1` để zero value = "chưa đặt" (đã chạy với `Priority`: `Low=1`, `High=3`). | `[chạy]` |
+| 5 | §1.3 "Go đảm bảo ở mức spec, Java thì phụ thuộc javac" | So sánh | **Không công bằng với Java:** JLS cũng định nghĩa *constant expression* và yêu cầu tính khi biên dịch (dùng trong `switch case`, inline `static final`). Khác biệt thật: hằng số Go có độ chính xác tùy ý và **untyped**. | `[mô hình]` |
+| 6 | §2 danh sách `for` | "4 dạng" | Thiếu **`for i := range 5`** (range trên số nguyên, Go **1.22**) — đã chạy: tổng `0..4 = 10`. Từ 1.22 mỗi vòng `for i := 0; …` có **biến `i` riêng** (đã chạy: closure trả `0 1 2`, trước 1.22 sẽ là `3 3 3`). Range-over-func ở Go 1.23 (Bài 32). | `[chạy]` |
+| 7 | §3 `if doc, err := …; err != nil { } else { }` | Phạm vi | Đã chạy: dùng `doc` sau khối `if` ⇒ lỗi `undefined: doc`. (Cách thường dùng: `doc, err := f(); if err != nil { return err }` để `doc` còn dùng tiếp.) | `[chạy]` |
+| 8 | §3 "không có ternary" | Đúng | Đã chạy: `x > 0 ? 1 : 2` ⇒ `invalid character U+003F '?'` + `syntax error` (lỗi cú pháp, không phải lỗi kiểu). Go 1.26 `new(expr)` và 1.21 `min/max` giảm nhu cầu; còn lại dùng `if`. | `[chạy]` |
+| 9 | §4 switch "Java mặc định fallthrough" | So sánh | Đúng với `case X:` kiểu cũ; **Java 14+ có `case X ->` không fallthrough** — nên nói "Java kiểu truyền thống". | `[mô hình]` (không chạy Java) |
+| 10 | §4 `fallthrough` | "rơi xuống case sau" | **`fallthrough` vào case kế tiếp mà không kiểm tra điều kiện.** Đã chạy: `n=50` khớp `n>0` rồi `fallthrough` vào `case n>100` ⇒ chạy cả nhánh `>100` dù `50 ≤ 100`. Chỉ dùng khi chắc chắn. Không dùng được ở case cuối và trong type switch. | `[chạy]` |
+| 11 | §4 `switch` | `case` trùng | Compiler bắt: `duplicate case 1 (constant of type int) in expression switch`. | `[chạy]` |
+| 12 | §4 `break` trong switch trong for | Không nói | `break` chỉ thoát `switch`, không thoát `for` (Bài 32 hàng 14). | `[chạy]` (Bài 32) |
+| 13 | §5 array copy | "COPY TOÀN BỘ" | Đã chạy: `b := a; b[0]=100` ⇒ `a[0]=1`; `modifyArr(a)` ⇒ không đổi; `modifyPtr(&a)` ⇒ **999**; `modifySl(slice)` ⇒ 999. | `[chạy]` |
+| 14 | §5 (thiếu) | **`range` trên array duyệt BẢN SAO** | Đã chạy: sau khi trong vòng lặp đặt `arr[2]=100`: `for _, v := range arr` thấy `[1 2 3]` (bản sao), `range slice` thấy **`[1 2 100]`**, `range &arr` thấy **`[1 2 100]`**. Bẫy khi bạn vừa duyệt vừa sửa. | `[chạy]` |
+| 15 | §5 kích thước là một phần của kiểu | Mô tả | `[3]int` và `[4]int` là **hai kiểu khác nhau**: `a == b` ⇒ `invalid operation: a == b (mismatched types [3]int and [4]int)`; chỉ số hằng ngoài giới hạn bị bắt khi biên dịch: `invalid argument: index 5 out of bounds [0:3]`. `[...]string{2:"c", 0:"a"}` có độ dài 3. Mảng dùng được làm **khóa map** (`map[[2]int]string` đã chạy). Kích thước: `[32]byte`=32 B, `[1024]int`=8192 B (copy 8 KB mỗi lần truyền giá trị). | `[chạy]` |
+| 16 | §5 so sánh checksum bằng `==` | Ví dụ SHA-256 | Đã chạy: `sha256.Sum256` có kiểu `[32]uint8`, `c1 == c2` đúng. **Lưu ý bảo mật:** với MAC/token bí mật không dùng `==` (rò thời gian) mà dùng `hmac.Equal`/`subtle.ConstantTimeCompare` (kiến thức chung; chưa chạy). Checksum toàn vẹn file thì `==` vẫn ổn. | `[chạy]` · `[mô hình]` |
+| 17 | Bài tập 3 `DocumentEvent` type switch | Gợi ý | Type switch không dùng được `fallthrough`; `case nil` khớp interface rỗng (Bài 4: typed-nil khác `nil`). | `[mô hình]` |
+| 18 | Mới (Go 1.21–1.26) | Liên quan | `min`/`max`/`clear` builtin (1.21), loopvar (1.22), `range` int (1.22), `new(expr)` (1.26), `go vet` bắt `Println` có `%T` (đã gặp khi chạy: *"call has possible Printf formatting directive"*). | `[chạy]` · `[nguồn]` (1.26) |
+
+## 2. Bảng ghi nhớ nhanh
+
+| Chủ đề | Quy tắc |
+|---|---|
+| `const` | tính lúc biên dịch; untyped thì theo ngữ cảnh; tràn kiểu ⇒ lỗi biên dịch |
+| `iota` | tăng theo **dòng** trong block; reset mỗi block; `_` bỏ qua |
+| `switch` | tự `break`; `fallthrough` **vô điều kiện**; có `switch {}` không điều kiện |
+| `for` | 5 dạng: 3 phần / điều kiện / vô hạn / `range` / `range N` |
+| `[N]T` | kiểu giá trị; copy khi gán, truyền, **và khi `range`** |
+| Dùng gì | slice mặc định; array cho dữ liệu cố định nhỏ (hash, UUID, khóa map) |
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Enum `iota` nhận giá trị rác | `DocumentStatus(99)` biên dịch | `Valid()` + kiểm tra ở biên |
+| Zero value của enum là giá trị thật đầu tiên | `Draft` mặc định | bắt đầu `iota + 1` hoặc có `Unknown` |
+| `fallthrough` tưởng "kiểm tra điều kiện" | chạy nhánh sai | tránh, dùng `case a, b:` |
+| Sửa array trong `range` mong thấy thay đổi | vẫn giá trị cũ | `range &arr` hoặc slice |
+| Truyền mảng lớn theo giá trị | copy nhiều KB | truyền `*[N]T` hoặc slice |
+| Dùng `==` cho mảng khác kích thước | lỗi `mismatched types` | cùng kiểu |
+| `i++` vòng `for` + closure (trước 1.22) | mọi closure thấy giá trị cuối | từ 1.22 đã sửa |
+
+## 4. Lab & đáp án gợi ý
+1. Enum `Priority` (Low..Critical) có `String()`, `Valid()`, và `ParsePriority(string)`; test mọi giá trị + giá trị rác.
+2. Hàm `sla(p Priority) time.Duration` dùng `switch` và kiểm tra bằng test bảng.
+3. Chứng minh bằng test: `[16]byte` truyền theo giá trị không ảnh hưởng caller; `*[16]byte` thì có.
+4. Viết vòng `for` có `range arr` và `range &arr` và so sánh đầu ra khi sửa trong vòng lặp.
+5. Dùng `for i := range 3` thay cho vòng 3-phần ở mọi nơi có thể.
+**Gợi ý 1:** `[...]string{"?","Low","Medium","High","Critical"}[p]` làm `String()`; kiểm tra `p >= Low && p <= Critical`.
+
+## 5. Tự kiểm tra
+- [ ] Vì sao `var small int32 = 1<<40` không biên dịch được còn `1<<100 >> 98` thì được?
+- [ ] `fallthrough` có kiểm tra điều kiện của case kế tiếp không?
+- [ ] `range arr` và `range &arr` khác gì khi sửa phần tử trong vòng lặp?
+- [ ] `[3]int` có so sánh `==` được với `[4]int` không?
+- [ ] Vì sao `DocumentStatus(99)` hợp lệ về mặt biên dịch?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (Go 1.24.7):** untyped/typed const, hằng chính xác tùy ý, tràn kiểu, `iota` (skip, flag, nhiều giá trị/dòng), enum rác, `fallthrough` vô điều kiện, `range` int, loopvar, `if` scope, ternary, `case` trùng, array copy/ptr/slice, kích thước, `range` array vs slice vs `&arr`, `sha256`, `[...]`, khóa map mảng.
+> **Chỉ theo hiểu biết chung:** so sánh Java (JLS constant expression, `case ->`), `hmac.Equal`. **Chưa chạy:** Go 1.25+.
+
+
 > **Mục tiêu:** Đây là nhóm khái niệm tưởng "quá cơ bản để viết riêng một bài", nhưng chính vì bị coi nhẹ mà dev Java/Spring chuyển sang Go hay dính bug từ `iota`, từ switch **không fallthrough** (ngược hẳn Java!), và từ array copy-by-value. Bài này lấp khoảng trống đó — so sánh trực tiếp với Java như các bài trước.
 >
 > **Level:** Foundation (nên đọc trước Bài 2, dù được viết sau)

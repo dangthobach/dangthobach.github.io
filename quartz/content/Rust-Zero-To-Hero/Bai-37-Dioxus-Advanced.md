@@ -11,6 +11,36 @@ updated: 2026-05-05
 
 # Bài 37: Dioxus Advanced — State Management, Performance & Patterns
 
+> [!info] Phiên bản — kiểm chứng 22/12/2026
+> Bài gốc viết cho Dioxus 0.6. Bản kiểm chứng: **dioxus 0.7.10**, Rust 1.97.0, Edition 2024, `futures-util` 0.3.34, tokio 1.55.0 (compile native + render bằng `VirtualDom`). Nội dung gốc **giữ nguyên** bên dưới. Test crate: `/tmp/bai36` (dùng chung với Bài 36). Xem thêm [[Rust-Zero-To-Hero/Bai-36-Dioxus-Core|Bài 36]] (đính chính chung 0.6 → 0.7).
+> **Giới hạn:** không có `wasm32`/trình duyệt → hành vi trong browser (scroll, WebSocket thật, timer WASM) là `[chưa chạy]`.
+
+> [!warning] Đính chính — Bài 37 (Dioxus 0.6 → 0.7)
+> | # | Mục | Vấn đề | Cách đúng | Nhãn |
+> |---|-----|--------|-----------|------|
+> | 1 | §1.2 Store | `use_context::<Signal<AppStore>>()`, `"{&user.name[..1]}"`, `class: "notif notif-{notif.level:?}"`, `retain` trong `onclick` | Tất cả compile trên 0.7 | `[chạy]` |
+> | 2 | §1.2 `StoreProvider` | `Outlet::<Route> {}` cần `Route` định nghĩa ở nơi khác (bài 36 §5) | Giữ, chỉ cần `Route` tồn tại | `[nguồn]` |
+> | 3 | §1.2 `add_notification` | `static COUNTER: AtomicU32` toàn cục: id không reset giữa các test/SSR request (trên server là state chung của process) | Đưa bộ đếm vào `AppStore` (`next_id`) | `[nguồn]` |
+> | 4 | §1.3 `use_document_store` | `impl Fn(DocumentAction)` **không compile**: `E0525 closure only implements FnMut` (vì `state.set` cần `mut`). Và `dispatch.clone()` → `E0599 no method named clone found for opaque type impl Fn` | Trả về `impl FnMut(DocumentAction) + Copy` (closure chỉ chứa `Signal` nên `Copy`); thay `.clone()` bằng copy: `let mut d = dispatch;` → compile | `[chạy]` |
+> | 5 | §1.3 `use_effect` + `spawn` | Mẫu `use_effect(move \|\| { spawn(async move { dispatch(..) }) })` compile. Reducer đọc `state.read()` **bên trong** `spawn` nên không bị effect theo dõi (không vòng lặp vô hạn) | Giữ; nhớ: đọc signal ở phần đồng bộ của effect mới là dependency | `[chạy]` (compile) / hành vi `[nguồn]` |
+> | 6 | §2.1 `use_coroutine` | `rx.next()` → `E0599 no method named next found for UnboundedReceiver` (0.7 prelude **không** re-export `StreamExt`) | Thêm `futures-util = "0.3"` và `use futures_util::StreamExt;` → compile | `[chạy]` |
+> | 7 | §2.1/§2.2 timer | `tokio::time::interval` + `tokio::select!` compile native nhưng **không chạy trong WASM** (không có timer tokio ở `wasm32-unknown-unknown`) | Web: `gloo_timers`/`dioxus::prelude` timers; desktop/server: tokio OK | `[nguồn]` |
+> | 8 | §3.1 Memoization | Props derive `PartialEq` → child **không** render lại khi parent đổi state khác. Đo bằng `VirtualDom`: sau lần render đầu parent=1, child=1; sau 3 lần tăng `counter`: parent=4, **child vẫn =1** | Đúng như bài viết. Lưu ý: prop `data.read().clone()` tạo `Vec` mới mỗi lần nhưng so sánh `PartialEq` theo giá trị nên vẫn bằng nhau | `[chạy]` |
+> | 9 | §3.1 | Typo "só sánh" trong comment | "so sánh" | — |
+> | 10 | §3.2 "Lazy Loading" | Đoạn code chỉ là **render có điều kiện** (`if show_chart()`), **không** phải code splitting: WASM bundle vẫn chứa `HeavyChartComponent`. Tiêu đề gây hiểu nhầm | Code splitting thật cần `#[wasm_split]` (tính năng của dioxus-cli, `[nguồn]`, chưa chạy) | `[nguồn]` |
+> | 11 | §3.3 `VirtualList` | `E0382 borrow of moved value: items` — closure `use_memo(move \|\| ... items.len())` **chiếm** `items`, rồi `items.len()` bên ngoài dùng lại | Lấy `let len = items.len();` trước, dùng `len` trong memo → compile. Ngoài ra `onscroll` trong bài chưa cập nhật `scroll_top` (chỉ comment) nên list **không ảo hóa thật** | `[chạy]` (compile) |
+> | 12 | §3.3 props | `items: Vec<String>` là prop thường (không reactive); đổi `items` ở parent không làm `use_memo` tính lại | Nếu cần reactive: nhận `ReadSignal<Vec<String>>` | `[nguồn]` |
+> | 13 | §4.1 `ErrorBoundary` | `throw!(e.clone())` → `error: cannot find macro throw`. Macro đã bị bỏ | Trả lỗi bằng `?` với `CapturedError`: `Err(dioxus::CapturedError::from_display(e.clone()))?` (compile) hoặc `result.map_err(CapturedError::from_display)?` | `[chạy]` |
+> | 14 | §4.1 `handle_error` | `for (component, error) in errors.iter()` sai API: `ErrorContext` không có `.iter()`/`.errors()`; có `.error()` | `handle_error: \|errors: ErrorContext\| rsx!{ for error in errors.error() { p { "{error}" } } }` (compile) | `[chạy]` |
+> | 15 | §4.2 `AsyncResult<T>` | Component generic `AsyncResult<T: Clone + 'static>(resource: Resource<Result<T,String>>, children: Element)` | Compile OK | `[chạy]` |
+> | 16 | §6.1 Optimistic | `move \|_\| spawn(approve_doc(id))` → `E0277 SpawnIfAsync is not implemented for Task` (handler phải trả `()` hoặc async block) | Thêm `;`: `move \|_\| { spawn(approve_doc(id)); }` hoặc `move \|_\| approve_doc(id)` (tự spawn) → compile | `[chạy]` |
+> | 17 | §6.2 Infinite scroll | `let load_more = move \|_\| async move {..}` rồi dùng cho cả `spawn(load_more(()))` và `onclick: load_more` → `E0277 ListenerCallback<MouseData>: SuperFrom<closure>` (kiểu tham số `_` không suy ra được) | Khai báo `move \|\| async move {..}` (không tham số), dùng `spawn(load_more())` và `onclick: move \|_\| load_more()` → compile | `[chạy]` |
+> | 18 | §6.2 `use_effect` | Effect chạy `spawn(load_more())` đọc `has_more()`/`loading()` bên trong async (không phải dependency) nên chỉ chạy một lần khi mount | Đúng ý định "load initial data"; nên dùng `use_resource` nếu muốn reactive | `[nguồn]` |
+> | 19 | §5.1/§5.2 Test | `VirtualDom::new(..).rebuild_in_place()` dùng được; `wiremock` test bên trong chỉ test `reqwest`, không test component | Test component: render bằng `dioxus-ssr` rồi assert chuỗi HTML; reducer test là hàm thuần nên chạy được | `[chạy]` (rebuild/SSR) / wiremock `[chưa chạy]` |
+>
+> **Đã chạy:** mục 1, 4, 6, 8, 11, 13–17, 19. **Không chạy:** hành vi WASM/trình duyệt (7, 10, 12, 18), `wiremock`.
+
+
 > **Prerequisite:** Bài 36 (Dioxus Core)  
 > **Mục tiêu:** Nắm các pattern nâng cao: global state, optimization, coroutines, error handling, testing
 

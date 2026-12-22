@@ -9,6 +9,28 @@ tags: []
 
 # Bài 27: Diesel — Type-safe ORM, DSL Queries & diesel-async
 
+> [!info] Version badge — kiểm tra 22/12/2026 (Rust 1.97.0, Edition 2024, PostgreSQL 16.15)
+> `diesel 2.4.1` · `diesel-async 0.10.1` (+ `deadpool` pool) · `diesel_migrations 2.4.0` · `chrono 0.4` · `tokio 1.55.0` · `thiserror 2.0.21`
+> Bài viết cho diesel 2.2 / diesel-async 0.5. Phần Axum 0.8 đã được hotfix trước đó. Các dòng đính chính dưới đây **chạy thật** với Postgres 16 (tables `users27`, `documents27`) trừ khi ghi khác.
+
+> [!bug] 🩹 Đính chính (22/12/2026)
+> | # | Trong bài | Thực tế | Nhãn |
+> |---|---|---|---|
+> | 1 | `diesel = { version = "2.2", features = ["postgres","r2d2",…] }`, `diesel-async = "0.5"`, `deadpool = "0.12"`, `thiserror = "1"` | Hiện `diesel 2.4.1`, `diesel-async 0.10.1`, `thiserror 2.0.21`. Với **diesel-async** chỉ cần feature **`postgres_backend`** của `diesel` (không phải `postgres`): `postgres` kéo **libpq** (C) — máy này không có `libpq-fe.h`; cấu hình `diesel = {features=["postgres_backend","chrono","uuid","serde_json"]}` + `diesel-async = {features=["postgres","deadpool"]}` build và chạy được **không cần libpq**. Pool `deadpool` được **re-export** qua `diesel_async::pooled_connection::deadpool`, không cần khai `deadpool` riêng | `[chạy]` |
+> | 2 | `conn.transaction::<_, diesel::result::Error, _>(\|conn\| Box::pin(async move { … }))` (§7, §8) | **Không còn biên dịch** trên diesel-async 0.10.1: `error: implementation of AsyncFnOnce is not general enough` (4 lần). Dùng **async closure** (Rust ≥ 1.85): `conn.transaction::<_, diesel::result::Error, _>(async \|conn\| { …; Ok(user) }).await`. Chạy thật: trả `Err(RollbackTransaction)` → `rows after rollback = 0` | `[chạy]` |
+> | 3 | `Option<User>` từ LEFT JOIN: `User::as_select().nullable()` (§5.2) | Dạng đã thử và chạy: `.select((Document::as_select(), Option::<User>::as_select()))` → `Vec<(Document, Option<User>)>`, 3 dòng. Dạng `.nullable()` trong bài **chưa chạy** | `[chạy]` / `[chưa chạy]` |
+> | 4 | `first(conn).await.optional()` (§4.1) | Chạy đúng: có dòng → `Some`, id không tồn tại → `None` | `[chạy]` |
+> | 5 | Upsert (§4.2): `on_conflict(users::email).do_update().set((name.eq(excluded(users::name)), updated_at.eq(now)))` | Chạy đúng (cần `use diesel::upsert::excluded;` — trong bài `excluded` chưa được import): cùng `id`, `name` đổi `A`→`A2`. `do_nothing()` + `.get_result().await.optional()` → `None` khi trùng | `[chạy]` |
+> | 6 | `AsChangeset` với `Option<T>` (§3.1, §4.3) | Chạy đúng: `None` = **bỏ qua** cột (role giữ `Admin`), `Some(x)` = SET. Muốn đặt NULL cho cột nullable phải dùng `Option<Option<T>>` | `[chạy]` + hành vi `Option<Option<T>>` `[nguồn]` |
+> | 7 | `belonging_to(&all_users)` + `grouped_by(&all_users)` (§5.1) | Chạy đúng, 2 query thay vì N+1: `[("A3", 2), ("B", 1)]` | `[chạy]` |
+> | 8 | Enum Postgres thủ công `ToSql`/`FromSql` với `out.write_all(b"admin")?` (§3.1) | Chạy đúng (cần `use std::io::Write;` — bài chưa import). Với nhiều enum, cân nhắc crate sinh code (`diesel-derive-enum`) — **chưa thử** | `[chạy]` / `[chưa chạy]` |
+> | 9 | `diesel_cli` (`cargo install diesel_cli --no-default-features --features postgres`, §1.1) và `diesel print-schema` / `diesel migration run` | **Chưa chạy**: cần libpq trên máy build (không có ở đây). Trong test này tôi viết `table!` bằng tay với `#[sql_name = "users27"]` để khớp bảng thật | `[chưa chạy]` |
+> | 10 | `NewDocument { …, ..Default::default() }` trong test (§8) | `NewDocument` ở bài chưa `derive(Default)` → E0277; thêm `#[derive(Default)]` hoặc điền đủ field | `[nguồn]` (suy từ code, chưa biên dịch phần test gốc) |
+> | 11 | "CTE / Window fn: ❌ Không support" (bảng so sánh) | Quá tuyệt đối: Diesel không có DSL cho CTE/window function nhưng cho phép `diesel::sql_query(...)` và `sql::<T>(...)` cho SQL thô; kết quả mất kiểm tra compile-time của DSL. Chưa thử | `[nguồn]` |
+> | 12 | `Diesel vs SQLx Benchmark` (bài tập 4) | Bài không đưa số; tôi **chưa** đo Diesel vs SQLx. Số bulk-insert của SQLx xem [[Rust-Zero-To-Hero/Bai-26-SQLx-Advanced\|Bài 26]] (`[đo]`) | `[chưa chạy]` |
+>
+> **Đã chạy** (diesel 2.4.1 + diesel-async 0.10.1 + deadpool): insert/`returning`/`first().optional()`/upsert/changeset/`belonging_to`+`grouped_by`/`inner_join`/`left_join`/`count`/projection/transaction rollback. Tất cả đúng như bảng trên.
+
 > **Prerequisite:** Bài 26 (SQLx Advanced) — học Diesel sau SQLx giúp hiểu rõ sự khác biệt  
 > **Mục tiêu:** Master Diesel ORM — schema codegen, DSL queries, associations, migrations, và tích hợp async với Axum/ActixWeb
 

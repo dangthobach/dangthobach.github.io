@@ -211,3 +211,59 @@ Xem [[Curriculum-Full]] để biết tất cả topics theo layer.
 - [[Go-Zero-To-Hero/Bai-42-File-IO-Paths-Embed|Bài 42: File I/O, Paths, Embed]]
 - [[Go-Zero-To-Hero/Bai-43-CLI-Flags-Subcommands-EnvVars|Bài 43: CLI Flags, Subcommands, EnvVars]]
 - [[Go-Zero-To-Hero/Bai-44-TCP-HTTPClient-Exec-Signals|Bài 44: TCP, HTTP Client, Exec, Signals]]
+
+
+---
+
+## Cập nhật depth-pass 22/12/2026 — bản đồ đầy đủ 44 bài
+
+> [!info] Phạm vi
+> Nội dung gốc bên trên giữ nguyên (ghi 05/2026, "22 bài"). Phần này thêm bản đồ **44 bài** và đính chính các số liệu trong bảng. Mỗi bài có khối "depth-pass 22/12/2026" (đầu bài với Bài 1–11, 23, 32–44; **cuối bài** — "Phụ lục kiểm chứng" — với Bài 12–22, 24–31). Báo cáo tổng hợp: [[_moc/GO-SERIES-AUDIT-2026-12]].
+
+### Đính chính cho các bảng phía trên
+
+| # | Mục | Nội dung gốc | Đính chính | Nhãn |
+|---|-----|--------------|------------|------|
+| 1 | Tiêu đề hộp "22 BÀI" | Số bài | Series hiện có **44 bài** (Bài 1–44) + 4 file meta. Bài 23–44 bổ sung sau. | `[nguồn]` danh sách file |
+| 2 | Bảng "GC: Java = Stop-the-world" | So sánh | **Không chính xác cho JVM hiện đại** (G1/ZGC chủ yếu đồng thời); chỉ đúng khi nói về các pha dừng ngắn. Go: GC đồng thời tricolor, và từ **Go 1.26 Green Tea GC là mặc định** (kỳ vọng giảm 10–40% overhead GC theo release notes, chưa tự đo) — xem [[Go-Zero-To-Hero/Bai-24-Go-1.26-1.27-Changelog-Deep-Dive\|Bài 24]]. | `[nguồn]` |
+| 3 | Startup/Memory/Throughput/Docker/Build time (cột Go và Java) | Số liệu | **Không có nguồn hay phép đo kèm theo** ⇒ coi là ước lượng thô, không trích dẫn. Số đo thật trong series: binary Go tĩnh `-s -w` **5,968,056 byte** (8,891,880 byte nếu không `-s -w`) — Bài 21 phụ lục. Chưa đo startup/RAM/throughput Spring. | `[đo]` (binary) / `[chưa chạy]` (còn lại) |
+| 4 | Số sao: Gin 75K, Fiber 35K, Echo 30K, Chi 18K | Thống kê | Đã đọc lại (GitHub, 12/2026): **Gin 89,8k**, **Fiber 40,4k**, **Chi 23,3k**; Echo chưa đọc lại. Số sao không phải chất lượng. | `[nguồn]` |
+| 5 | "Echo — standard context" (mô tả Bài 14) | Mô tả | Từ **Echo v5** handler dùng `*echo.Context` (con trỏ, kiểu cụ thể); v4 dùng `echo.Context` interface. v4 hết vá lỗi thường 31/12/2026, vá bảo mật tới 31/12/2027 — [[Go-Zero-To-Hero/Bai-29-Echo-v5-Migration\|Bài 29]]. | `[nguồn]` |
+| 6 | Bảng ngăn xếp: Zap/Viper/testify/gomock | Công cụ | Từ Go 1.21 có `log/slog` trong stdlib (đã đo tại Bài 19). Trạng thái hiện tại của `gomock` (fork/bản lưu trữ) và `testify` **chưa kiểm** trong đợt này — kiểm trước khi chọn. | `[nguồn]` / `[chưa chạy]` |
+| 7 | "Learning time: Rust 6–12 tháng / Go 2–4 tháng" | Ước lượng | Chủ quan, không đo; dùng như gợi ý. | `[mô hình]` |
+| 8 | "Bài 17: Sarama & confluent-kafka-go; Kafka Streams alternative" | Mô tả | Nội dung bài chủ yếu về Sarama; **Sarama hiện v1.62.0** (20/11/2026). Mô tả "Kafka Streams alternative" chưa đối chiếu. | `[nguồn]` |
+| 9 | Phần "Technology Updates" và "Bổ sung P1.5" | Danh mục | Còn thiếu Bài 23, 24, 32, 34, 35, 36, 38, 40 — thêm ở bản đồ dưới. | — |
+
+### Bản đồ đầy đủ 44 bài (đã đối chiếu tên file thật)
+
+**Nhóm A — Nền tảng ngôn ngữ**
+[[Go-Zero-To-Hero/Bai-1-Go-Mindset|Bài 1 Go Mindset]] · [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|2 Syntax/Types/Structs]] · [[Go-Zero-To-Hero/Bai-34-Constants-Control-Flow-Arrays|34 Constants/Control flow/Arrays]] · [[Go-Zero-To-Hero/Bai-35-Functions-Deep-Dive|35 Functions]] · [[Go-Zero-To-Hero/Bai-23-Pointers-Deep-Dive|23 Pointers]] · [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|4 Error/Defer/Panic]] · [[Go-Zero-To-Hero/Bai-6-Interfaces-Generics|6 Interfaces/Generics]] · [[Go-Zero-To-Hero/Bai-37-Strings-Runes-Enum-Iterators|37 Strings/Runes/Enum/Iterators]] · [[Go-Zero-To-Hero/Bai-5-Modules-Tooling|5 Modules/Tooling]] · [[Go-Zero-To-Hero/Bai-8-Testing-Benchmarking|8 Testing/Benchmark]]
+
+**Nhóm B — Concurrency & runtime**
+[[Go-Zero-To-Hero/Bai-3-Goroutines-Channels|3 Goroutines/Channels]] · [[Go-Zero-To-Hero/Bai-36-Scheduler-GMP-Internals|36 Scheduler GMP]] · [[Go-Zero-To-Hero/Bai-41-Timers-Tickers-Atomic-Stateful-Goroutines|41 Timers/Atomic]] · [[Go-Zero-To-Hero/Bai-7-Context-Cancellation|7 Context]] · [[Go-Zero-To-Hero/Performance-Pitfalls-Go|Performance Pitfalls]] · [[Go-Zero-To-Hero/Deep-Dive-VirtualThreads-vs-Goroutines-vs-RustAsync|Deep-dive Virtual Threads vs Goroutines vs Rust async]]
+
+**Nhóm C — Thư viện chuẩn thực dụng**
+[[Go-Zero-To-Hero/Bai-38-Strings-Fmt-Templates-Regex|38 Strings/fmt/Template/Regex]] · [[Go-Zero-To-Hero/Bai-39-JSON-XML-Time-Epoch|39 JSON/XML/Time]] · [[Go-Zero-To-Hero/Bai-40-Random-Strconv-URL-Hashes-Base64|40 Random/Strconv/URL/Hash/Base64]] · [[Go-Zero-To-Hero/Bai-42-File-IO-Paths-Embed|42 File I/O/Embed]] · [[Go-Zero-To-Hero/Bai-43-CLI-Flags-Subcommands-EnvVars|43 CLI/Flags/Env]] · [[Go-Zero-To-Hero/Bai-44-TCP-HTTPClient-Exec-Signals|44 TCP/HTTP client/Exec/Signals]] · [[Go-Zero-To-Hero/Bai-9-Net-Http-Deep|9 net/http]] · [[Go-Zero-To-Hero/Bai-32-Data-Structures-Algorithms|32 Data structures & algorithms]]
+
+**Nhóm D — Backend & framework**
+[[Go-Zero-To-Hero/Bai-10-GORM-PostgreSQL|10 GORM]] · [[Go-Zero-To-Hero/Bai-11-Gin-Core|11 Gin]] · [[Go-Zero-To-Hero/Bai-12-Gin-Advanced|12 Gin nâng cao]] · [[Go-Zero-To-Hero/Bai-13-Fiber|13 Fiber]] · [[Go-Zero-To-Hero/Bai-14-Echo|14 Echo]] · [[Go-Zero-To-Hero/Bai-15-Chi-Clean-Architecture|15 Chi + Clean Arch]] · [[Go-Zero-To-Hero/Bai-16-Framework-Comparison|16 So sánh]] · [[Go-Zero-To-Hero/Bai-33-Dependency-Injection-Go|33 DI]]
+
+**Nhóm E — Production**
+[[Go-Zero-To-Hero/Bai-17-Kafka-Sarama|17 Kafka]] · [[Go-Zero-To-Hero/Bai-18-gRPC|18 gRPC]] · [[Go-Zero-To-Hero/Bai-19-Config-Log-Trace|19 Config/Log/Trace]] · [[Go-Zero-To-Hero/Bai-20-Redis-Caching|20 Redis]] · [[Go-Zero-To-Hero/Bai-21-Docker-Deploy|21 Docker]] · [[Go-Zero-To-Hero/Bai-22-Microservices-Patterns|22 Microservices]]
+
+**Nhóm F — Cập nhật công nghệ**
+[[Go-Zero-To-Hero/Bai-24-Go-1.26-1.27-Changelog-Deep-Dive|24 Changelog 1.26/1.27]] · [[Go-Zero-To-Hero/Bai-25-Go-1.26-Technology-Update|25 Go 1.26]] · [[Go-Zero-To-Hero/Bai-26-Go-Framework-Radar-2026|26 Radar]] · [[Go-Zero-To-Hero/Bai-27-Gin-1.12-Production-Update|27 Gin 1.12]] · [[Go-Zero-To-Hero/Bai-28-Fiber-v3-Migration|28 Fiber v3]] · [[Go-Zero-To-Hero/Bai-29-Echo-v5-Migration|29 Echo v5]] · [[Go-Zero-To-Hero/Bai-30-Chi-5.3-Production-Router|30 Chi]] · [[Go-Zero-To-Hero/Bai-31-Go-Data-Messaging-Clients-2026|31 Data/Messaging clients]]
+
+### Thứ tự học gợi ý cho người mới (đề xuất của đợt này, không phải sự thật đo được)
+
+1. **Cú pháp & tư duy**: 1 → 2 → 34 → 35 → 23 → 4 → 6 → 37.
+2. **Tooling & kiểm thử sớm**: 5 → 8 (viết test ngay từ đầu; chạy `go vet` và `go test -race` thường xuyên).
+3. **Concurrency**: 3 → 7 → 41 → 36 (đọc 36 sau khi quen goroutine).
+4. **Thư viện chuẩn**: 38 → 39 → 40 → 42 → 43 → 44 → 9.
+5. **Backend**: 10 → 11 → 12 → 33; so sánh 13–16 sau khi đã làm xong một dự án bằng một framework.
+6. **Production**: 19 → 20 → 17 → 18 → 21 → 22.
+7. **Cập nhật**: 24 → 25 → 26 → 27–31 khi bắt đầu nâng phiên bản.
+8. **Thuật toán/hiệu năng**: 32 và Performance-Pitfalls song song với bước 4–5.
+
+> [!tip] Mẹo cho người mới
+> Với mỗi bài: chạy ví dụ, **phá** nó (đổi một tham số), đọc lỗi; làm mục "Lab & tự kiểm tra" trong khối depth-pass. Các bẫy trong bảng "Bẫy người mới" đều xuất phát từ lỗi đã gặp khi chạy thật.

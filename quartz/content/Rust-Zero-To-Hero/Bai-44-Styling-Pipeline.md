@@ -11,6 +11,66 @@ updated: 2026-05-06
 
 # Bài 44: Styling Pipeline — Tailwind + Leptos/Dioxus
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026
+> `rustc 1.97.0 (Edition 2024)` · **Tailwind CSS 4.3.5** (`@tailwindcss/cli 4.3.5`) · leptos 0.8.23 · dioxus 0.7.10 · gloo 0.13 · web-sys 0.3.107 · cargo-leptos 0.3.13 · stylance 0.8.4 · tailwind_fuse 0.3.2
+> Bài này viết cho **Tailwind v3**. Phần lớn lỗi dưới đây đến từ việc Tailwind v4 đổi cách cấu hình CSS. Nội dung gốc bên dưới được **giữ nguyên**; mục nào cần sửa đã được đánh dấu "Đính chính" trong bảng.
+
+> [!warning] Giới hạn kiểm chứng
+> Không có target `wasm32` và không có trình duyệt trong môi trường kiểm thử. Code Rust chỉ được `cargo check`/`cargo run` **native** (kiểm tra type, borrow, macro). Hành vi DOM thật (đổi class `dark`, `localStorage`, hydrate) là `[mô hình]`, chưa chạy trong trình duyệt. Tailwind CLI thì **đã chạy thật** và kết quả CSS được kiểm tra bằng `grep`.
+
+> [!tip] Nhãn
+> `[chạy]` đã biên dịch / chạy thật · `[đo]` đã đo số · `[nguồn]` lấy từ tài liệu chính thức · `[mô hình]` suy luận, chưa chạy · `[chưa chạy]` chưa kiểm chứng.
+
+## Đính chính (Wave 4 — patch, không viết lại)
+
+| # | Vị trí | Nội dung gốc | Đính chính | Nhãn |
+|---|--------|--------------|------------|------|
+| 1 | §1 Setup | `npx tailwindcss init` | Tailwind v4 báo `Invalid command: init`. v4 không còn lệnh `init`; tạo file CSS và dùng `@import "tailwindcss";`. Gói CLI là `@tailwindcss/cli`. | `[chạy]` `[nguồn]` |
+| 2 | §1 `input.css` | `@tailwind base; @tailwind components; @tailwind utilities;` | Trong v4 các directive `@tailwind` bị bỏ, thay bằng `@import "tailwindcss";`. Giữ `@tailwind` và dùng `@apply px-4 …` cho lỗi `Cannot apply unknown utility class px-4`. | `[chạy]` `[nguồn]` |
+| 3 | §1 `@layer components { .btn { @apply … } }` | Định nghĩa `btn`, `badge`… trong `@layer components` rồi `@apply btn …` | `@apply btn-primary` hoặc `@apply btn` trong v4 lỗi `Cannot apply unknown utility class btn`. Class dùng lại bằng `@apply` phải khai báo bằng `@utility btn { … }`. `@layer components` vẫn dùng được cho class "thường" (`.card`, `.field`) nhưng không `@apply` được chúng. | `[chạy]` `[nguồn]` |
+| 4 | §1 `tailwind.config.js` | File được tự đọc | v4 **không tự phát hiện** `tailwind.config.js`; phải thêm `@config "../tailwind.config.js";` vào CSS. Với `@config`, `darkMode: 'class'` vẫn có hiệu lực: output là `.dark\:bg-gray-800:is(.dark *)`. | `[nguồn]` `[chạy]` |
+| 5 | §1 theme màu | Dùng `hover:bg-primary-700` | Theme trong bài chỉ định nghĩa `primary` 50/500/600/900 → `primary-700` **không tồn tại** (lỗi của bài, không phải của v4). Thêm `700` vào theme thì build qua. | `[chạy]` |
+| 6 | §1 Dark mode | `darkMode: 'class'` trong config | Cách v4 gốc: `@custom-variant dark (&:where(.dark, .dark *));`. Output: `.dark\:bg-gray-800:where(.dark, .dark *)` (specificity thấp hơn bản `:is(.dark *)`). Cả hai cách đều chạy. | `[chạy]` |
+| 7 | TIP 1 (purge) | `format!("bg-{}-500", color)` bị purge, cứu bằng `safelist` trong config | Phần đầu **đúng**: build với `format!("bg-{}-500", c)` và `format!("text-{color}-700")` → `bg-red-500` và `text-green-700` **không** được sinh ra (0 kết quả). Phần sau **sai với v4**: `safelist` trong config không còn được hỗ trợ (thử với `@config` → `.bg-red-500` vẫn 0). Dùng `@source inline("bg-{red,green}-{100,500}");` → sinh ra `.bg-red-500` và `.bg-green-100`. Cách tốt nhất vẫn là map đầy đủ literal (như `DocumentStatus::tailwind_class`). | `[chạy]` `[nguồn]` |
+| 8 | Tên utility | `shadow-sm`, `shadow`, `rounded`, `rounded-sm`, `outline-none`, `ring` | v4 đổi tên thang: `shadow-sm→shadow-xs`, `shadow→shadow-sm`, `rounded-sm→rounded-xs`, `rounded→rounded-sm`, `outline-none→outline-hidden`, `ring→ring-3`. Class cũ vẫn compile nhưng **nhìn khác** v3. | `[nguồn]` |
+| 9 | §1 `Leptos.toml` với `[site.tailwind]` | File `Leptos.toml` cấu hình Tailwind | Tài liệu cargo-leptos không nhắc `Leptos.toml`; Tailwind cấu hình trong `Cargo.toml`: `[package.metadata.leptos]` với `tailwind-input-file` (bật build Tailwind) và `tailwind-config-file` (mặc định `tailwind.config.js`). Trang docs không nói rõ cargo-leptos 0.3.13 hỗ trợ Tailwind v4 đến đâu, nên khi dùng v4 hãy kiểm tra bằng build thật. | `[nguồn]` `[chưa chạy]` |
+| 10 | §1 `DocumentCard`, `cx()` | Helper `cx(&[(&str, bool)])` | Biên dịch và chạy đúng: `cx(&[("card …", true), ("ring-2 ring-primary-500", true), ("hover:shadow-md", false)])` → `"card cursor-pointer transition-shadow ring-2 ring-primary-500"`. Trong bài `Document` chưa được định nghĩa — cần một struct (hoặc import) để compile. | `[chạy]` |
+| 11 | §1 Dark mode toggle | `LocalStorage` + `document_element().class_list()` | Compile với leptos 0.8.23 và gloo 0.13 (feature `storage`) + web-sys features `Window`, `Document`, `Element`, `DomTokenList`. Hành vi lúc chạy trong trình duyệt chưa kiểm chứng. | `[chạy]` native · `[mô hình]` runtime |
+| 12 | §2 Dioxus 0.7 | `npx tailwindcss … --watch` chạy riêng; `Dioxus.toml` có `[web.watcher]` | Dioxus 0.7 có **Tailwind tích hợp**: đặt `tailwind.css` ở thư mục gốc dự án (chứa `@import "tailwindcss";` và `@source "./src/**/*.{rs,html,css}";`), `dx` tự phát hiện và chạy watcher, sinh `assets/tailwind.css`. Nạp bằng `document::Stylesheet { href: asset!("/assets/tailwind.css") }`. Trang docs không nhắc `[web.watcher]` hay `[web.pre_compress]` liên quan Tailwind, nên coi các key đó là `[chưa chạy]`. | `[nguồn]` |
+| 13 | §2 `AppLayout` Dioxus | `sidebar_open.toggle()`, `Outlet::<Route>`, `onclick: move \|_\| …` | Compile trên dioxus 0.7.10 (cần `let mut sidebar_open = use_signal(…)`). `Signal<bool>::toggle` và `Outlet::<Route>` đều hợp lệ. | `[chạy]` |
+| 14 | §2 macro `cls!` | Macro nối class theo điều kiện | Cú pháp gọi `cls!("a", "b" if cond, "c" if !cond,)` cho kết quả đúng ở bản macro tôi dùng để thử: selected=true → `"card cursor-pointer transition-all ring-2 ring-primary-500"`, selected=false → `"card cursor-pointer transition-all hover:shadow-lg"`. Thân macro nguyên văn của bài chưa được chạy lại từng chữ; nếu thấy lỗi macro, dùng hàm `cx()` ở dòng 10 vì đã được kiểm tra. | `[chạy]` (bản thử) · `[chưa chạy]` (nguyên văn) |
+| 15 | §3 `stylers = "0.2"` | Scoped CSS bằng `style!`, "gõ sai CSS → lỗi compile" | **Không build được trên Rust stable.** `stylers 0.2.2` → `E0554 #![feature(proc_macro_span)]` cùng các lỗi E0615 (`Span::column/line`); `stylers 1.0.x` (`stylers_core 1.0.2`) → `E0554 #![feature(extend_one)]`. Cả hai cần **nightly**. Vì không compile được nên khẳng định "typo = compile error" là `[chưa chạy]`. Với stable, dùng Tailwind + `cx()` (bài này), hoặc CSS modules như `stylance 0.8.4` (chưa thử trong bài này). | `[chạy]` |
+| 16 | §4 `StatusBadge` | `view! { <span class=format!("… {}", status.tailwind_class())>{status.icon()}{status.label()}</span> }` | **Lỗi E0597**: `status` does not live long enough (view! giữ borrow `'static`). Sửa: tính chuỗi trước rồi mới vào `view!`:<br>`let class = format!("… {}", status.tailwind_class());`<br>`let (icon, label) = (status.icon().to_string(), status.label().to_string());`<br>`view! { <span class=class>{icon}{label}</span> }`<br>Bản sửa compile. | `[chạy]` |
+| 17 | TIP 4 (kích thước) | "CSS ~10KB gzip, WASM ~500KB Leptos / ~1MB Dioxus" | **Chưa đo.** Số đo duy nhất có: build Tailwind của dự án thử (4.3.5) ra CSS 16.674 byte (chưa nén, chỉ chứa vài class thử, không đại diện cho bản production) trong ~128 ms. Không có `wasm32` nên không đo được WASM. | `[đo]` (CSS thử) · `[chưa chạy]` (còn lại) |
+
+## Cấu hình CSS Tailwind v4 đã build được (thay cho `input.css` gốc)
+
+```css
+@import "tailwindcss";
+@config "../tailwind.config.js";                 /* v4 không tự đọc config */
+@custom-variant dark (&:where(.dark, .dark *));  /* dark mode bằng class */
+
+/* class dùng lại bằng @apply phải là @utility */
+@utility btn {
+  @apply px-4 py-2 rounded-lg font-medium transition-colors;
+}
+@utility btn-primary {
+  @apply btn bg-primary-600 text-white hover:bg-primary-700; /* cần primary-700 trong theme */
+}
+
+/* class thường (không @apply lại) vẫn để trong @layer components */
+@layer components {
+  .card { @apply bg-white rounded-lg shadow-sm p-4; }
+}
+```
+
+Với css này Tailwind CLI 4.3.5 build thành công; output có `bg-red-500`, `bg-green-500`, `text-vpbank-green`, `ring-primary-500`, `btn-primary` và biến thể `dark:` `[chạy]`. Muốn giữ class sinh động kiểu `bg-{màu}-500`, thêm `@source inline("bg-{red,green}-{100,500}");`.
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy:** Tailwind CLI 4.3.5 với CSS gốc của bài (lỗi `px-4`, `btn`, `primary-700`), CSS sửa theo v4, purge với `format!`, `safelist` trong config (không có tác dụng), `@source inline`, `darkMode:'class'` qua `@config`; `cargo check`/`run` cho `cx()`, `DocumentCard`, `ThemeToggle`, `StatusBadge` (lỗi E0597 + bản sửa), Dioxus `AppLayout`/`cls!`; `stylers 0.2.2` và `1.0.x` trên stable (đều lỗi).
+> **Không chạy:** `wasm32`/trình duyệt, `cargo-leptos`/`dx` thật (không tải được), Dioxus `[web.watcher]`, kích thước WASM và CSS production, `stylance`/`tailwind_fuse`.
+
+
 > **Áp dụng cho:** Leptos (cargo-leptos) · Dioxus (dx CLI)  
 > **Mục tiêu:** Setup Tailwind đúng cách, CSS-in-Rust patterns, dark mode, responsive design
 

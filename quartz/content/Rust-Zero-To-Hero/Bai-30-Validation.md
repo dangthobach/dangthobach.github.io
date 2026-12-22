@@ -9,6 +9,31 @@ tags: []
 
 # Bài 30: Validation — validator · garde · Custom FromRequest
 
+> [!check] Cập nhật dòng #7 của bảng đính chính (22/12/2026)
+> `ValidatedPath<T>` **đã chạy qua HTTP** (Axum 0.8.9, route `/documents/{id}`): `GET /documents/7` → `200 {"id":7}`; `/documents/0` → `422` (`id: Validation failed: range`, vì dùng `range(min = 1)` không có `message`); `/documents/x` → `400 INVALID_PATH: Cannot parse \`id\` with value \`x\` to a \`i64\``. Bỏ nhãn `[chưa chạy]` ở dòng #7 → `[chạy]`.
+
+> [!info] Version badge — kiểm tra 22/12/2026 (Rust 1.97.0, Edition 2024)
+> `validator 0.21.0` · `garde 0.23.0` · `axum 0.8.9` · `serde 1.0.230` · `chrono 0.4.46` · `regex 1.13.2` · `thiserror 2.0.21`
+> Bài viết cho `validator 0.18` / `garde 0.20`. Đã **biên dịch và chạy** phần lớn ví dụ (unit + HTTP qua `tower::ServiceExt::oneshot` vào router Axum 0.8). Phần có DB (§5.2) `[chưa chạy]`.
+
+> [!bug] 🩹 Đính chính (22/12/2026)
+> | # | Trong bài | Thực tế | Nhãn |
+> |---|---|---|---|
+> | 1 | `validator = "0.18"`, `garde = "0.20"`, `thiserror = "1"` | Hiện `validator 0.21.0`, `garde 0.23.0`, `thiserror 2.0.21`. Toàn bộ derive của §1.2–1.4 (`length`, `email`, `range`, `url`, `contains`, `does_not_contain`, `regex(path = "PHONE_REGEX")` với `LazyLock<Regex>`, `nested`, `custom(function = "…")`) **vẫn biên dịch và chạy đúng** ở 0.21 | `[chạy]` |
+> | 2 | `chrono` dùng trong DTO (`NaiveDate`) nhưng bài không khai dependency | Cần `chrono = { version = "0.4", features = ["serde"] }`; thiếu feature `serde` → `E0277: NaiveDate: Deserialize<'de> is not satisfied` | `[chạy]` |
+> | 3 | Context của garde: `#[garde(context(AppConfig))]` rồi `range(max = ctx.max_document_size)` (§2.1) | **Không biên dịch** (`E0425: cannot find value ctx in this scope`). Phải **đặt tên biến context**: `#[garde(context(AppConfig as ctx))]`. Sau đó `validate_with(&config)`: category lạ → `category: Category not allowed`; `file_size_kb: 99999` → `greater than 10240`; DTO hợp lệ → `Ok` | `[chạy]` |
+> | 4 | garde `features = ["derive", "email"]` | Đủ cho bài. Muốn dùng `regex`/`url` của garde cần thêm feature `regex`, `url` (đã bật khi test) | `[chạy]` |
+> | 5 | "Cross-field validation không support qua derive → implement thủ công" (§1.5) | Quá tuyệt đối. **validator** có `must_match(other = "confirm")` ở field và `#[validate(schema(function = "fn"))]` ở struct; **garde** có `#[garde(matches(new))]` → lỗi `confirm: does not match new field`. Cách `validate_all()` thủ công trong bài vẫn đúng và chạy. Lưu ý: khi **field-level đã lỗi** thì lỗi `schema` **không xuất hiện** (trong test: chỉ `new` có lỗi, không có lỗi cấp struct) → vẫn cần phân tích thứ tự lỗi | `[chạy]` |
+> | 6 | `ValidatedJson<T>` / `ValidatedQuery<T>` (`async fn` trong `impl FromRequest`, không `#[async_trait]`) trên Axum 0.8 | Đúng và chạy: JSON sai → `400 {"code":"INVALID_JSON","message":"Failed to parse the request body as JSON: key must be a string at line 1 column 2"}`; DTO sai nhiều trường → `422` + `fields` (`email`, `username`, `age`, `work_email`, `name`); `GET /users?page=0&size=500` → `422` (`page`, `size`); `?page=abc` → `400 INVALID_QUERY: Failed to deserialize query string: page: invalid digit found in string`. Thứ tự key trong `fields` là của `HashMap`, **không ổn định** | `[chạy]` |
+> | 7 | `ValidatedPath<T>` + route `{id}` (§3.3) | Biên dịch theo cùng mẫu `FromRequestParts`; **chưa gọi qua HTTP** | `[chưa chạy]` |
+> | 8 | `ProblemDetail`: `rejected_value: e.params.get("value").cloned()` (§4.1) | `ValidationError.params` quả có khóa `value` (ví dụ `email` → `{"value":"invalid"}`, `age` → `{"value":10,"min":18,"max":120}`). ⚠️ Cũng áp dụng cho `length` của **mật khẩu**: `new` ngắn → `{"min":8,"value":"short"}` → bản `ProblemDetail` của bài sẽ **echo mật khẩu thô** trong response/log. Loại field nhạy cảm (password, token, số CCCD) khỏi `rejected_value` | `[chạy]` |
+> | 9 | `validate_unique_email`: `….fetch_one(pool).await.unwrap_or(false).unwrap_or(false)` (§5.2) | **Sai kiểu**: `EXISTS(...)` trong `query_scalar!` trả `Option<bool>` (xem [[Rust-Zero-To-Hero/Bai-26-SQLx-Advanced\|Bài 26]], `[chạy]`), nên `Result<Option<bool>,_>.unwrap_or(false)` không khớp kiểu. Thêm vào đó `unwrap_or` **nuốt lỗi DB thành "chưa tồn tại"** → cho phép trùng email khi DB lỗi. Dùng `?`/map lỗi sang `AppError::Database` và dựa vào **UNIQUE constraint** (bắt `UniqueViolation`) làm nguồn sự thật, kiểm tra trước chỉ để báo lỗi thân thiện (race condition) | `[nguồn]` (suy từ Bài 26; chưa biên dịch bản này) |
+> | 10 | Bảng so sánh Spring: "Async validate: `@Async` + workarounds" | Mô tả định tính, không đo. Trong Rust, validator/garde đều **đồng bộ**; kiểm tra cần I/O (DB) phải làm trong handler/service như §5.2 | `[mô hình]` |
+> | 11 | Ví dụ test `assert_eq!(fields.len(), 3)` và `errors.field_errors()["name"][0].code == "length"` | Đúng ở 0.21 (đã chạy `name.code=length`) | `[chạy]` |
+> | 12 | `regex::Regex::new(pattern).unwrap()` **bên trong** hàm `validate_vn_phone`/`validate_contract_number` (§5.3) | Biên dịch lại regex ở **mỗi lần gọi** → tốn CPU; nên đặt `static RE: LazyLock<Regex>` như `PHONE_REGEX` ở §1.2. Chưa đo | `[nguồn]` / `[chưa chạy]` |
+>
+> **Đã chạy** (validator 0.21 + garde 0.23 + axum 0.8.9): field/nested/custom validation, `ValidationErrors` (`field_errors`, `errors`, `add`), cross-field thủ công + `must_match`/`schema`, garde `matches`/context, `ValidatedJson`/`ValidatedQuery` qua HTTP. **Không chạy**: DB, `ValidatedPath`, multipart (`ValidatedForm`).
+
 > **Prerequisite:** Bài 10-11 (Axum), Bài 13 (Serde)  
 > **Mục tiêu:** Master validation layer hoàn chỉnh — từ field-level đến cross-field, custom rules, error formatting, và tích hợp seamless vào Axum extractor
 

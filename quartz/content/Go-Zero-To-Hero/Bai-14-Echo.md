@@ -328,3 +328,64 @@ e.AutoTLSManager.HostPolicy = autocert.HostWhitelist("api.pdms.vn")
 
 ---
 *Tags: #go #echo #rest-api #standard-context #auto-tls #zero-to-hero*
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc phía trên (Echo **v4**, `echo.Context` là interface) giữ nguyên. Không tải được Echo nên **không có `[chạy]` cho Echo**; `[chạy]` chỉ dùng cho hai thí nghiệm stdlib trên Go 1.24.7. `[nguồn]` = đã đọc: pkg.go.dev `labstack/echo/v5` (**v5.5.0, 12/12/2026**), echo.labstack.com (middleware/cors, middleware/rate-limiter, guide/ip-address — các URL `/docs/...` chỉ là trang chuyển hướng), pkg.go.dev `x/crypto/acme/autocert`. Nâng cấp: [[Go-Zero-To-Hero/Bai-29-Echo-v5-Migration|Bài 29]]. So sánh: [[Go-Zero-To-Hero/Bai-16-Framework-Comparison|Bài 16]].
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | Toàn bài | Echo v4 | Theo pkg.go.dev v5: **v4 chỉ nhận sửa lỗi đến 31/12/2026 và vá bảo mật đến 31/12/2027**, không có tính năng mới. v5 dùng **`*echo.Context`** (con trỏ; handler `func(c *echo.Context) error`), trong khi bài dùng `echo.Context` (v4). Mã bài **không biên dịch được trên v5** nguyên xi. Dự án mới nên xem Bài 29. | `[nguồn]` |
+| 2 | §1 bảng "Uses standard context.Context" | Echo "dùng context chuẩn" | Cách nói gây hiểu nhầm: `echo.Context` **không** phải `context.Context`; bài tự dùng `c.Request().Context()` ở §3 (đúng, giống Gin dùng `c.Request.Context()`). Tip 2 "Gin cú pháp khác một chút" chỉ là `Request` thuộc tính vs hàm. Điểm khác thật sự là **handler trả `error`**. | `[mô hình]` |
+| 3 | §1 "Built-in validator binder" | Echo có validator | Chính §4 cho thấy phải **tự cài `e.Validator`** (go-playground/validator); Echo chỉ định nghĩa interface. Hai chỗ trong bài mâu thuẫn nhau. | `[mô hình]` |
+| 4 | §2 `middleware.CORS()` | Không cấu hình | Docs: `AllowOrigins` **bắt buộc đặt** (không có `*` mặc định); `AllowMethods` mặc định GET, HEAD, PUT, PATCH, POST, DELETE; tổ hợp `AllowOrigins: ["*"]` + `AllowCredentials: true` bị **từ chối** (`CORS`/`CORSWithConfig` panic). Gọi `CORS()` trống như bài là cách dùng **chưa kiểm** trên v5; hãy dùng `CORSWithConfig` với origin cụ thể. | `[nguồn]` |
+| 5 | §6 `NewRateLimiterMemoryStore(20)` | Không giải thích | Tham số là **`float64`, đơn vị req/giây** (ví dụ `20.0`); burst mặc định = số làm tròn xuống của rate. Mặc định khoá theo **`c.RealIP()`**. Docs cảnh báo store trong bộ nhớ không hợp với **~16k định danh khác nhau** trở lên / đồng thời cao và **không chia sẻ giữa các bản sao** (muốn chia sẻ cần Redis/store tự viết). | `[nguồn]` |
+| 6 | §6 rate limit + `RealIP()` | Dùng IP | **v4: `RealIP()` mặc định tin `X-Forwarded-For` và `X-Real-IP` từ bất kỳ client nào** ⇒ giả IP để né rate limit; docs: luôn đặt `e.IPExtractor` trên v4. **v5 (từ 5.1.0)**: mặc định dùng địa chỉ peer, bỏ qua header do client gửi. Sau proxy: `ExtractIPFromXFFHeader(...)` (lấy IP đầu tiên từ phải mà bạn không tin, không lấy ngoài cùng bên trái). | `[nguồn]` |
+| 7 | §5 `fmt.Sprintf("%v", he.Message)` | `he.Message` là `map` | Đã chạy: `map[string]string{"error":"forbidden","code":"AUTH_003"}` in ra **`map[code:AUTH_003 error:forbidden]`** (khoá sắp xếp, không phải JSON). Ví dụ `NewHTTPError(403, map…)` ở trên rồi bị làm phẳng thành chuỗi này trong handler lỗi mẫu. Muốn giữ cấu trúc, đừng `Sprintf`. | `[chạy]` |
+| 8 | §5 `c.JSON(code, …)` | Bỏ qua lỗi trả về, không kiểm `c.Response().Committed` | Nếu response đã được ghi (committed), gọi `c.JSON` lần nữa sẽ không đổi status. Việc Echo có tự kiểm trước khi gọi `HTTPErrorHandler` **chưa đọc** ⇒ thêm kiểm tra thủ công là an toàn hơn. | `[chưa chạy]` |
+| 9 | §8 `StartAutoTLS(":443")` | Có cache + whitelist | Docs `autocert`: `HostPolicy == nil` ⇒ **cho phép mọi host ("not recommended")**; thứ tự trong bài đặt `Cache` trước rồi `HostPolicy` — **phải đặt `HostPolicy` trước khi `Start`** (bài đặt sau là một lệnh riêng, dễ bị quên). `Cache == nil` ⇒ chứng chỉ chỉ giữ trong vòng đời Manager ⇒ **xin lại sau mỗi lần restart**; `DirCache` tạo thư mục 0700, file 0600. HTTP-01 cần cổng **80**; nếu không gọi `HTTPHandler` thì chỉ dùng **tls-alpn-01**. | `[nguồn]` |
+| 10 | §9 Tip 4 "HTTP/2 out of the box" | `e.StartTLS(...)` tự bật HTTP/2 | Với stdlib: `http.Server` + `ServeTLS` **không cấu hình h2 gì thêm** ⇒ client HTTP/2 thương lượng được **`HTTP/2.0`** (đã chạy, Go 1.24.7). Cơ chế đến từ `net/http`, **không phải đặc thù Echo**; Echo cụ thể chưa chạy. | `[chạy]` `[mô hình]` |
+| 11 | §3 `c.Get("userID").(string)`, `RequireRole` `c.Get("userRole").(string)` | Ép kiểu trực tiếp | Panic nếu middleware chưa chạy hoặc khác kiểu; dùng `v, ok := ...`. | `[mô hình]` |
+| 12 | §3 `page, _ := strconv.Atoi(...)` | Bỏ lỗi | `page=0` / rỗng ⇒ offset không hợp lệ; cần mặc định + kiểm biên (xem Bài 10 `Page<=0`). | `[mô hình]` |
+| 13 | §9 Tip 5 `BodyDump` | "Bind và Validate có thể combine" | Tip và nội dung không liên quan nhau; `BodyDump` ghi cả body (gồm token/mật khẩu) vào log — **rủi ro rò rỉ**. | `[mô hình]` |
+| 14 | §2 `e.Logger.Fatal` | Dừng tiến trình | `Fatal` thoát tiến trình; `defer` không chạy (tương tự `log.Fatal`, Bài 44). Graceful shutdown cho Echo: dùng `e.Shutdown(ctx)` — không có trong bài. | `[mô hình]` |
+
+### Mẫu dùng ngay (v5, chưa biên dịch)
+
+```go
+// Chọn IP client theo hạ tầng thật của bạn
+e.IPExtractor = echo.ExtractIPFromXFFHeader()   // sau reverse proxy tin cậy (v4: bắt buộc đặt)
+// Khi chạy trực tiếp ra Internet:
+// e.IPExtractor = echo.ExtractIPDirect()
+
+// CORS có origin cụ thể
+e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+    AllowOrigins: []string{"https://app.pdms.vn"},
+}))
+
+// autocert: luôn đặt HostPolicy + Cache bền vững
+e.AutoTLSManager.HostPolicy = autocert.HostWhitelist("api.pdms.vn")
+e.AutoTLSManager.Cache = autocert.DirCache("/var/lib/pdms/certs")
+```
+Tên hàm/tùy chọn lấy từ trang guide IP của Echo; **chữ ký chính xác trên v5 chưa biên dịch**.
+
+### Bẫy người mới
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| Dùng `RealIP()` trên v4 không đặt `IPExtractor` | giả IP, né limiter | đặt `IPExtractor` |
+| `AutoTLS` không `HostPolicy` | ai cũng xin được cert cho host tuỳ ý | `HostWhitelist` |
+| `Cache` nil | xin lại cert mỗi lần restart | `DirCache` |
+| Copy mã v4 sang v5 | lỗi biên dịch (`*echo.Context`) | đọc Bài 29 |
+| `%v` với message dạng map | JSON thành chuỗi Go | trả struct/map nguyên |
+| Limiter in-memory nhiều bản sao | giới hạn ×N | store chung (Redis) |
+
+### Lab & tự kiểm tra
+1. Viết server stdlib `ServeTLS` và in `resp.Proto` bằng client có `ForceAttemptHTTP2` (đã làm — thử lại với `GODEBUG=http2server=0`, nhãn `[chạy]` chỉ cho kết quả bạn tự thấy).
+2. Đặt `e.IPExtractor` và gửi `X-Forwarded-For` giả, kiểm tra `RealIP()` (cần Echo).
+3. [ ] v4 hết hỗ trợ lỗi/bảo mật khi nào? [ ] Vì sao `AllowOrigins:"*"` + `AllowCredentials` bị cấm? [ ] `HostPolicy` nil nguy hiểm thế nào?

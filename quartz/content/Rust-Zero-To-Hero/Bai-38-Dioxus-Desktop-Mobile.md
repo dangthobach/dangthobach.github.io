@@ -11,6 +11,37 @@ updated: 2026-05-05
 
 # Bài 38: Dioxus Desktop, Mobile & TUI
 
+> [!info] Phiên bản — kiểm chứng 22/12/2026
+> Bài gốc dùng **Dioxus 0.6**. Đối chiếu với **dioxus 0.7.10 / dioxus-desktop 0.7.10** (đọc source đã tải về), **ratatui 0.30.2**, crossterm 0.29.0, rfd 0.18.0, notify 9.0.1, notify-rust 4.19.1, async-trait 0.1.92. Nội dung gốc **giữ nguyên** bên dưới. Test: `/tmp/bai38b` (ratatui + `Platform`), `/tmp/bai38` (feature resolve).
+> **Giới hạn quan trọng:** môi trường test **không có webkit2gtk-4.1 / gtk3** nên **không build được desktop**; không có Xcode/Android NDK nên không build mobile. Mọi mục về desktop/mobile là `[nguồn]` (đọc source/docs), **không** phải `[chạy]`.
+
+> [!warning] Đính chính — Bài 38 (Dioxus 0.6 → 0.7)
+> | # | Mục | Vấn đề | Cách đúng | Nhãn |
+> |---|-----|--------|-----------|------|
+> | 1 | Sơ đồ + §3.1 `dioxus/tui` | **Feature `tui` không tồn tại** ở dioxus 0.7.10: `cargo metadata` báo `package depends on dioxus with feature tui but dioxus does not have that feature`. Feature có: `desktop`, `mobile`, `native`, `web`, `liveview`, `server`, `fullstack`, `ssr`, `router`… | Bỏ `tui = ["dioxus/tui"]` | `[chạy]` |
+> | 2 | §3.1/§3.2 `dioxus_tui` | `cargo search dioxus-tui` → bản mới nhất `0.5.0-alpha.0` (không cập nhật theo 0.6/0.7); attribute kiểu `flex_direction`, `background_color` trong §3.2 không còn khớp rsx 0.7 | Coi Dioxus TUI là **không còn dùng được** cho 0.7; dùng ratatui (§3.3) | `[đo]` (cargo search) / `[nguồn]` |
+> | 3 | §3.3 ratatui | Code gốc viết cho 0.27 **chạy nguyên văn** trên ratatui **0.30.2** (`ratatui::crossterm` re-export, `frame.area()`, `List`, `ListState`, `highlight_symbol`). Render bằng `TestBackend` ra đúng danh sách, chọn `▶` ở dòng thứ 2 sau một lần `j`; `j` thêm 2 lần bị chặn ở 2 (3 mục) | Nâng `ratatui = "0.30"`, `crossterm = "0.29"` | `[chạy]` |
+> | 4 | §3.3 hạn chế | Test dùng `TestBackend` nên **vòng lặp raw-mode thật** (`enable_raw_mode`, `event::poll`) chưa chạy | — | `[chưa chạy]` |
+> | 5 | §1.1 Cargo | `dioxus = "0.6"`, `dioxus-desktop = "0.6"`, `rfd = "0.14"`, `notify = "6"` đã cũ | `dioxus 0.7`, `rfd 0.18`, `notify 9` (verified 22/12/2026). `dioxus-desktop` mới nhất trên crates.io là `0.8.0-alpha.4` (pre-release), dùng `0.7` cho ổn định | `[đo]` |
+> | 6 | §1.1 launch | `dioxus_desktop::launch_with_props(App, (), Config)` **không còn** trong dioxus-desktop 0.7.10 (các hàm công khai: `launch`, `launch_virtual_dom`, `launch_virtual_dom_blocking`) | Dùng `dioxus::LaunchBuilder::desktop().with_cfg(Config::new().with_window(WindowBuilder::new()…)).launch(App)` (chưa compile được ở đây) | `[nguồn]` |
+> | 7 | §1.1 custom protocol | Chữ ký handler gốc `(window, Request<Vec<u8>>) -> Response<Vec<u8>>` **sai**. 0.7.10: `Fn(WebViewId, HttpRequest<Vec<u8>>) -> HttpResponse<Cow<'static, [u8]>>`; có thêm `with_asynchronous_custom_protocol` | Sửa theo chữ ký mới; `Response::builder().status(200).body(Cow::Borrowed(&[][..]))` | `[nguồn]` |
+> | 8 | §1.3 System tray | `dioxus_desktop::tao::system_tray::SystemTrayBuilder` không còn. Tray nay là module `dioxus_desktop::trayicon` (re-export crate `tray-icon`), có `init_tray_icon(menu, icon)`, `use_tray_icon()`, `use_tray_menu_event_handler`, `use_tray_icon_event_handler` | Dùng `trayicon::init_tray_icon` + hook ở trên | `[nguồn]` |
+> | 9 | §1.1 / §1.3 window | `use_window()` còn (`dioxus_desktop::use_window`). Có thêm `Config::with_close_behaviour(WindowCloseBehaviour)` để "ẩn xuống tray" thay vì thoát | Dùng `with_close_behaviour(WindowCloseBehaviour::LastWindowHides)` (xem enum trong source) | `[nguồn]` |
+> | 10 | §1.4 | `num_cpus::get()` cần khai báo crate `num_cpus` (1.17.0), bài chưa thêm vào Cargo; hoặc dùng `std::thread::available_parallelism()` (không cần crate) | `std::thread::available_parallelism()` | `[nguồn]` |
+> | 11 | §1.2 | `&content[..content.len().min(500)]` cắt theo **byte**, sẽ **panic** nếu cắt giữa ký tự UTF-8 đa byte (tiếng Việt) | `content.chars().take(500).collect::<String>()` | `[nguồn]` (hành vi chuẩn của Rust) |
+> | 12 | §1.5 bundle | `dx bundle --release --platform macos/windows/linux` **không có trong docs 0.7**: docs ghi `dx bundle --desktop --package-types "macos" --package-types "dmg"`, `dx bundle --web`, `dx serve --ios`, `dx serve --android`, `dx serve --desktop` | Dùng cú pháp mới (nguồn: dioxuslabs.com/learn/0.7/tutorial/bundle) | `[nguồn]` (docs) |
+> | 13 | §1.5 `Dioxus.toml` | Bài dùng `[desktop.bundle]`; docs 0.7 dùng section `[bundle]` với `identifier`, `publisher`, `icon` (và `[application] name`) | `[bundle]\nidentifier = "com.vpbank.pdms"\npublisher = "VPBank"\nicon = ["assets/icon.png"]` | `[nguồn]` (docs) |
+> | 14 | §2.1 mobile crates | `dioxus-ios`, `dioxus-android` **không tồn tại** trên crates.io (cargo search không trả kết quả). `dioxus-mobile` mới nhất `0.7.0-alpha.2`; feature `mobile` của `dioxus` **có** (`dioxus = { features = ["mobile"] }`) | Chỉ cần feature `mobile`; bỏ hai dependency tưởng tượng | `[đo]` |
+> | 15 | §2.1 mobile targets | Bài liệt kê iOS `aarch64-apple-ios`, `x86_64-apple-ios`, `aarch64-apple-ios-sim`, Android `aarch64-linux-android` | Docs 0.7: iOS `aarch64-apple-ios aarch64-apple-ios-sim`; Android 4 target `aarch64/armv7/i686/x86_64`; cần Xcode (macOS), Android SDK+NDK, biến `JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME` | `[nguồn]` (docs) |
+> | 16 | §2.1 `brew install android-ndk` | Cài NDK qua Android Studio/SDK Manager rồi đặt `NDK_HOME`, đúng theo docs | — | `[nguồn]` |
+> | 17 | §2.2 entry point | `#[no_mangle] pub extern "C" fn start_app()` với `dioxus_mobile::launch`/`launch_with_android_app` là API cũ | Edition 2024: `#[no_mangle]` phải viết `#[unsafe(no_mangle)]`. Dùng `dioxus::launch(App)` như web/desktop; dx tự lo entry mobile | `[nguồn]` (docs); quy tắc edition 2024 `[nguồn]` |
+> | 18 | §4.1 `Platform` + `async_trait` | `cfg_attr(not(wasm32), async_trait)` / `cfg_attr(wasm32, async_trait(?Send))` + `thiserror` `#[from] io::Error` + `tokio::fs` | Compile & chạy native: ghi file → đọc lại `"xin chào"`; đọc file không tồn tại → `Err("IO: No such file or directory (os error 2)")`. Nhánh `wasm32` (`web_sys`) `[chưa chạy]` | `[chạy]` (native) |
+> | 19 | §4.1 desktop | `notify_rust::Notification::…show()` và `open::that` | Chỉ kiểm tra tồn tại crate (notify-rust 4.19.1, open 5.4.5), chưa gọi | `[đo]` |
+> | 20 | Bảng so sánh | Ghi "Dioxus TUI: ⚠️ Experimental" | Nên là "không còn duy trì cho 0.7"; Mobile "Beta" `[nguồn]` | `[nguồn]` |
+>
+> **Đã chạy:** mục 1, 3, 18 (native). **Đã đo (cargo search):** 2, 5, 14, 19. **Chỉ đọc source/docs, không build:** 6–13, 15–17, 20. **Không thể chạy ở đây:** build desktop/mobile, raw-mode TUI, nhánh WASM.
+
+
 > **Prerequisite:** Bài 37 (Dioxus Advanced)  
 > **Mục tiêu:** Deploy cùng codebase Dioxus lên Desktop (native), Mobile (iOS/Android), TUI (terminal)
 

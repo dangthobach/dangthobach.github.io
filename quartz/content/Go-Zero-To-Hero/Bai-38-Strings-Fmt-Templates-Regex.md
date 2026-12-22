@@ -9,6 +9,107 @@ tags: []
 
 # Bài 38: String Functions, Formatting, Templates & Regex — Nhóm 4 Phần 1
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, stdlib, 2 vCPU (`strings`, `fmt`, `log/slog`, `text/template`, `html/template`, `regexp`). Zap không tải được ⇒ `[chưa chạy]`. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn dùng đúng `strings`, đọc/ghi đúng `fmt` verb, sinh email bằng template **an toàn XSS**, dùng `regexp` không phá hiệu năng — và biết **giới hạn của việc "mask PII"**. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-37-Strings-Runes-Enum-Iterators|Bài 37]], [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|Bài 4]].
+
+```mermaid
+flowchart LR
+  T[text] --> S[strings: Cut, Fields, Replacer]
+  T --> F["fmt: %v %+v %#v %T %w"]
+  T --> TP{output đi đâu?}
+  TP -->|browser/email HTML| H[html/template]
+  TP -->|text/log| X[text/template]
+  T --> R["regexp RE2: compile 1 lần, không lookbehind/backref"]
+```
+**Mẹo nhớ:** *HTML ⇒ `html/template`. regexp ⇒ compile 1 lần. Mask PII ⇒ chặn ở **mọi** đường ra (log, JSON), không chỉ `fmt`.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §1 `EqualFold` "đúng hơn `ToLower==ToLower` (vd İ/i)" | Lý do | **Ví dụ bị đảo.** Đã chạy: `strings.EqualFold("İ","i") = false`, nhưng `strings.ToLower("İ") == "i"` là **true** (Go ánh xạ `U+0130` → `i`). Tức `ToLower==` mới là cách *coi İ bằng i*; còn `EqualFold` dùng simple case folding nên **không**. Cả hai đều coi Kelvin `K` (`U+212A`) bằng `K`; `EqualFold("ß","SS")=false`. Ưu điểm thật của `EqualFold`: **không cấp phát chuỗi** và theo đúng quy tắc fold; dùng thì ổn, nhưng đừng kỳ vọng xử lý đặc thù tiếng Thổ Nhĩ Kỳ — cần `golang.org/x/text/cases` + `language.Turkish` `[chưa chạy]`. | `[chạy]` |
+| 2 | §1 `Split`/`Fields` | Mô tả | Đúng: `Split("a,b,,c",",")=["a" "b" "" "c"]`; `Fields` bỏ khoảng trắng thừa. `Cut("user:pa:ss",":")` ⇒ `user`, `pa:ss`, `true` (**chỉ cắt lần đầu**). Thêm Go 1.20: `CutPrefix("DOC-1","DOC-")` ⇒ `1,true`. | `[chạy]` |
+| 3 | §1.2 `strings.Replacer` | "1 lần duyệt, nhanh hơn" | Đúng chiều, mức độ vừa phải: chuỗi 16 KB, 3 cặp thay — chuỗi `ReplaceAll`×3 **50,4 µs, 72 KB, 3 alloc**; `Replacer` **32,9 µs, 54 KB, 2 alloc** (~1,5×). Với HTML, **dùng `html.EscapeString` hoặc `html/template`** thay vì tự viết: `html.EscapeString` đổi `"` thành `&#34;` (không phải `&quot;`) — cả hai hợp lệ. **Bẫy thứ tự:** chuỗi `ReplaceAll` mà thay `<` **trước** `&` ⇒ `&amp;lt;x&gt;` (double-escape, đã chạy); `Replacer` tránh được vì quét một lượt. | `[đo]` · `[chạy]` |
+| 4 | §2 `%v/%+v/%#v/%T` | Mô tả | Đã chạy: `{D1 approved}`, `{ID:D1 Status:approved}`, `main.Document{ID:"D1", Status:1}`, `main.Document`. Con trỏ in `&{D1 approved}`. | `[chạy]` |
+| 5 | §2 (thiếu) | **Field không export bỏ qua `String()`** | Đã chạy: struct có field **chưa export** `status Status` in `{H1 1}` (số) chứ không phải `approved`, vì `fmt` không gọi method của field unexported. Sửa: export field hoặc cài `String()` cho cả struct. | `[chạy]` |
+| 6 | §2 (thiếu) | Verb sai | Chạy: `%d` với string ⇒ `%!d(string=str)`; thiếu đối số ⇒ `%!d(MISSING)`; thừa ⇒ `%!(EXTRA string=b)`. **`go vet` bắt cả ba** (`wrong type`, `reads arg #2`, `needs 1 arg but has 2`) — chạy `go vet` trong CI. | `[chạy]` |
+| 7 | §2.1 `fmt.Formatter` "bất biến ở mức type system" | Tuyên bố | **Quá mạnh — sai với đường JSON.** Đã chạy: `Masked` cài `Format` ⇒ `%v %s %d %+v %q` đều ra `****6789`, và `slog.TextHandler` cũng ra `acc=****6789`. **Nhưng** `json.Marshal` trả `"0123456789"` (**lộ đủ**) và `slog.JSONHandler` cũng `"acc":"0123456789"` (kể cả khi nằm trong struct lồng). Muốn mask ở mọi đường ra phải cài thêm **`json.Marshaler`/`encoding.TextMarshaler`** và **`slog.LogValuer`**. (Zap dùng reflection/`fmt.Stringer` riêng — chưa chạy.) | `[chạy]` |
+| 8 | §2.1 `Format` + `len(s)` | Mask theo byte | `len(s)` đếm **byte**: với dữ liệu có ký tự đa byte, "4 cuối" có thể cắt giữa rune (Bài 37). Số tài khoản ASCII thì ổn. | `[mô hình]` |
+| 9 | §2.2 `%w` | Mô tả | Đã chạy: `%w` ⇒ `errors.Is=true`; `%v` ⇒ `false`; Go 1.20+ cho **nhiều `%w`** (`errors.Is` đúng với cả hai: `io.EOF` và `base`). | `[chạy]` |
+| 10 | §2.3 `log.Println(Sprintf)` vs `log.Printf` | "tốn thêm alloc" | Đúng nhưng **đo với writer thật**: `Println(Sprintf)` **362,7 ns, 64 B, 2 alloc**; `Printf` **178,5 ns, 0 B, 0 alloc** (writer ghi vào buffer). **Cẩn thận:** lần đo đầu với `io.Discard` cho `138 ns` so với `6 ns` — chênh lệch ảo vì `log` có đường tắt cho `io.Discard`; luôn đo bằng writer thật. | `[đo]` |
+| 11 | §2.3 zap "tránh cost nếu log level tắt" | "lazy field evaluation" | **Tham số vẫn được tính sớm.** Đã chạy với `slog` (cùng nguyên lý): `off.Info("x","status",expensive())` khi level tắt vẫn gọi `expensive()` (**calls=1**). Chi phí tránh được là *định dạng* chuỗi, không phải *tính* tham số. Muốn lười thật: `slog.LogValuer` — khi level tắt `LogValue` được gọi **0 lần**, khi bật **1 lần** (đã chạy); hoặc bọc `if logger.Enabled(ctx, lvl) {…}`. Phía zap (`zap.String(...)` cũng đánh giá tham số trước) — chưa chạy. | `[chạy]` (slog) · `[chưa chạy]` (zap) |
+| 12 | §3 `text/template` | Ví dụ | Đã chạy: `{{if}}`, `{{range}}`, `{{.}}`; `template.Must` panic khi parse lỗi: `template: bad:1: unclosed action`. Snippet bài gốc thiếu `import "bytes"` và kiểu `Comment` — cần khai báo khi chạy. | `[chạy]` |
+| 13 | §3 `text/template` vs `html/template` | "KHÔNG escape HTML" | **Đã chứng minh:** cùng dữ liệu `<script>alert(1)</script>` — `text/template` in nguyên văn; `html/template` ra `&lt;script&gt;alert(1)&lt;/script&gt;`; `"quote" & co` ⇒ `&#34;quote&#34; &amp; co`. `html/template` còn **escape theo ngữ cảnh**: `href="javascript:alert(1)"` ⇒ `href="#ZgotmplZ"`, đối số JS `x"y` ⇒ `go(&#34;x\&#34;y&#34;)`. | `[chạy]` |
+| 14 | §3 (thiếu) | Lỗi lúc chạy | Field không tồn tại ⇒ lỗi `executing "m" at <.Missing>: can't evaluate field Missing in type main.Data`. Map thiếu khóa mặc định in `<no value>`; thêm `Option("missingkey=error")` ⇒ `map has no entry for key "k"`. Cắt khoảng trắng: `{{- … -}}` (đã chạy `"a\nb\nc"`). | `[chạy]` |
+| 15 | §4 compile regex mỗi lần | "tốn CPU" | **Đo:** compile mỗi lần **7.447 ns, 8.384 B, 96 alloc**; package-level **111,6 ns, 0 alloc** (~67×); `HasPrefix + len` **2,44 ns** (~46× nhanh hơn regex package-level) — khớp lời khuyên cuối §4. | `[đo]` |
+| 16 | §4 Go regexp | Giới hạn | RE2: **thời gian tuyến tính**, `^(a+)+$` trên 40 chữ `a`+`b` trả `false` ngay (<100 ms, đã chạy) — không có "ReDoS kiểu backtracking". Đổi lại **không có** lookbehind (`error parsing regexp: invalid named capture: (?<=a)b`) và backreference (`invalid escape sequence: \1`). | `[chạy]` |
+| 17 | §4 `\d`, `\w` | Mô tả | Đã chạy: `\d` **chỉ ASCII** (`"١٢٣"` không khớp), `\w` cũng ASCII (`"hồ"` ⇒ false); dùng `\pL`/`\p{Nd}` cho Unicode (`\pL` khớp `"hồ"`). | `[chạy]` |
+| 18 | §4.1 named group | Dùng map thủ công | Có sẵn **`re.SubexpIndex("year")`** (Go 1.15): `m[re.SubexpIndex("year")]` ⇒ `2026`; không cần dựng map. Pattern không có `^…$` thì **khớp một phần** (`\d{4}` khớp `"xx20269yy"`). | `[chạy]` |
+| 19 | §4.2 `FindAllStringSubmatch` | Parse key=value | Đã chạy: `level=info doc_id=DOC-001 status=approved`. Với log key=value hiện đại ưu tiên `log/slog` + handler thay vì regex. | `[chạy]` |
+| 20 | §4 `MustCompile` | Package-level | Pattern sai ⇒ panic ngay lúc khởi động: `regexp: Compile(\`(\`): error parsing regexp: missing closing ): \`(\``. Tốt cho pattern hằng; với pattern từ cấu hình dùng `Compile` và xử lý lỗi. | `[chạy]` |
+| 21 | Mới (1.23–1.26) | Liên quan | `log/slog` (1.21) là cách logging chuẩn trong stdlib; Go 1.26 thêm `slog.NewMultiHandler` `[nguồn]`/`[chưa chạy]`. `strings.SplitSeq/Lines/FieldsSeq` (1.24): xem Bài 37 hàng 20. | `[nguồn]` |
+
+## 2. Mẫu dùng ngay
+
+```go
+// 1) Mask PII ở MỌI đường ra
+type Masked string
+func (a Masked) mask() string { s := string(a); if len(s) > 4 { return "****" + s[len(s)-4:] }; return s }
+func (a Masked) String() string                { return a.mask() }
+func (a Masked) Format(f fmt.State, _ rune)     { fmt.Fprint(f, a.mask()) }
+func (a Masked) MarshalText() ([]byte, error)   { return []byte(a.mask()), nil } // json, map key
+func (a Masked) LogValue() slog.Value           { return slog.StringValue(a.mask()) }
+
+// 2) Template HTML an toàn, nạp 1 lần lúc khởi động
+var notify = template.Must(template.New("notify").Parse(`<p>Hồ sơ {{.ID}}: {{.Status}}</p>`))   // html/template
+
+// 3) Regex compile 1 lần; kiểm tra đơn giản dùng strings
+var docCode = regexp.MustCompile(`^DOC-(?P<year>\d{4})-(?P<seq>\d{3,6})$`)
+func parse(s string) (year, seq string, ok bool) {
+    m := docCode.FindStringSubmatch(s)
+    if m == nil { return }
+    return m[docCode.SubexpIndex("year")], m[docCode.SubexpIndex("seq")], true
+}
+```
+`[mô hình]` (ghép từ các phần đã chạy riêng: `Format`, `MarshalText` trên khóa/giá trị, `LogValuer`, `html/template`, `SubexpIndex`). Chưa chạy bản `Masked` đầy đủ cho cả JSON + slog — hãy thêm test.
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Tin `Formatter` che được PII khi log JSON | số tài khoản lộ nguyên | thêm `MarshalText`/`LogValue`; test từng đường ra |
+| Dùng `text/template` cho HTML | XSS | luôn `html/template` |
+| `regexp.MustCompile` trong hàm | 7,4 µs/lần, 96 alloc | package-level |
+| `\d` với chữ số Unicode | không khớp | `\p{Nd}` |
+| Field `status` viết thường trong struct in log | thấy số | export hoặc `String()` cả struct |
+| Tính tham số log đắt khi level tắt | CPU lãng phí | `LogValuer`/`Enabled` |
+| `ReplaceAll` `<` trước `&` | `&amp;lt;` | `Replacer`/`html.EscapeString` |
+| Benchmark `log` với `io.Discard` | số liệu ảo | dùng writer thật |
+| Dùng lookbehind/backref | lỗi biên dịch regex | tách bước xử lý bằng code |
+
+## 4. Lab & đáp án gợi ý
+1. Tạo `Masked` đầy đủ 4 đường: `%v`, `json`, `slog` Text và JSON; viết test chứng minh không đường nào lộ số đầy đủ.
+2. Template email `html/template` với input chứa `<script>` và `javascript:`; kiểm tra output.
+3. Regex parse số điện thoại VN (`+84`/`0`, có/không dấu cách) về dạng chuẩn; thêm test ReDoS (chuỗi dài) để thấy thời gian tuyến tính.
+4. Benchmark ba cách xác thực mã hồ sơ: compile mỗi lần / package-level / `strings`; ghi lại tỷ lệ (kỳ vọng: ≈ 3000× giữa cách đầu và cuối).
+5. Chạy `go vet` trên mã có verb sai.
+**Gợi ý 1:** `slog.Any("acc", m)` gọi `LogValue()`; `json.Marshal` gọi `MarshalText`.
+
+## 5. Tự kiểm tra
+- [ ] `EqualFold("İ","i")` và `ToLower("İ")=="i"` cho kết quả gì?
+- [ ] Vì sao `Formatter` một mình không đủ để che PII?
+- [ ] `html/template` làm gì với `href="javascript:…"`?
+- [ ] Khi level log tắt, tham số `expensive()` có được tính không?
+- [ ] Vì sao RE2 không có lookbehind nhưng an toàn trước ReDoS?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy/đo (Go 1.24.7):** `strings` (Split/Fields/Cut/CutPrefix/FieldsFunc/EqualFold/ToLower İ), Replacer vs chuỗi ReplaceAll (50 µs vs 33 µs), `fmt` (các verb, field unexported, verb sai, `go vet`), `Formatter` + json + slog JSON/Text (lộ ở JSON), `%w` (đơn/nhiều), `log` Println(Sprintf) vs Printf (362 vs 178 ns), slog eager args + `LogValuer`, text/html template (XSS, ngữ cảnh, lỗi, missingkey, trim), regexp (compile mỗi lần 7,4 µs vs 112 ns vs 2,4 ns, RE2 tuyến tính, không lookbehind/backref, `\d` ASCII, `SubexpIndex`, `MustCompile` panic).
+> **Chưa chạy:** zap, `x/text/cases`, Go ≥1.25.
+
+
 > **Mục tiêu:** Nhóm 4 xử lý "text processing" — 4 mảnh cần trong hầu như mọi service PDMS: tra cứu/xử lý chuỗi (`strings`), format output (`fmt`), sinh nội dung động (`text/template` — email thông báo, PDF template) và validate pattern (`regexp`). Note: **Sorting/Sorting-by-Functions đã cover đầy đủ ở [[Bai-32-Data-Structures-Algorithms|Bài 32 mục 9-10]]** — không lặp lại ở đây.
 >
 > **Level:** Foundation → Intermediate (đọc sau Bài 37 — cần nền string/rune)

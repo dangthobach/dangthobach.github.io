@@ -9,6 +9,78 @@ tags: []
 
 # Bài 11: Gin Framework Core
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (patch, chỉ đối chiếu tài liệu)
+> pkg.go.dev: Gin **v1.12.0 (28/02/2026)** (trang đồng thời cảnh báo "không phải bản mới nhất"). README ghi 89,8k sao. **Yêu cầu phiên bản Go: hai nguồn mâu thuẫn** — pkg.go.dev (đoạn README) nói Go **1.25**, GitHub README nói Go **1.26** ⇒ kiểm `go.mod` của đúng bản bạn dùng. Môi trường của tôi chỉ có Go 1.24.7 và **không tải được Gin** ⇒ **không có `[chạy]` cho framework**; chỉ có 1 kiểm chứng ngôn ngữ chạy thật. Xem thêm [[Go-Zero-To-Hero/Bai-27-Gin-1.12-Production-Update|Bài 27]]. Nhãn: `[chạy]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Dựng REST API bằng Gin: route, binding, middleware, xử lý lỗi. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-9-Net-Http-Deep|Bài 9]] (`net/http`), [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|Bài 4]] (`errors.As`), [[Go-Zero-To-Hero/Bai-6-Interfaces-Generics|Bài 6]].
+
+```mermaid
+flowchart LR
+  R[Request] --> M[Middleware: before] --> H[Handler] --> A[Middleware: after c.Next] --> W[Response]
+  H -->|c.Error| E[ErrorHandler]
+```
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §1 bảng sao | "Gin ★75K > Fiber ★35K > Echo ★30K" | README Gin hiện ghi **89,8k sao** (stored copy, ~12/12/2026) — số "75K" đã cũ. Số sao của Fiber/Echo: **không kiểm** trong lượt này. Sao GitHub không phải thước đo kỹ thuật. | `[nguồn]` `[chưa chạy]` |
+| 2 | §1 "Throughput ~70K / 65K / 60K / 50K req/s" | Biểu đồ so sánh | **Không có nguồn, không đo lại** — các số này không tái hiện được (phụ thuộc máy, payload, tải). README Gin chỉ đưa benchmark **router** (`BenchmarkGin_GithubAll` 27364 ns/op, 0 B/op, 0 allocs/op), không phải req/s của framework. Đừng dùng để chọn framework; xem [[Go-Zero-To-Hero/Bai-16-Framework-Comparison|Bài 16]] và đo bằng workload của bạn. | `[nguồn]` |
+| 3 | §1 "Zero-allocation router (httprouter)" | Ưu điểm | README: Gin dùng "a custom version of HttpRouter", liệt kê "Zero allocation router", bảng benchmark 0 B/op. Đúng cho **định tuyến**, không có nghĩa handler của bạn không cấp phát. | `[nguồn]` |
+| 4 | §1 "Used by: Alibaba, IBM, Docker ecosystem" | Danh sách | **Chưa kiểm** (không có trong trang đã đọc). | `[chưa chạy]` |
+| 5 | §3 | `go get …/gin/binding` và `go get validator/v10` | `binding` là **package con của module Gin**, không cần `go get` riêng; theo README chỉ cần `import "github.com/gin-gonic/gin"` và Go tự tải khi build (README không nhắc `go get -u`). Cần `go get validator` riêng chỉ khi bạn tự đăng ký validator tuỳ chỉnh (Bài tập 3) — **chưa kiểm** go.mod của Gin có kéo sẵn không. | `[nguồn]` `[chưa chạy]` |
+| 6 | §5 `getUser` | Khối mã đầy đủ | **Không biên dịch được như viết.** Go cấm biến cục bộ không dùng: khi tôi biên dịch cấu trúc tương đương, `go build` báo `declared and not used: page`, `limit`, `userID2` (`id`, `userID` có dùng). Ví dụ đó là **danh sách cách lấy dữ liệu**, không phải một hàm chạy được: phải dùng hoặc `_ =` các biến. | `[chạy]` |
+| 7 | §5 cuối `getUser` | `c.JSON(200…)` rồi `c.AbortWithStatus(401)` | Ba cách phản hồi trong **một** hàm chỉ minh hoạ; chạy tuần tự sẽ ghi header hai lần (Gin cảnh báo "Headers were already written"). Mỗi request chỉ chọn **một** đường phản hồi rồi `return`. Cảnh báo cụ thể của Gin chưa tái hiện. | `[mô hình]` |
+| 8 | §6 `ShouldBindJSON` | "bind + validate" | Docs (pkg.go.dev) nêu `Bind`/`BindJSON` là họ **"Must bind"** — tự ghi **400** khi lỗi (`BindJSON` = shortcut cho `MustBindWith(obj, binding.JSON)`); họ `ShouldBind*` **không** tự ghi phản hồi, bạn tự xử lý — đúng cách bài dùng. Doc riêng của `ShouldBindJSON` bị cắt khỏi đoạn đã đọc. | `[nguồn]` |
+| 9 | §6 `err.Error()` trả cho client | `"details": err.Error()` | Thông báo của validator chứa tên struct/field Go (`Key: 'CreateUserRequest.Name' Error:Field validation …`). Lộ cấu trúc nội bộ; nên map `validator.ValidationErrors` thành `{field, rule}`. Khuyến nghị thiết kế, chưa chạy. | `[mô hình]` |
+| 10 | §6 `required` trên `int` | `Age int` + `required,min=18` | Với validator, `required` coi **giá trị zero** là thiếu; `Age=0` bị từ chối (hợp lý ở đây). Với bool/số mà `0`/`false` là giá trị hợp lệ phải dùng con trỏ (`*int`). Hành vi `required` theo hiểu biết chung, **không kiểm trong tài liệu ở lượt này**. | `[chưa chạy]` |
+| 11 | §8 `ErrNotFound = &AppError{Code, Status}` | Biến toàn cục con trỏ | `Message` rỗng ⇒ JSON trả `"message": ""`. Biến lỗi toàn cục là con trỏ dùng chung — đừng sửa trường của nó trong handler (data race giữa request). Gợi ý: hàm tạo `NewNotFound(msg)`. | `[mô hình]` |
+| 12 | §8 `ErrorHandler` | Đặt sau `c.Next()` | Hợp lý; nếu handler đã tự `c.JSON` thì `ErrorHandler` sẽ ghi thêm — chỉ dùng **một** đường (hoặc `c.Error` hoặc `c.JSON`). Logic chưa chạy với Gin. | `[mô hình]` |
+| 13 | §9 `r.Run(":8080")` | Chạy server | `r.Run` bọc `http.ListenAndServe`; README chỉ có ví dụ `r.Run()` + `log.Fatalf`, **không** trình bày graceful shutdown hay timeout. Production nên tự dùng `http.Server{ReadHeaderTimeout…}` + `Shutdown` (xem [[Go-Zero-To-Hero/Bai-9-Net-Http-Deep|Bài 9]], [[Go-Zero-To-Hero/Bai-7-Context-Cancellation|Bài 7]]); đặt `GIN_MODE=release` (docs: `EnvGinMode`, `SetMode(gin.ReleaseMode)`). | `[nguồn]` |
+| 14 | §9 `c.MustGet("userID").(string)` | Type assertion | Panic nếu middleware chưa `Set` hoặc kiểu khác — `gin.Recovery()` chặn panic nhưng trả 500. Dùng dạng `v, ok := c.Get(...)`. | `[mô hình]` |
+
+## 2. Mẫu dùng ngay (chưa chạy với Gin)
+
+```go
+type apiErr struct{ Field, Rule string }
+
+func bind[T any](c *gin.Context, dst *T) bool {
+    if err := c.ShouldBindJSON(dst); err != nil {
+        c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"code": "VALIDATION", "message": "invalid request"})
+        return false
+    }
+    return true
+}
+```
+Chỉ là khung; chưa biên dịch với Gin ⇒ `[chưa chạy]`.
+
+## 3. Bẫy người mới
+
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| Biến cục bộ không dùng trong ví dụ copy | không biên dịch | dùng hoặc `_ =` |
+| Hai đường phản hồi trong một handler | header ghi hai lần | `return` sau khi trả lời |
+| `c.MustGet(...).(string)` | panic → 500 | `c.Get` + kiểm `ok` |
+| Trả `err.Error()` của validator | lộ tên struct nội bộ | map lỗi thành field/rule |
+| Chọn framework theo req/s trong bài | quyết định sai | đo workload của mình |
+| Quên `GIN_MODE=release` | log debug ở production | đặt biến môi trường |
+
+## 4. Lab & đáp án gợi ý
+1. Tạo module, `go get github.com/gin-gonic/gin` (cần mạng), chạy `/ping`, thử `GIN_MODE=release`.
+2. Viết middleware đo thời gian trước/sau `c.Next()`; kiểm `Abort` có dừng handler thật không.
+3. Tạo `AppError` với `NewNotFound(msg)` và test `errors.As`.
+4. Đo `ab`/`hey` với endpoint của bạn thay vì tin bảng req/s trong bài.
+
+## 5. Tự kiểm tra
+- [ ] `ShouldBindJSON` khác `BindJSON` thế nào về phản hồi?
+- [ ] Vì sao đoạn mã `getUser` trong §5 không biên dịch?
+- [ ] "Zero allocation router" có nghĩa handler không cấp phát không?
+
+> [!example]- Tóm tắt kiểm chứng
+> **`[chạy]`:** chỉ kiểm lỗi `declared and not used` (Go 1.24.7). **`[nguồn]`:** pkg.go.dev/github.com/gin-gonic/gin (v1.12.0, 28/02/2026; `SetMode`, `GIN_MODE`, `BindJSON` = `MustBindWith`), github.com/gin-gonic/gin (89,8k sao, "Zero allocation router", benchmark router, Go 1.26 vs 1.25 mâu thuẫn). **Chưa chạy:** mọi mã Gin, validator, throughput.
+
+
 > **Mục tiêu:** Xây dựng REST API hoàn chỉnh với Gin — routing, middleware, binding, validation, error handling chuẩn production.
 
 ---
@@ -430,3 +502,8 @@ func main() {
 
 ---
 *Tags: #go #gin #rest-api #middleware #validation #zero-to-hero*
+
+
+> [!warning] Đính chính block kiểm chứng ở đầu bài (22/12/2026)
+> - **Hàng 8:** trang pkg.go.dev chỉ xác nhận `BindJSON` là shortcut của `MustBindWith(obj, binding.JSON)` và `Bind` "writes a 400 error"; **không** có câu nào trong đoạn đã đọc nói riêng rằng `BindJSON` ghi 400. Phần "họ Must bind tự ghi 400" là suy ra từ tên và từ mô tả của `Bind`/`BindUri`, không phải trích dẫn cho `BindJSON`.
+> - **Hàng 5:** câu "`binding` là package con của module Gin" là hiểu biết chung về cấu trúc module, **không** đến từ README (README chỉ nói import `github.com/gin-gonic/gin`).

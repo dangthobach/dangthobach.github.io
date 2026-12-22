@@ -355,3 +355,55 @@ app.Post("/metrics", func(c *fiber.Ctx) error {
 
 ---
 *Tags: #go #fiber #fasthttp #performance #prefork #zero-to-hero*
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc phía trên (Fiber **v2**, `*fiber.Ctx`) giữ nguyên. Không tải được Fiber/fasthttp nên **không có `[chạy]`**. `[nguồn]` = đã đọc pkg.go.dev `gofiber/fiber/v3` (**v3.7.0, 09/11/2026**, trang cảnh báo có bản mới hơn; README: cần **Go 1.26+**, "built on top of Fasthttp"), docs.gofiber.io (mục Zero Allocation), techempower.com/benchmarks. Nâng cấp v2→v3: xem [[Go-Zero-To-Hero/Bai-28-Fiber-v3-Migration|Bài 28]]. So sánh framework: [[Go-Zero-To-Hero/Bai-16-Framework-Comparison|Bài 16]].
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §1 "Fiber ~202.000 / Gin ~153.000 req/s (+32% slower)" | Số TechEmpower Round 22 | **Phép tính phần trăm sai:** nếu hai số đúng thì Fiber nhanh hơn Gin **32%** (202/153 = 1,32) và Gin chậm hơn Fiber **≈ 24%** (153/202 = 0,757) — "Gin +32% slower" không đúng. Ngoài ra **không kiểm được chính các số 202k/153k/98k**: trang techempower.com/benchmarks đã đọc không liệt kê vòng, ngày hay req/s. Đừng trích dẫn chúng. | `[nguồn]` `[chưa chạy]` |
+| 2 | §1 "Zero allocation on hot path" | Mô tả | Docs Fiber (Zero Allocation): giá trị lấy từ `fiber.Ctx` **"not immutable by default and will be reused across requests"**; chỉ dùng trong handler, muốn giữ phải sao chép (`copy`) hoặc bật `Immutable: true` ("at the cost of some performance"). Đây là **cái giá** của hiệu năng, không chỉ là ưu điểm. | `[nguồn]` |
+| 3 | §8 `go kafkaProducer.Send("metrics", payload)` | Gửi bất đồng bộ | (a) Docs nói `Immutable` **không bao phủ giá trị mà `c.Bind()` ghi vào struct/map** — cần sao chép trước khi giữ; `BodyParser` của v2 chưa được đối chiếu cụ thể ⇒ `payload.DeviceID`/`Tag` có thể trỏ vào bộ đệm tái sử dụng (**chưa kiểm**). (b) Mỗi request sinh **một goroutine không giới hạn**, không có back-pressure; nếu Kafka chậm hoặc tiến trình thoát, **dữ liệu mất mà client đã nhận 202** (suy ra từ mã). Xem [[Go-Zero-To-Hero/Bai-17-Kafka-Sarama|Bài 17]] (producer bất đồng bộ có kênh/giới hạn). | `[nguồn]` `[mô hình]` |
+| 4 | §9 Tip 1 | "Không dùng `fiber.Ctx` ngoài handler" | Khớp docs (xem hàng 2). Docs **không** bàn riêng về goroutine; quy tắc áp dụng cho cả `c.Params`, `c.Query`, `c.Body()`. | `[nguồn]` |
+| 5 | §2 `Prefork: true` | "Production Linux", `SO_REUSEPORT` | Trang docs.gofiber.io đã đọc **không có mục Prefork** ⇒ các phát biểu "Linux only", `SO_REUSEPORT`, "mỗi worker là process riêng, ít GC pressure" **chưa đối chiếu**. Hệ quả chắc chắn từ mô hình đa tiến trình: **không chia sẻ bộ nhớ** giữa worker (bài đã cảnh báo đúng). Kiểm: `IsChild()`, hành vi trong Docker/Kubernetes PID 1 — chưa kiểm. | `[chưa chạy]` |
+| 6 | §2 `fiber.Config{ReadTimeout…}` | Cấu hình v2 | Là cấu hình **v2**. v3 có thay đổi API (handler `func(c fiber.Ctx) error` — theo pkg.go.dev `Ctx` là kiểu riêng, có `DefaultCtx`; chi tiết cấu hình v3 chưa đọc hết do trang bị cắt). Dùng [[Go-Zero-To-Hero/Bai-28-Fiber-v3-Migration|Bài 28]] khi nâng cấp. | `[nguồn]` `[chưa chạy]` |
+| 7 | §3 `c.Locals("userID").(string)` | Type assertion | Panic nếu middleware chưa đặt hoặc kiểu khác; dùng dạng `v, ok := c.Locals(...).(string)`. Ngôn ngữ Go. | `[mô hình]` |
+| 8 | §7 "★75K vs ★35K" | Số sao | Số sao đã cũ (Gin ghi **89,8k** ở Bài 11); Fiber không kiểm. | `[chưa chạy]` |
+| 9 | §8 `sonic.Marshal` | JSON encoder nhanh hơn | **Không đo.** Hiệu năng `sonic` phụ thuộc kiến trúc/Go version; chưa tải được thư viện. Thử bằng benchmark của bạn. | `[chưa chạy]` |
+| 10 | §4 `limiter` theo `c.IP()` | Khoá theo IP | Cùng rủi ro như Gin (IP sau proxy). Cấu hình proxy của Fiber (`ProxyHeader`, `EnableTrustedProxyCheck`…) **chưa đọc** ⇒ không khẳng định mặc định. | `[chưa chạy]` |
+
+### Mẫu dùng ngay (khung, chưa chạy)
+
+```go
+// Nhận metric: sao chép chuỗi trước khi giao cho goroutine/kênh
+var p MetricPayload
+if err := c.BodyParser(&p); err != nil { return fiber.ErrBadRequest }
+p.DeviceID = strings.Clone(p.DeviceID) // tránh giữ tham chiếu vào bộ đệm tái sử dụng
+p.Tag = strings.Clone(p.Tag)
+select {
+case metricsCh <- p:          // kênh có đệm, một worker đẩy sang Kafka
+    return c.SendStatus(fiber.StatusAccepted)
+default:
+    return c.SendStatus(fiber.StatusServiceUnavailable) // back-pressure rõ ràng
+}
+```
+`strings.Clone` là hàm stdlib (Go 1.18+); **mẫu chưa biên dịch với Fiber**.
+
+### Bẫy người mới
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| Giữ `c.Params()`/`c.Body()` sau handler | dữ liệu bị ghi đè bởi request khác | sao chép hoặc `Immutable` |
+| `go f()` mỗi request | goroutine không giới hạn, mất dữ liệu | kênh có đệm + worker |
+| Chọn Fiber vì số req/s trong bài | quyết định dựa số không kiểm được | đo workload của bạn |
+| Chạy mã v2 trên v3 | không biên dịch | đọc Bài 28 |
+
+### Lab & tự kiểm tra
+1. Viết handler lưu `c.Params("id")` vào biến ngoài, gọi hai request đồng thời, quan sát có bị ghi đè không (cần Fiber; hãy đặt nhãn `[chạy]` sau khi tự chạy).
+2. [ ] Vì sao "Gin chậm hơn 32%" là sai phép tính? [ ] Vì sao 202 Accepted + `go` không an toàn? [ ] `Immutable: true` có bao phủ giá trị từ `Bind` không?

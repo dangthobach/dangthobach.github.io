@@ -9,6 +9,128 @@ tags: []
 
 # Bài 41: Timers, Tickers, Atomic Counters & Stateful Goroutines — Nhóm 3 Bổ Sung
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5**. `[chạy]`/`[đo]` = Go **1.24.7**, stdlib, **2 vCPU**. "Chế độ timer cũ" = chạy cùng binary với `GODEBUG=asynctimerchan=1` (hành vi Go < 1.23). `golang.org/x/time/rate` không tải được ⇒ chỉ `[nguồn]`. Mỗi số đo là **một lần chạy** (không lấy trung vị), chỉ dùng để so sánh bậc độ lớn. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn dùng đúng `Timer`/`Ticker`, đếm bằng `atomic`, biết khi nào dùng goroutine sở hữu state, giới hạn tốc độ, và đoán đúng hành vi của channel (nil/đóng/rỗng). **Cần biết trước:** [[Go-Zero-To-Hero/Bai-3-Goroutines-Channels|Bài 3]], [[Go-Zero-To-Hero/Bai-36-Scheduler-GMP-Internals|Bài 36]].
+
+```mermaid
+flowchart TD
+  A{Cần gì?} -->|chạy 1 lần sau N| T[Timer / AfterFunc]
+  A -->|lặp định kỳ| K[Ticker + Stop]
+  A -->|đếm / cờ| AT[atomic.Int64 / Bool]
+  A -->|state phức tạp| S[1 goroutine sở hữu + channel + Close]
+  A -->|giới hạn tốc độ| R[Ticker đơn giản / rate.Limiter]
+```
+**Mẹo nhớ:** *Hành vi timer phụ thuộc dòng `go` trong `go.mod` (≥1.23 hay không). Goroutine nào bạn `go` ra đều phải có cách dừng.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §1 "Stop() false ⇒ `C` có thể còn giá trị trong buffer (cap=1)" | Trap kinh điển | **Chỉ đúng ở chế độ cũ** (`go` < 1.23 trong `go.mod`, hoặc `asynctimerchan=1`). Chạy: timer 10 ms, ngủ 50 ms, `Stop()`: **chế độ mới** ⇒ `Stop()=true`, `cap(C)=0`, **không có giá trị cũ**; **chế độ cũ** ⇒ `Stop()=false`, `cap(C)=1`, `len(C)=1` và đọc được **giá trị cũ**. `Reset(200ms)` không drain: mới ⇒ nổ sau 200 ms (đúng), cũ ⇒ nổ **ngay lập tức (0 s)** vì giá trị cũ còn nằm đó. Doc `time/sleep.go`: từ Go 1.23 kênh là đồng bộ (unbuffered, capacity 0). Dự án đang `go 1.21/1.22` trong `go.mod` vẫn gặp bẫy cũ. | `[chạy]` |
+| 2 | §1 "Go 1.23+ Timer/Ticker được GC dù không `Stop()`" | Mốc phiên bản | **Đúng, và đã đo:** 200.000 `time.NewTicker(time.Second)` không dừng, không tham chiếu, rồi `runtime.GC()`: chế độ mới ⇒ `HeapInuse` tăng **0 KB**; chế độ cũ ⇒ tăng **52.552 KB** (~270 B/ticker). Doc `time/tick.go` ghi đúng điều này ("The Stop method is no longer necessary to help the garbage collector"). | `[chạy]` · `[nguồn]` |
+| 3 | §2 "`time.Tick` KHÔNG BAO GIỜ Stop… chắc chắn leak" | Trap kinh điển | **Đã lỗi thời từ Go 1.23.** 200.000 lần `time.Tick(time.Second)` bị bỏ: chế độ mới ⇒ **0 KB**, chế độ cũ ⇒ **53.136 KB**. Doc `time/tick.go` ghi: từ Go 1.23 GC thu hồi ticker không còn được tham chiếu. Vẫn nên dùng `NewTicker` + `Stop()` để dừng sớm và tương thích mã `go < 1.23`. | `[chạy]` · `[nguồn]` |
+| 4 | §2 `defer ticker.Stop()` "bắt buộc… leak CPU" | Mô tả | Ý đúng khi ticker còn được tham chiếu bởi goroutine đang chạy: nó tiếp tục sinh tick. Ở Go ≥1.23 `Stop()` **không còn cần để GC**, nhưng cần để dừng việc sinh tick và cho code dễ hiểu. | `[nguồn]` |
+| 5 | §2 (thiếu) | Ticker bỏ tick khi người nhận chậm | Doc: "adjust the time interval or drop ticks to make up for slow receivers". Đo: ticker 10 ms trong 300 ms, người nhận bận 55 ms/lần ⇒ nhận **6** (~30 tick lý thuyết). `NewTicker(0)` ⇒ panic `non-positive interval for NewTicker`; `NewTimer(-1)` nổ ngay, không panic. | `[chạy]` |
+| 6 | §1.1 tiêu đề "`Timer.Reset()` cho debounce" | Code thực tế | Code gốc dùng `AfterFunc` + `Stop`, không có `Reset`. Đã chạy **cả hai**: 10 trigger cách 10 ms, delay 50 ms ⇒ `fn` chạy **1 lần** (bản gốc) và **1 lần** (bản `AfterFunc` + `Reset` tạo một lần, `Reset` mỗi trigger). `Stop()` khi `fn` đang chạy trả `false` và **không chờ/không dừng `fn`** — lần cũ vẫn có thể chạy song song với lần mới. | `[chạy]` |
+| 7 | §1.1 `saveDraft(currentNote)` | Biến chia sẻ | `fn` chạy trên **goroutine riêng**; đọc `currentNote` từ đó là **data race** nếu UI goroutine ghi nó. Phải khóa hoặc chụp giá trị lúc `Trigger`. (Chưa chạy riêng ví dụ này; race detector hoạt động ở Go 1.24.7: xem hàng 10.) | `[mô hình]` |
+| 8 | §1.1 Bài tập 1 "test chỉ lần cuối chạy" | Cách test | Test bằng `time.Sleep` thật chậm và dễ lỗi. Với `GOEXPERIMENT=synctest` trên Go 1.24.7 (API `synctest.Run`): debounce 10 lần cách 100 ms + chờ 800 ms ⇒ `calls=1`, **thời gian ảo 1,8 s**, test chạy **0,00 s** thật (không có experiment ⇒ `build constraints exclude all Go files`). Theo go.dev/doc/go1.25: `testing/synctest` **GA** với API **`synctest.Test`**, API cũ chỉ còn dưới GOEXPERIMENT và bị gỡ ở 1.26; Go 1.27 thêm `synctest.Sleep`. Với Go ≥1.25 viết `synctest.Test(t, func(t *testing.T){…})` (**chưa chạy**). | `[chạy]` (1.24 exp) · `[nguồn]` |
+| 9 | §3 `atomic.Int64` "Go 1.19+" | Mốc | Đúng theo phạm vi bài; trên 1.24.7 chạy bình thường. Bonus đã chạy: `atomic.Uint32.Or/And` tồn tại (trả **giá trị cũ**: `Or(0b101)`→0, `And(0b100)`→5, còn lại 4). Mốc phiên bản của `And/Or` chưa kiểm chứng trong phiên này. | `[chạy]` |
+| 10 | §3 "compiler KHÔNG báo lỗi — data race âm thầm" | Mô tả | Đúng: `flag++` hai goroutine biên dịch bình thường; **`go run -race`** in `WARNING: DATA RACE` (ghi cả vị trí đọc/ghi). Thêm: `go vet` bắt **sao chép giá trị atomic**: `c := s` với `s` chứa `atomic.Int64` ⇒ `assignment copies lock value to c: … contains sync/atomic.noCopy`. | `[chạy]` |
+| 11 | §3 "atomic nhanh hơn mutex" | Mô tả | **Đo** 8 goroutine × 200.000 lần tăng (2 vCPU, một lần chạy): `sync.Mutex` **86 ns/op**, `atomic.Int64` **19 ns/op** (~4,5×), stateful goroutine **463 ns/op** (~5× mutex, ~24× atomic). Cả ba cho cùng kết quả **1.600.000** (đúng). Con số phụ thuộc máy; thứ tự là điểm chính. | `[đo]` |
+| 12 | §3.1 CAS | "đọc rồi ghi có race window" | **Đã chứng minh:** 100 goroutine, `if !flag.Load() { Gosched(); flag.Store(true); … }` ⇒ **59, 58, 17, 71, 24** goroutine "thắng" trong 5 lần; `CompareAndSwap(false,true)` ⇒ **luôn đúng 1**. (`Gosched` được chèn để phóng đại cửa sổ race; không có nó, tỉ lệ thấp hơn nhưng khác 0.) | `[chạy]` |
+| 13 | §3.1 chú thích "chỉ 1 goroutine **trong cluster**" | Phạm vi | **Sai phạm vi.** `atomic` chỉ có hiệu lực **trong một tiến trình**. Nhiều pod/instance cần khoá phân tán (DB, Redis, lease…) — xem Bài 20/22. | `[mô hình]` |
+| 14 | §4 `StatefulCounter` | Không có cách dừng | **Rò goroutine, đã chạy:** tạo 100 `NewStatefulCounter()` ⇒ `NumGoroutine` **1 → 101**; không có `Close`. Bản sửa (`Counter2` có `quit`/`done` + `Close()`): 100 counter ⇒ 201, sau `Close()` về 101 (100 rò từ bản cũ + main). Go 1.27: `goroutineleak` profile GA (`runtime/pprof`, `/debug/pprof/goroutineleak`) phát hiện goroutine chặn mãi trên channel/Mutex/Cond (theo go.dev/doc/go1.27; có thể bỏ sót khi còn tham chiếu qua biến global). | `[chạy]` · `[nguồn]` |
+| 15 | §4 `writeRequest.val` | Không dùng | `w.val` không bao giờ được dùng (luôn `++`); đừng bắt chước. | `[chạy]` |
+| 16 | §4 "Mutex nhanh hơn cho workload đơn giản" | Kết luận | Xác nhận bằng số đo ở hàng 11: stateful ≈ **5×** chậm hơn mutex cho counter. Dùng khi logic state phức tạp (nhiều bước/validate), không phải cho counter. | `[đo]` |
+| 17 | §5.1 ticker làm rate limit | "slot trống MẤT LUÔN" | **Gần đúng, trừ một tick.** 5 request, ticker 200 ms ⇒ lần lượt **200, 400, 600, 800, 1000 ms** (request đầu cũng phải chờ). Nghỉ 450 ms rồi nhận 4 lần ⇒ **0, 50, 150, 250 ms**: tick đã lỡ được **giữ lại 1 cái** (nhận ngay), các tick còn lại bị bỏ. Tức "burst tối đa 1". | `[chạy]` |
+| 18 | §5.2 `rate.NewLimiter(rate.Limit(10), 20)` | Mô tả | Theo pkg.go.dev: bucket kích thước `b` **bắt đầu đầy**, nạp lại tốc độ `r`; `Wait` trả lỗi nếu ctx bị huỷ **hoặc thời gian chờ dự kiến vượt deadline của ctx**; `Allow` tiêu thụ token nếu có; `Limiter` an toàn cho nhiều goroutine; `rate.Every(d)` đổi khoảng thời gian thành `Limit`. Bản hiển thị **v0.16.0 (19/08/2026)** theo bản lưu. **Chưa chạy** (không tải được module). | `[nguồn]` · `[chưa chạy]` |
+| 19 | §5.2 middleware dùng `limiter` toàn cục | Phạm vi | Một `Limiter` dùng chung giới hạn **tổng** cho cả process, không phải **mỗi client**. Muốn theo IP/tài khoản cần một limiter cho mỗi khoá (và dọn khoá cũ). | `[mô hình]` |
+| 20 | §6 quy tắc đóng channel | Mô tả | **Tất cả đã chạy:** `close` hai lần ⇒ `close of closed channel`; gửi vào kênh đóng ⇒ `send on closed channel`; `close(nil)` ⇒ `close of nil channel`. **Channel đệm đã đóng vẫn trả giá trị còn lại trước** (`1 true`, `2 true`) rồi mới `0 false`; `for range` kênh đóng và rỗng ⇒ 0 vòng. nil channel: send **và** receive cùng bị chặn (sau 100 ms vẫn chặn); trong `select`, **case nil bị bỏ qua** (chọn case còn lại, nhận 7). Ở `main` thì `<-nilch` ⇒ `fatal error: all goroutines are asleep - deadlock!` / `goroutine 1 [chan receive (nil chan)]`, exit code 2. | `[chạy]` |
+| 21 | §6 non-blocking | Mô tả | `select` + `default`: nhận trên kênh rỗng và gửi lên kênh không ai nhận đều rơi vào `default` ngay. | `[chạy]` |
+| 22 | Go 1.27 | `asynctimerchan` | Theo go.dev/doc/go1.27, setting này bị **gỡ hẳn**; mã còn đặt giá trị cũ trong `go.mod`/`//go:debug` sẽ bị `go` từ chối. Hành vi bẫy ở hàng 1 chỉ còn lịch sử khi bạn nâng lên 1.27. | `[nguồn]` |
+| 23 | Go 1.25 | GOMAXPROCS | Theo go.dev/doc/go1.25: runtime xét giới hạn CPU cgroup trên Linux và cập nhật định kỳ; ảnh hưởng số P (Bài 36) khi chạy trong Kubernetes. Chưa chạy. | `[nguồn]` |
+| 24 | §7 liên kết | "Bài 36… sysmon dùng cơ chế timer tương tự" | Mệnh đề mơ hồ, **chưa kiểm chứng** — đừng dựa vào. Cơ chế timer của runtime nằm trong `runtime/time.go` (chưa đọc kỹ trong phiên này). | `[chưa chạy]` |
+
+## 2. Mẫu dùng ngay
+
+```go
+// 1) Ticker an toàn, dừng theo ctx
+func every(ctx context.Context, d time.Duration, fn func()) {
+    t := time.NewTicker(d)
+    defer t.Stop()
+    for {
+        select {
+        case <-ctx.Done(): return
+        case <-t.C:       fn()
+        }
+    }
+}
+
+// 2) Cờ "chỉ chạy 1 lần" trong 1 process
+var started atomic.Bool
+if started.CompareAndSwap(false, true) { go job() }
+
+// 3) State-owner goroutine có Close
+type Owner struct{ reqs chan func(map[string]int); quit, done chan struct{} }
+func NewOwner() *Owner {
+    o := &Owner{reqs: make(chan func(map[string]int)), quit: make(chan struct{}), done: make(chan struct{})}
+    go func() {
+        defer close(o.done)
+        m := map[string]int{}
+        for {
+            select {
+            case f := <-o.reqs: f(m)
+            case <-o.quit:      return
+            }
+        }
+    }()
+    return o
+}
+func (o *Owner) Close() { close(o.quit); <-o.done }
+
+// 4) Rate limit theo từng client (x/time/rate)
+type perClient struct{ mu sync.Mutex; m map[string]*rate.Limiter }
+```
+Mẫu 1 và 2: biến thể của code đã chạy (`ratelimit`, `cas`). Mẫu 3 là dạng khái quát của `Counter2` (đã chạy `Counter2`, **chưa chạy** mẫu `func(map)`). Mẫu 4 chỉ là khung ⇒ `[mô hình]`.
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Tin hành vi timer mà không xem `go.mod` | giá trị cũ / `Reset` nổ ngay (≤1.22) | nâng `go` ≥ 1.23, đọc doc `time` |
+| `time.Tick` trong hàm gọi nhiều | leak bộ nhớ (≤1.22) | `NewTicker` + `Stop` |
+| `AfterFunc` chạm biến chia sẻ | data race | khoá hoặc chụp giá trị |
+| `flag.Load()` rồi `Store` | nhiều goroutine thắng | `CompareAndSwap` |
+| Coi `atomic` là khoá phân tán | chạy 2 lần trên 2 pod | khoá DB/Redis |
+| Goroutine sở hữu state không có `Close` | `NumGoroutine` tăng mãi | `quit`/`done` hoặc `ctx` |
+| Dùng stateful goroutine cho counter | chậm ~5× mutex | `atomic` |
+| Giả định ticker không bỏ tick | mất tick khi chậm | tính theo thời gian thật, không đếm tick |
+| `<-nilChan` ở `main` | deadlock | khởi tạo `make` |
+| Một limiter toàn cục cho mọi client | một client làm nghẽn tất cả | limiter theo khoá |
+
+## 4. Lab & đáp án gợi ý
+1. Viết `Debouncer` + test bằng `synctest` (Go 1.24 `GOEXPERIMENT=synctest` hoặc `synctest.Test` ở ≥1.25); kiểm tra không chạy sớm và chạy đúng 1 lần.
+2. Benchmark `sync.Mutex` vs `atomic.Int64` vs stateful (8 goroutine) với `go test -bench`, chạy ≥5 lần bằng `-count=5` và so bằng `benchstat` (nếu cài được).
+3. Chạy bản `GODEBUG=asynctimerchan=1` vs `0` cho đoạn `Stop()`/`Reset()` để thấy bẫy cũ.
+4. Thêm `Close()` cho `StatefulCounter`, kiểm tra `runtime.NumGoroutine()` về mức ban đầu.
+5. Tạo `perClient` limiter với dọn khoá cũ; test 50 request đồng thời.
+**Gợi ý 1:** `synctest.Wait()` đợi mọi goroutine trong bubble bị chặn; thời gian trong bubble tiến "ngay lập tức" khi tất cả đang ngủ.
+
+## 5. Tự kiểm tra
+- [ ] Vì sao `Stop()` có thể trả `true` mà timer đã "nổ" ở Go ≥1.23?
+- [ ] `time.Tick` có leak ở Go 1.24 không? Ở `go 1.22` thì sao?
+- [ ] Vì sao `Load()`+`Store()` không thay được `CompareAndSwap`?
+- [ ] Vì sao `StatefulCounter` gốc làm tăng `NumGoroutine`?
+- [ ] Kênh đệm đã đóng còn trả giá trị cũ không? Bao nhiêu lần trước `0,false`?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy/đo (Go 1.24.7, 2 vCPU, một lần chạy mỗi số):** timer đồng bộ vs bất đồng bộ (`asynctimerchan` 0/1: `Stop`, `Reset`, `cap(C)`), GC ticker/`time.Tick` (0 KB vs 52–53 MB cho 200k), tick bị bỏ, `NewTicker(0)`, debounce (3 biến thể), `Stop` khi `fn` chạy, mutex/atomic/stateful (86/19/463 ns), CAS vs Load+Store (1 vs 17–71 người thắng), rò goroutine + `Close`, `go vet` copylocks, `-race`, `atomic.Or/And`, quy tắc channel (close hai lần, gửi vào kênh đóng, `close(nil)`, kênh đệm đóng, nil chan, `select` nil case, deadlock `main`), rate limit bằng ticker (200…1000 ms; burst 1), `synctest` (1.24 experiment).
+> **`[nguồn]`:** doc `time/tick.go`, `time/sleep.go` (local); go.dev/doc/go1.25 (synctest GA, GOMAXPROCS), go1.27 (goroutineleak, `synctest.Sleep`, bỏ `asynctimerchan`); pkg.go.dev `x/time/rate`. **Chưa chạy:** `x/time/rate`, `synctest.Test`, Go ≥1.25.
+
+
 > **Mục tiêu:** Rà soát Nhóm 3 (Concurrency) so với gobyexample.com cho thấy [[Bai-3-Goroutines-Channels|Bài 3]] đã cover đầy đủ: Goroutines, Channels, Buffering, Directions, Select, Worker Pool, WaitGroup, Mutex. Bài này lấp 5 mảnh còn thiếu: **Timers/Tickers** (chưa có lesson riêng), **Atomic Counters** (`sync/atomic` chưa nhắc tới), **Stateful Goroutines** (pattern "share memory by communicating" thay vì mutex), **Rate Limiting** đúng chuẩn (mới chỉ là bài tập gợi ý), và làm rõ thêm nuance của **Closing Channels**/**Non-Blocking Operations**.
 >
 > **Level:** Foundation → Intermediate (đọc sau Bài 3)
@@ -377,3 +499,8 @@ default:
 
 ---
 *Tags: #go #timers #tickers #atomic #concurrency #rate-limiting #stateful-goroutines #zero-to-hero*
+
+
+> [!warning] Đính chính hàng 1 và 13 (bảng depth-pass)
+> - **Hàng 1:** việc "dòng `go` trong `go.mod` quyết định chế độ timer" **chưa được đối chiếu với tài liệu trong phiên này**. Cái đã chạy là đổi chế độ bằng `GODEBUG=asynctimerchan=1/0` trên cùng binary Go 1.24.7. Hãy tự kiểm tra bằng cách đặt `go 1.22` vào `go.mod` rồi chạy lại ví dụ `Stop()`/`Reset()` trước khi dựa vào nhận định đó.
+> - **Hàng 13:** câu "xem Bài 20/22" cho khoá phân tán **chưa được kiểm tra nội dung** hai bài đó có nói về khoá phân tán hay không; bỏ tham chiếu này cho đến khi duyệt hai bài ở bước rà framework. Phần đúng của hàng 13 là: `atomic` chỉ có hiệu lực trong **một tiến trình**.

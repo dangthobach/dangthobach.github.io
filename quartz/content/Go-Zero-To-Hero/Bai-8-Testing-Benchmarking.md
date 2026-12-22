@@ -9,6 +9,127 @@ tags: []
 
 # Bài 8: Testing, Table-driven Tests & Benchmarking
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, 2 vCPU (Xeon 2,3 GHz), `-count=3`. testify / gomock / testcontainers **không tải được** nên chỉ `[nguồn]`. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn viết được: test bảng (table-driven) chạy song song, benchmark **không bị compiler "lừa"**, fuzz test tự tìm lỗi, example test làm tài liệu, và đọc được báo cáo `-race`/coverage. **Chỉ dùng thư viện chuẩn** là đủ cho 90 % nhu cầu; testify/gomock là tùy chọn. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|Bài 4]], [[Go-Zero-To-Hero/Bai-6-Interfaces-Generics|Bài 6]].
+
+```mermaid
+flowchart LR
+  U[Unit test: TestXxx] --> T[Table-driven + t.Run + t.Parallel]
+  U --> F[Fuzz: FuzzXxx - tự sinh input]
+  U --> E[Example: ExampleXxx - tài liệu chạy được]
+  U --> B[Benchmark: BenchmarkXxx - b.Loop]
+  U --> R[-race / -cover / -shuffle]
+  I[Integration: build tag integration] --> TC[testcontainers]
+```
+**Mẹo nhớ:** *Test = hàm `TestXxx(t *testing.T)` trong file `_test.go`; chạy bằng `go test`.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §2 `package usecase_test` + `NewDocumentService(repo)` | "black-box testing" | Trong package `xxx_test` **phải import và gọi `usecase.NewDocumentService`**. Gọi trần như bài sẽ lỗi `undefined: Divide` (đã chạy với `package calc_test`). Nếu muốn test thẳng hàm không export: dùng `package usecase` (white-box). | `[chạy]` |
+| 2 | §2/§4 `&mockDocumentRepo{}` với `Create` ghi vào `m.docs` | Mock thủ công | **`docs` là `nil` map ⇒ panic** khi `Create` ghi: `assignment to entry in nil map` (đã chạy `MockRepo{}`). Luôn khởi tạo trong constructor: `&mockDocRepo{docs: map[string]*Document{}}`. | `[chạy]` |
+| 3 | §6 Benchmark kiểu `for i := 0; i < b.N; i++` | Vòng benchmark | Có bẫy compiler: nếu kết quả không dùng, compiler có thể **loại bỏ/ inline** việc cần đo. Đo `Reverse` 23 ký tự: kiểu cũ **143–172 ns, 0 alloc**; kiểu **`for b.Loop()`** (Go 1.24) **≈195–199 ns, 32 B/op, 1 alloc** — số thật hơn (compiler không còn "tối ưu mất" cấp phát). `b.Loop` còn tự loại phần setup khỏi thời gian (không cần `b.ResetTimer()`). Dùng `b.Loop()` cho benchmark mới. | `[đo]` |
+| 4 | §6 `b.RunParallel` | Dùng song song | Chạy được: `Mutex` + đếm: **≈21 ns/op** (2 vCPU) — nhớ `-cpu` để đổi số goroutine. Số `-8` ở cuối tên benchmark là `GOMAXPROCS` (ở đây `-2`). | `[đo]` |
+| 5 | §6 `benchstat old.txt new.txt` | So sánh | `benchstat` (gói `golang.org/x/perf/cmd/benchstat`) cần **nhiều mẫu**: chạy `go test -bench=. -count=10 > old.txt`. Một mẫu cho kết luận vô nghĩa. Không cài được ở máy kiểm thử. | `[mô hình]` · `[chưa chạy]` |
+| 6 | §3 `tests := …; for _, tt := range tests { t.Run(…, func(t){ t.Parallel() … }) }` | Table-driven | Đã chạy **an toàn từ Go 1.22**: mỗi vòng có biến `tt` riêng, nên `t.Parallel()` không còn bẫy "tất cả test dùng case cuối". (Trước 1.22 cần `tt := tt`.) Log `-v` cho thấy `PAUSE`/`CONT`: subtest tạm dừng rồi chạy song song sau khi test cha chạy xong phần tuần tự. | `[chạy]` |
+| 7 | §9 TIP 4 `-count=N` | Chạy nhiều lần | Đúng; ngoài ra mặc định `go test` **cache kết quả**: lần 2 in `ok  t  (cached)`; `-count=1` buộc chạy lại (đã chạy). Hay gặp khi test phụ thuộc môi trường/ DB: dùng `-count=1`. | `[chạy]` |
+| 8 | Chưa nêu | **Fuzz test** (Go 1.18) | `func FuzzXxx(f *testing.F){ f.Add("seed"); f.Fuzz(func(t *testing.T, s string){ … }) }`; chạy `go test -fuzz=FuzzBuggy -fuzztime=10s`. Đã chạy: tìm ra panic với input **`go00!`** trong **0,3 s**, ghi vào `testdata/fuzz/FuzzBuggy/<hash>` để **tái hiện** bằng `go test -run=FuzzBuggy/<hash>`; thư mục đó nên được commit làm regression test. | `[chạy]` |
+| 9 | Chưa nêu | **Example test** | `func ExampleReverse(){ fmt.Println(Reverse("Xin chào")); // Output: oàhc niX }` — `go test` **so khớp output**, đồng thời hiện trong godoc. Đã chạy PASS. | `[chạy]` |
+| 10 | Chưa nêu | API mới ở `testing` | Go **1.24**: `t.Context()` (bị hủy **trước** khi `t.Cleanup` chạy; đã chạy: `ctx cancelled before cleanup: true`), `t.Chdir(dir)` (đã chạy), `b.Loop()`. Có sẵn từ trước: `t.Setenv`, `t.TempDir()`, `t.Cleanup()`, `-skip`, `-shuffle=on` (in `-test.shuffle <seed>` để tái hiện). | `[chạy]` |
+| 11 | §7 Race test | Output mẫu | Đúng dạng. Đã chạy: `WARNING: DATA RACE`, `Read at 0x… by goroutine 8`, `Previous write at 0x… by goroutine 10` kèm stack tạo goroutine. Lưu ý: mục "Write … by goroutine" hay "Read…" tùy goroutine nào bị phát hiện trước. Chi phí `-race` theo tài liệu: bộ nhớ 5–10×, thời gian 2–20× (Bài 5). | `[chạy]` · `[nguồn]` |
+| 12 | §9 TIP 5 coverage | `go tool cover -html` | Cần trình duyệt; trên server dùng `go tool cover -func=c.out` (đã chạy, ví dụ `Divide 100.0%`, tổng `58.3%`). Coverage ≠ chất lượng: hàm có 100 % vẫn có thể sai (Bài 4: `Buggy` 0 % bị fuzz bắt). | `[chạy]` |
+| 13 | §5 `gomock` | `defer ctrl.Finish()` | Với `gomock.NewController(t)` **không cần** `ctrl.Finish()` nữa (cleanup tự đăng ký theo `t`). Module nay là **`go.uber.org/mock`** (bài đã đúng); trang pkg.go.dev ghi phiên bản đã xem v0.6.0 (không phải mới nhất). `go install …/mockgen@latest` không chạy được ở đây. | `[nguồn]` · `[chưa chạy]` |
+| 14 | §8 `postgres.RunContainer(ctx, testcontainers.WithImage("postgres:16"), …)` | testcontainers | **`RunContainer` đã bị đánh dấu deprecated, dùng `postgres.Run(ctx, "postgres:16", opts...)`** (image là tham số thứ hai). Phiên bản trên pkg.go.dev: v0.45.0 (05/11/2026). Còn `BasicWaitStrategies()` để đợi DB sẵn sàng. Cần Docker daemon — máy kiểm thử không có. | `[nguồn]` pkg.go.dev · `[chưa chạy]` |
+| 15 | §3 `assert.InDelta`, `require` | testify | testify là thư viện ngoài; **tất cả có thể thay bằng stdlib**: `if got != want { t.Errorf("got %v, want %v", got, want) }`, `cmp.Diff` (go-cmp) cho struct. `require` ≈ `t.Fatalf`, `assert` ≈ `t.Errorf`. Chưa chạy testify (không tải được). | `[mô hình]` · `[chưa chạy]` |
+| 16 | Mới (Go 1.25–1.27) | Công cụ test | **1.25:** `testing/synctest` GA (test code đồng thời với **đồng hồ giả**, không `Sleep` thật); vet analyzer `waitgroup`. **1.26:** `T.ArtifactDir()`; `B.Loop` không còn chặn inline. **1.27:** `synctest.Sleep`; `httptest.NewTestServer`; `go test` chạy vet `stdversion`. (Ở 1.24 synctest chỉ là thử nghiệm sau `GOEXPERIMENT=synctest` — chưa chạy ở đây.) | `[nguồn]` go.dev/doc/go1.25–1.27 · `[chưa chạy]` |
+
+## 2. Kiến thức nền cho người mới
+
+- **File & tên:** `xxx_test.go`; hàm `TestXxx(t *testing.T)`, `BenchmarkXxx(b *testing.B)`, `FuzzXxx(f *testing.F)`, `ExampleXxx()`.
+- **`t.Fatal` vs `t.Error`:** `Fatal*` dừng test ngay; `Error*` ghi lỗi rồi chạy tiếp (≈ `require` vs `assert`).
+- **`t.Helper()`** đánh dấu hàm hỗ trợ để dòng lỗi trỏ về nơi **gọi**.
+- **Thư mục `testdata/`** bị `go build` bỏ qua; để dữ liệu mẫu/golden file/corpus fuzz.
+- **Phân loại nhanh:** unit (không I/O), integration (`//go:build integration`, DB thật), e2e. Chạy `go test ./...` mặc định chỉ unit.
+
+```mermaid
+flowchart TD
+  A[Viết hàm] --> B{Có nhiều case đầu vào/ra?}
+  B -- có --> C[Table-driven + t.Run]
+  B -- input vô hạn/ parser --> D[Fuzz + corpus]
+  B -- hiệu năng --> E[b.Loop + -benchmem + -count=10 + benchstat]
+  C --> F[go test -race -shuffle=on -count=1]
+```
+
+## 3. Mẫu copy dùng được (đã chạy 1.24)
+
+```go
+func TestDivide(t *testing.T) {
+    tests := []struct {
+        name    string
+        a, b    float64
+        want    float64
+        wantErr error
+    }{
+        {"normal", 10, 2, 5, nil},
+        {"zero", 10, 0, 0, ErrDiv},
+    }
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            t.Parallel()
+            got, err := Divide(tt.a, tt.b)
+            if !errors.Is(err, tt.wantErr) || got != tt.want {
+                t.Fatalf("got (%v,%v), want (%v,%v)", got, err, tt.want, tt.wantErr)
+            }
+        })
+    }
+}
+
+func BenchmarkReverse(b *testing.B) {
+    s := "hello world, this is go"
+    for b.Loop() {            // Go 1.24+
+        Reverse(s)
+    }
+}
+```
+Lệnh: `go test -race -shuffle=on -count=1 ./...`; benchmark: `go test -run xxx -bench . -benchmem -count=10`.
+
+## 4. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Test pass "(cached)" khi bạn đã đổi DB/env | không chạy lại | `-count=1` |
+| Mock map nil | `assignment to entry in nil map` | khởi tạo trong constructor |
+| `package x_test` mà gọi trần | `undefined: …` | `x.Func` hoặc `package x` |
+| Benchmark vòng cũ, kết quả bị loại bỏ | số quá đẹp | `b.Loop()` hoặc gán kết quả vào biến toàn cục |
+| Test phụ thuộc thứ tự/`Sleep` | flaky | `-shuffle=on`, `t.Cleanup`, `synctest` (≥1.25) |
+| Tin coverage 100 % | vẫn có bug | thêm fuzz + property |
+| Dùng `time.Sleep` đợi goroutine | chậm, flaky | channel/`WaitGroup`/`synctest` |
+| Không commit `testdata/fuzz` | mất regression | commit corpus lỗi |
+
+## 5. Lab & đáp án gợi ý
+1. Viết `Parse(s string) (Doc, error)` (CSV 3 cột) + table test ≥ 8 case (rỗng, thừa cột, ký tự Unicode).
+2. Viết `FuzzParse` và chạy 30 s; sửa mọi panic tìm được; commit `testdata/fuzz`.
+3. Benchmark hai cách nối chuỗi (`+=` vs `strings.Builder`) bằng `b.Loop` + `-benchmem`; ghi lại alloc/op.
+4. Viết `ExampleXxx` cho hàm công khai.
+5. Dùng `go test -race -count=20 ./...` để săn flaky.
+**Gợi ý 3:** `+=` tạo chuỗi mới mỗi lần (alloc tăng tuyến tính), `strings.Builder` tái dùng buffer.
+
+## 6. Tự kiểm tra
+- [ ] `t.Fatal` khác `t.Error` thế nào? Trong testify là cặp nào?
+- [ ] Vì sao benchmark kiểu cũ có thể báo 0 alloc?
+- [ ] Fuzz test lưu input lỗi ở đâu? Làm sao tái hiện?
+- [ ] `go test` hiện `(cached)` nghĩa là gì và tắt thế nào?
+- [ ] `Run` hay `RunContainer` trong testcontainers hiện nay?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (Go 1.24.7):** table-driven + `t.Parallel`, mock map nil, `t.Context/Cleanup/Setenv/TempDir/Chdir`, Example, `b.Loop` vs vòng cũ, `RunParallel`, fuzz (tìm `go00!`), `-race`, cache `(cached)`/`-count=1`, `-skip`/`-shuffle`, `-coverprofile` + `cover -func`, lỗi `package_test` gọi trần.
+> **Chỉ theo tài liệu:** gomock (`go.uber.org/mock`), testcontainers (`Run`, `RunContainer` deprecated), Go 1.25–1.27. **Không chạy:** testify, mockgen, benchstat, Docker.
+
+
 > **Mục tiêu:** Viết tests chất lượng production — table-driven tests, mocking interfaces, race detection, benchmark và profiling.
 
 ---

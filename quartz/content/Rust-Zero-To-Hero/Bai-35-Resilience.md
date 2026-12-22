@@ -9,6 +9,28 @@ tags: []
 
 # Bài 35: Resilience — Circuit Breaker · Retry · Bulkhead · Tower Patterns
 
+> [!info] Phiên bản — kiểm chứng 22/12/2026
+> Toolchain: Rust 1.97.0 · Edition 2024 · tower 0.5.3 · tower-http 0.7.1 · axum 0.8.9 · tokio 1.55.0 · rand 0.10.5 · thiserror 2.0.21.
+> Nội dung gốc bên dưới được **giữ nguyên**; các chỗ sai/lệch được liệt kê ở bảng đính chính. Test crate: `/tmp/bai35` (chạy thật, 2 core).
+
+> [!warning] Đính chính — Bài 35 (10 mục)
+> | # | Mục | Vấn đề | Cách đúng | Nhãn |
+> |---|-----|--------|-----------|------|
+> | 1 | §1 Timeout | `tower::timeout::TimeoutLayer` gắn thẳng vào `Router::layer` **không compile**: `E0277 Infallible: From<Box<dyn Error + Send + Sync>>`. Bài viết nói "axum trả 408" là sai với layer này | Dùng `ServiceBuilder::new().layer(HandleErrorLayer::new(handle_timeout_error)).layer(TimeoutLayer::new(d))` (kết quả 408) **hoặc** `tower_http::timeout::TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, d)` (408, không cần HandleError) | `[chạy]` |
+> | 2 | §1 `handle_timeout_error` | Hàm nhận `BoxError` nhưng không có `HandleErrorLayer` nào nối nó vào stack → là code chết | Nối bằng `HandleErrorLayer`; phân biệt `err.is::<tower::timeout::error::Elapsed>()` → 408, còn lại 500 | `[chạy]` |
+> | 3 | §1 timeout lồng nhau | Layer 120 s theo route **bên trong** layer 30 s toàn cục **không** nới được giới hạn: outer vẫn cắt. Thử với 300 ms ngoài / 1500 ms trong, handler 700 ms → **408** | Không lồng. Tách router: `Router::new().merge(short_router_with_30s).merge(long_router_with_120s)` → route dài trả 200, route chậm của router ngắn trả 408 | `[chạy]` |
+> | 4 | §2 failure rate | `failure_count/total_count` là **tích lũy toàn lịch sử**; `sliding_window` khai báo nhưng **không dùng**. Sau 1000 OK + 900 lỗi liên tiếp breaker vẫn `Closed` (47,4 %); chỉ mở khi tổng lỗi ≈ 1000 | Dùng cửa sổ trượt (ring buffer theo thời gian/đếm N lệnh gần nhất) hoặc reset counter theo cửa sổ | `[chạy]` |
+> | 5 | §2 HALF_OPEN | `HalfOpen => Ok(())` cho **mọi** request qua: 8 caller đồng thời → cả 8 chạm backend (nên chỉ 1–N probe) | Thêm `half_open_permits` (Semaphore/atomic CAS) giới hạn số probe, request còn lại nhận `CircuitOpen` | `[chạy]` |
+> | 6 | §2 Open → HalfOpen | `store(2)` sau khi `drop(last)` không atomic với kiểm tra thời gian → nhiều task cùng chuyển trạng thái (race nhẹ, không crash) | `compare_exchange(Open, HalfOpen)` | `[nguồn]` |
+> | 7 | §3 Retry | `max_attempts = 3` thực tế là **4 lần gọi** backend (1 gốc + 3 retry), delay theo `2^attempt`. `rand::random::<u64>()` chạy được trên rand 0.10.5 | Đổi tên thành `max_retries` hoặc kiểm `attempt + 1 >= max_attempts`; ghi rõ trong doc | `[chạy]` |
+> | 8 | §5 thứ tự layer | Retry **ngoài** CircuitBreaker: khi breaker đã Open, retry vẫn ngủ 50+100+200 ms (353 ms đo được) mỗi request dù backend **0 lần gọi** thêm (tổng vẫn 4) | Cho policy không retry khi lỗi là `CircuitBreakerError::CircuitOpen` (fail-fast), hoặc đặt breaker ngoài retry | `[chạy]` |
+> | 9 | §5.1 kiểu trả về | `impl Service<…, Error = AppError>` **không compile** với `TimeoutLayer`: `E0271 expected AppError, found Box<dyn Error + Send + Sync>`; `AppError` còn phải `impl std::error::Error` | `ServiceBuilder::new().map_err(\|e: BoxError\| AppError::from(e)).layer(TimeoutLayer…)` + `impl From<BoxError> for AppError` + `impl Error for AppError` → compile | `[chạy]` |
+> | 10 | §4/§5 Bulkhead | Semaphore (limit 10, chờ 50 ms, việc 200 ms, 100 task): **ok=10, rejected=90, peak=10**. Ngược lại `tower::limit::ConcurrencyLimitLayer` **không từ chối**, nó xếp hàng qua `poll_ready` (100 request hoàn tất trong 2,01 s). Muốn từ chối: `LoadShedLayer` + `ConcurrencyLimitLayer` → ok=10, shed=90 (cần feature `load-shed`) | Chọn đúng công cụ: Semaphore+timeout cho bulkhead có thời gian chờ, LoadShed cho fail-fast | `[chạy]` |
+> | 11 | §6.1 | `state.circuit_breakers.database.execute(...)` trả `Result<T, CircuitBreakerError>`, nên mẫu `Ok(Ok(Some(doc)))` là lệch kiểu; tên trường `database` / `database_cb` không nhất quán | Gộp lỗi underlying vào một enum rồi match phẳng; thống nhất tên trường | `[nguồn]` (chỉ đọc, chưa compile) |
+>
+> **Đã chạy:** mục 1–5, 7–10 (test crate `/tmp/bai35`). **Không chạy:** mục 6, 11 (đọc mã), health dashboard §6, tích hợp thật với Postgres/HTTP bên ngoài `[chưa chạy]`.
+
+
 > **Prerequisite:** Bài 9 (Tokio), Bài 10-11 (Axum + Tower), Bài 34 (OTel)  
 > **Mục tiêu:** Master resilience engineering — circuit breaker, retry với backoff, timeout, bulkhead isolation, health-based routing, và compose tất cả bằng Tower middleware stack
 

@@ -9,6 +9,107 @@ tags: []
 
 # Bài 35: Functions Sâu Hơn — Multiple Returns, Variadic, Closures, Recursion, Range
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, stdlib, máy 2 vCPU. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn viết đúng hàm nhiều giá trị trả về, variadic, closure, đệ quy và `range`, và **không dính 6 bẫy** thường gặp (named result + shadow, variadic dùng chung mảng, loopvar, `range` copy, map khi `range`, đệ quy vô hạn). **Cần biết trước:** [[Go-Zero-To-Hero/Bai-34-Constants-Control-Flow-Arrays|Bài 34]], [[Go-Zero-To-Hero/Bai-2-Go-Collections-Memory|Bài 2]]. Đọc tiếp: [[Go-Zero-To-Hero/Bai-4-Error-Defer-Panic|Bài 4]].
+
+```mermaid
+flowchart TD
+  F[func] --> M["(T, error)"] --> N[named result + defer sửa được kết quả]
+  F --> V["...T = []T"] --> V1[spread dùng chung backing array]
+  F --> C[closure bắt BIẾN] --> C1[1.22: mỗi vòng for có biến riêng]
+  F --> R[range] --> R1[value là COPY]
+  F --> D[đệ quy] --> D1[stack tự lớn, tối đa 1 GB, không TCO]
+```
+**Mẹo nhớ:** *closure giữ **biến**, `range` đưa **bản sao**, `...` là **slice**.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §1.1 named return | "naked return dễ đọc nhầm" | Có lỗi **biên dịch** cụ thể: nếu khai báo lại `err :=` trong khối con rồi `return` trần ⇒ `result parameter err not in scope at return` + `inner declaration of var err error` (đã chạy, cả `go build` và `go vet`). Cộng thêm `declared and not used: err`. | `[chạy]` |
+| 2 | §1.1 named return (thiếu) | **`defer` sửa được kết quả trả về** | Đã chạy: `divide(1,0)` có `defer` đặt `result = -1` khi `err != nil` ⇒ trả `-1, div0`. Đây là lý do named result hữu ích (bao `defer` để wrap lỗi / recover → Bài 4). | `[chạy]` |
+| 3 | §2 `Sum()` | "nums = nil" | Đúng; chi tiết đã chạy: `Sum()` ⇒ `nil=true len=0`; `Sum(1,2,3)` ⇒ `len=3 cap=3`; `Sum([]int{}...)` ⇒ `nil=false`; `Sum(nil...)` ⇒ `nil=true`. | `[chạy]` |
+| 4 | §2 `Sum(scores...)` | "KHÔNG copy" | Đúng và có hệ quả: hàm sửa `nums[0]` **làm đổi slice của caller** (đã chạy: `[999 2 3]`). Còn `mutate(1,2,3)` thì chỉ sửa slice tạm. | `[chạy]` |
+| 5 | §2 "Trap hiệu năng: allocate slice mới mỗi lần gọi" | Tuyên bố | **Chưa chính xác — phụ thuộc escape analysis.** Đã đo: `use(1,2,3)` (slice không thoát) **1.1–1.4 ns, 0 alloc**; `keep(1,2,3)` (lưu slice vào biến toàn cục) **21–22 ns, 24 B/op, 1 alloc**. Tức variadic chỉ tốn heap khi slice **thoát** khỏi hàm; nếu không, nó nằm trên stack. Gọi `Sum(1,2,3)` vs `Sum(s...)` cũng đều 0 alloc khi không thoát (2.2 ns vs 3.0 ns trong lần đo `b.Loop`, sai khác nhỏ, không nên suy diễn). Muốn biết chắc: `go build -gcflags=-m`. So sánh Java varargs "tương tự" vẫn là `[mô hình]` (không đo). | `[đo]` (go1.24.7) |
+| 6 | §3 "Closure bắt biến THEO THAM CHIẾU" | Mô tả | Đã chạy: `x := 1; f := func() int { return x }; x = 5; f()` ⇒ **5**. Hai `counter()` cho hai biến `count` độc lập (`1 2 1`). | `[chạy]` |
+| 7 | §3.1 Go 1.22 loopvar | "mỗi iteration có biến i mới" | Đúng (đã chạy `0 1 2`). Bổ sung hai điểm: (a) khi `go.mod` ghi `go 1.21` thì **trở lại `3 3 3`** (đã chạy với module `go 1.21`, `GOTOOLCHAIN=local`) — đúng như bài nói; (b) nếu thân vòng lặp **sửa `i`** (`i++`), closure thấy giá trị sau khi sửa: tạo closure rồi `i++` ⇒ `1 3 5` (đã chạy) vì giá trị được sao sang biến mới ở **cuối iteration, trước câu lệnh post**. | `[chạy]` |
+| 8 | §3.1 (thiếu) | `defer` trong vòng lặp | Cùng cơ chế: `for i := 0..2 { defer func(){print(i)}() }` in `defer2 defer1 defer0` (LIFO, mỗi lần một `i`). Đã chạy. | `[chạy]` |
+| 9 | §3 "escape analysis đưa count lên heap" | Mô tả | Hợp lý nhưng **không phải lúc nào cũng lên heap** (closure không thoát vẫn nằm stack). Đã chạy `-m` trong Bài 23 cho các trường hợp tương tự. | `[mô hình]` + Bài 23 |
+| 10 | §4 "stack ~2 KB … tối đa ~1 GB" | Số liệu | Đã chạy: đệ quy vô hạn ⇒ `runtime: goroutine stack exceeds 1000000000-byte limit` + `fatal error: stack overflow` (**không recover được**). Đệ quy sâu 1.000.000 tầng chạy được (đã đặt `debug.SetMaxStack(64 MiB)` vẫn qua). Mặc định 1 GB cho 64-bit. Kích thước khởi đầu "2 KB" `[nguồn]` (không đo ở đây). | `[chạy]` · `[nguồn]` |
+| 11 | §4 "Go KHÔNG có TCO" | Phát biểu | Không kiểm tra riêng tail call; hành vi thực tế (đệ quy vô hạn ra `stack overflow`, tức không bị loại bỏ frame) khớp. Giữ nguyên. | `[chạy]` (gián tiếp) |
+| 12 | §5 `range` copy | "v là COPY" | Đúng (đã chạy: sửa `v` không đổi `docs`; sửa qua `docs[i]` đổi; `[]*Doc` thì `p.Status=7` có tác dụng). | `[chạy]` |
+| 13 | §5 mở đầu "cùng gốc rễ" | Lẫn lộn | Hai cơ chế **khác nhau**: (1) loopvar per-iteration (1.22) quyết định `&v`/closure — đã chạy: `&v` ở hai iteration **khác địa chỉ** (`d1`, `d2`); (2) `range` luôn **sao giá trị** vào `v`. Trước 1.22, `&v` luôn cùng địa chỉ (bẫy "toàn bộ trỏ về phần tử cuối"). | `[chạy]` |
+| 14 | §5 (thiếu) | Biểu thức `range` chỉ đánh giá **một lần** | Đã chạy: vừa `range sl` vừa `append` thêm ⇒ vẫn **3 vòng**, `len` cuối 6. | `[chạy]` |
+| 15 | §5.1 map "thứ tự ngẫu nhiên" | Mô tả | Đã chạy: 5 khóa, 30 lần duyệt ⇒ **5 thứ tự khác nhau**. Muốn ổn định: lấy khóa, `slices.Sorted(maps.Keys(m))` (Go 1.23) hoặc `sort.Strings`. `delete` khi `range` an toàn (đã chạy, `len=0`). Phần "thêm khóa trong lúc range không xác định" là theo spec `[nguồn]`: khóa mới có thể hoặc không được duyệt. | `[chạy]` · `[nguồn]` |
+| 16 | §5.1 `range` string | "value là RUNE" | Đã chạy với `"aé世"`: chỉ số `0 1 3` (offset byte), không phải `0 1 2`. | `[chạy]` |
+| 17 | §5.1 int/func | `range 5`, range-over-func | `for i := range 3` ⇒ `0 1 2` (đã chạy, 1.22). Range-over-func 1.23 xem Bài 32/37. | `[chạy]` |
+| 18 | Bài tập 2 functional options | Gợi ý | Mẫu đã chạy: `type Opt func(*cfg)`; `New(WithN(5))` ⇒ `{5 d}`, `New()` ⇒ `{1 d}`. | `[chạy]` |
+| 19 | Bài tập 1 `retryWithBackoff` | Gợi ý | Mẫu `retry(fn, max)` trả `(attempts, err)` đã chạy: thành công ở lần 3. Thêm backoff thật dùng `time.Sleep` hoặc `select` với `ctx.Done()` (Bài 7) — **đừng `Sleep` mà bỏ qua context**. | `[chạy]` · `[mô hình]` |
+| 20 | Phần còn lại | Mới (1.23–1.26) | Range-over-func và `iter` (1.23), `new(expr)` (1.26) dùng được cho tham số tùy chọn: `Option{Port: new(8080)}` thay cho helper `ptr()` `[nguồn]`/`[chưa chạy]`. | `[nguồn]` |
+
+## 2. Mẫu dùng ngay
+
+```go
+// 1) Named result + defer để thêm ngữ cảnh lỗi
+func Load(id string) (doc *Doc, err error) {
+    defer func() { if err != nil { err = fmt.Errorf("load %s: %w", id, err) } }()
+    return fetch(id)
+}
+
+// 2) Functional options
+type Server struct{ addr string; timeout time.Duration }
+type Option func(*Server)
+func WithTimeout(d time.Duration) Option { return func(s *Server) { s.timeout = d } }
+func NewServer(addr string, opts ...Option) *Server {
+    s := &Server{addr: addr, timeout: 5 * time.Second}
+    for _, o := range opts { o(s) }
+    return s
+}
+
+// 3) Sửa phần tử khi range
+for i := range docs { docs[i].Status = Approved }
+
+// 4) Duyệt map theo thứ tự ổn định (Go 1.23+)
+for _, k := range slices.Sorted(maps.Keys(m)) { fmt.Println(k, m[k]) }
+```
+`[chạy]` (các phần stdlib trước 1.23: mẫu 3, options; mẫu 1 và 4 `[mô hình]`/`[nguồn]`).
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| `err :=` trong khối con + `return` trần | lỗi `not in scope at return` | dùng `=` hoặc `return nil, err` tường minh |
+| Hàm variadic sửa `nums[i]` | slice caller đổi | copy trước khi sửa |
+| Cho rằng variadic luôn cấp phát heap | sai lệch hiệu năng | đo bằng `-benchmem`, `-gcflags=-m` |
+| Closure thấy giá trị "mới" của biến | kết quả bất ngờ | nhớ closure giữ biến |
+| `go 1.21` trong `go.mod` | loopvar kiểu cũ `3 3 3` | nâng `go` lên ≥ 1.22 |
+| Sửa `v` trong `range` | không thấy thay đổi | `range` chỉ số hoặc `[]*T` |
+| `append` khi đang `range` slice | số vòng không đổi | tạo slice mới |
+| Đệ quy dữ liệu không kiểm soát | `fatal error: stack overflow` | giới hạn độ sâu, dùng stack tường minh |
+
+## 4. Lab & đáp án gợi ý
+1. Viết `retry(fn, max)` + backoff dùng `ctx`; test bằng hàm thất bại 2 lần rồi thành công.
+2. Functional options cho `BatchProcessor` (`WithWorkers`, `WithTimeout`) + test giá trị mặc định.
+3. `flattenTree` đệ quy và lặp bằng stack tường minh; test cây sâu 1e6 nút — bản đệ quy vẫn chạy, nhưng đo thời gian/bộ nhớ hai bản.
+4. Tái hiện bug `range` copy bằng test, rồi sửa.
+5. Đổi `go.mod` giữa `go 1.21` và `go 1.22` và quan sát loopvar.
+**Gợi ý 3:** dùng `stack := []*Node{root}`; `pop` cuối slice; `append` các con.
+
+## 5. Tự kiểm tra
+- [ ] `Sum()` có `nums == nil` không? `Sum([]int{}...)` thì sao?
+- [ ] Vì sao `defer` sửa được named result?
+- [ ] Closure tạo rồi `i++` trong thân for 1.22 thấy giá trị nào?
+- [ ] Variadic khi nào mới cấp phát heap?
+- [ ] Đệ quy vô hạn có `recover` được không?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy/đo (Go 1.24.7):** named result + `defer`, lỗi `not in scope at return`, variadic nil/len/cap/spread, bench variadic escape vs không (21 ns/1 alloc vs ~1.2 ns/0 alloc), closure bắt biến, loopvar 1.22 vs `go 1.21`, `i++` trong thân, `defer` trong for, `range` copy/index/ptr, `&v`, biểu thức range đánh giá một lần, thứ tự map, `delete` khi range, range string/int, đệ quy 1e6 và `stack overflow`, functional options, retry.
+> **Chỉ theo tài liệu:** kích thước stack khởi đầu 2 KB, thêm khóa khi `range` map, `new(expr)` 1.26. **Chưa chạy:** Go 1.25+.
+
+
 > **Mục tiêu:** Function trong Go trông đơn giản nhưng có 5 cơ chế mà dev Java hay hiểu sai vì áp đặt mental model cũ: closure bắt biến **theo tham chiếu** chứ không phải theo giá trị tại thời điểm gọi, `range` copy value chứ không cho reference, và multiple return values chính là lý do error-handling của Go trông khác hẳn exception của Java.
 >
 > **Level:** Foundation (đọc sau Bài 34, trước Bài 2 nếu đọc theo thứ tự logic dependency)
@@ -364,3 +465,7 @@ for k := range m {
 
 ---
 *Tags: #go #functions #closures #recursion #range #variadic #zero-to-hero #foundation*
+
+
+> [!note] Sửa liên kết (22/12/2026)
+> Dòng "Cần biết trước" ở khối depth-pass đầu bài có link `Bai-2-Go-Collections-Memory` **không tồn tại**; link đúng là [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Bài 2 — Syntax, Types & Structs]].

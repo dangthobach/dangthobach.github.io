@@ -400,3 +400,59 @@ r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 ---
 *Tags: #go #viper #zap #opentelemetry #prometheus #observability #zero-to-hero*
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc phía trên giữ nguyên. `[chạy]` = chạy thật trên Go 1.24.7 với **`log/slog` (stdlib)**; không tải được Viper/Zap/OpenTelemetry/Prometheus nên các phát biểu về chúng là `[nguồn]` (đã đọc `config.go` của zap trên GitHub, README Viper, spec OpenTelemetry Trace API) hoặc `[mô hình]`. Liên quan: [[Go-Zero-To-Hero/Bai-43-CLI-Flags-Subcommands-EnvVars|Bài 43]] (flag/env), [[Go-Zero-To-Hero/Bai-18-gRPC|Bài 18]], [[Go-Zero-To-Hero/Bai-21-Docker-Deploy|Bài 21]].
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §2 YAML `password: ${PDMS_DATABASE_PASSWORD}` | "From env" | README Viper **không** nói gì về mở rộng `${VAR}` trong file cấu hình. Không có bằng chứng Viper làm điều đó; nếu không, Unmarshal sẽ giữ **chuỗi nguyên văn `${PDMS_DATABASE_PASSWORD}`** làm mật khẩu. Cách đáng tin: không đặt khoá bí mật trong file, để `AutomaticEnv` + khoá có `SetDefault`/`BindEnv` (xem hàng 3). **Chưa chạy Viper** để xác nhận. | `[nguồn]` `[chưa chạy]` |
+| 2 | §2 "Config file locations (priority: last wins)" | Comment | README **không nêu** thứ tự `AddConfigPath` (chỉ nói "multiple paths may be searched"); tôi không xác nhận được "last wins". Với Viper, nhiều người hiểu là **đường dẫn thêm trước ưu tiên trước** — đây là hiểu biết chung, **chưa kiểm**. Đừng dựa vào comment này. | `[nguồn]` `[chưa chạy]` |
+| 3 | §2 `AutomaticEnv()` + `Unmarshal` | Env ghi đè file | README mô tả `AutomaticEnv` là tìm biến môi trường có tiền tố và nạp vào, **không nói** nó áp dụng cho khoá chưa có trong file/default khi `Unmarshal`. Có báo cáo rộng rãi trong cộng đồng rằng khoá chỉ tồn tại ở env sẽ **không** vào struct nếu chưa `BindEnv`/`SetDefault` (ở một số phiên bản) — **không kiểm trực tiếp** ở đây. Biện pháp chắc chắn: `v.BindEnv("database.password")` cho từng khoá bí mật và kiểm tra **bắt buộc không rỗng** sau Unmarshal (xem Bài 43: `LookupEnv` có thể thành công với giá trị rỗng). | `[nguồn]` `[chưa chạy]` |
+| 4 | §2 thứ tự ưu tiên | "Env override file" | README: ưu tiên **Set > flag > env > file > kv store > default** (khớp Bài 43/ghi chú Viper). Hàng "Server.Port int" … `SetEnvKeyReplacer(".","_")` + `SetEnvPrefix("PDMS")` ⇒ `PDMS_SERVER_PORT` đúng như comment trong bài. | `[nguồn]` |
+| 5 | §2 `err.(viper.ConfigFileNotFoundError)` | Ép kiểu trực tiếp | README dùng **`errors.As`** và nhắc `viper.FileLookupError` (không thấy `ConfigFileNotFoundError` trên trang đã đọc). Ép kiểu trực tiếp không bắt được lỗi bọc (`%w`). Cách an toàn: `var nf viper.ConfigFileNotFoundError; errors.As(err, &nf)` **hoặc** kiểm tra tên kiểu theo phiên bản bạn dùng. Chưa kiểm tên kiểu trên Viper hiện hành. | `[nguồn]` `[chưa chạy]` |
+| 6 | §3 `zap.NewProductionConfig` + `AddCallerSkip(0)` | Cấu hình | Mã zap `config.go`: production mặc định **Level Info**, **sampling `Initial: 100, Thereafter: 100`** (sau 100 log đầu cùng message trong mỗi giây, chỉ giữ mỗi log thứ 100) — Tip 2 "sample 100/s" **nói gần đúng nhưng không chính xác**; development **không bật sampling**, level mặc định Debug. `AddCallerSkip(0)` là **không làm gì** (mặc định 0). `AddCaller()` đã bật sẵn trong config; thêm lần nữa vô hại. | `[nguồn]` |
+| 7 | §3 JSON mẫu `"ts": "2026-05-01T10:30:45.123Z"`, `"elapsed": "2.3ms"` | Đầu ra production | Production EncoderConfig: **`EncodeDuration: SecondsDurationEncoder`** ⇒ `zap.Duration` ra **số giây (ví dụ `0.0023`)**, không phải chuỗi `"2.3ms"`; `EncodeTime` mặc định **Epoch** (bài ghi đè sang ISO8601 nên `ts` đúng định dạng nếu đã đặt như trong code). Mẫu JSON trong bài **không khớp** với cấu hình đưa ra. | `[nguồn]` |
+| 8 | §3 `zap.ParseAtomicLevel(level)` | Hàm | Trang `config.go` đã đọc không chứa hàm này; **chưa xác nhận tồn tại**. Hàm tôi biết chắc theo docs thường dùng là `zap.NewAtomicLevelAt(...)` / `AtomicLevel.UnmarshalText`. Hãy kiểm tên trong phiên bản bạn dùng. | `[chưa chạy]` |
+| 9 | §3 `GetDocument`: biến `start` | Dùng `time.Since(start)` | `start` **chưa khai báo** ⇒ không biên dịch. Thêm `start := time.Now()`. | `[mô hình]` |
+| 10 | §3 bảng "Zap vs slog" | "slog: Good" | **`log/slog` có trong stdlib từ Go 1.21** nên với dự án mới là lựa chọn mặc định hợp lý; bài chỉ cho "Good". Đã chạy: `slog.NewJSONHandler` in `"elapsed":2300000` — **Duration thành số nano-giây** (không phải chuỗi), `TextHandler` in `elapsed=2.3ms`; `AddSource` cho `"source":{"function","file","line"}`; **`go vet` bắt lỗi** `call to slog.Logger.Info missing a final value` khi truyền đối số lẻ. Hiệu năng zap vs slog: **không đo**. | `[chạy]` |
+| 11 | Tip 4 "không log dữ liệu nhạy cảm" | Cảnh báo | Đã chạy: `slog` in **`"pwd":"secret"` nguyên văn** — logger không tự che gì. Dùng kiểu `LogValuer` che giá trị (xem Bài 43 hàng `%+v`), hoặc `ReplaceAttr`. Chính email (ví dụ trong mẫu "user login") cũng là dữ liệu cá nhân — cân nhắc băm. | `[chạy]` |
+| 12 | §4 `span.SetStatus(codes.Ok, "")` | Đặt Ok khi thành công | Spec OTel: **thư viện instrumentation "SHOULD NOT" đặt Ok** (để `Unset`); ứng dụng *được phép* đặt Ok, và Ok là **cuối cùng** (không thể đổi lại). Với mã ứng dụng không bắt buộc; nhiều đội để `Unset`. Với `codes.Error` thì `SetStatus` + `RecordError` đúng như bài. | `[nguồn]` |
+| 13 | §4 `AlwaysSample` vs "10% prod" + Tip 5 "luôn sample nếu error" | Cấu hình | `TraceIDRatioBased` quyết định **trước khi biết có lỗi** (head sampling), nên **không thể** "luôn lấy mẫu khi có lỗi" chỉ bằng sampler; cần tail sampling ở Collector. Bài viết "ParentBased + TraceIDRatio" chỉ giúp nhất quán với trace cha. (Spec sampler chưa đọc trong lượt này — dựa vào định nghĩa head sampling.) | `[mô hình]` `[chưa chạy]` |
+| 14 | §5 `documentsCreated ... []string{"owner_id","status"}` | Nhãn Prometheus | `owner_id` là nhãn **cardinality cao** (một chuỗi thời gian cho mỗi chủ sở hữu) ⇒ bộ nhớ Prometheus phình. Chỉ dùng nhãn tập hữu hạn (status, method). `c.FullPath()` đúng (mẫu route, không phải URL thật); với route không khớp nó trả chuỗi rỗng — kiểm. | `[mô hình]` `[chưa chạy]` |
+| 15 | §5 `/metrics` cùng cổng, không auth | Endpoint | Đặt sau cùng router có `JWTMiddleware` sẽ bị chặn; mở công khai thì lộ số liệu — nên dùng cổng/management riêng. | `[mô hình]` |
+| 16 | §4 `semconv.SchemaURL` + `otelgin` + `otelgorm` | Import | Không tải được; tên package semconv có **phiên bản trong đường dẫn** (`.../semconv/v1.x`), `otelgin` thuộc `go.opentelemetry.io/contrib`. Số phiên bản chính xác **chưa kiểm** ⇒ copy bài sẽ cần chỉnh import. | `[chưa chạy]` |
+| 17 | §1 "OTEL: auto-instrument Gin + GORM + HTTP client" | Tóm tắt | Là mô tả khả năng; từng gói chưa kiểm. Prometheus/Zap/OTel là ba hệ độc lập — đừng nhầm "tự động" với "không cần cấu hình". | `[chưa chạy]` |
+
+### Mẫu dùng ngay (chạy được: stdlib `slog`)
+
+```go
+type Secret string
+func (Secret) LogValue() slog.Value { return slog.StringValue("***") }
+
+l := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{AddSource: true}))
+l.Info("login", "email_hash", h, "pwd", Secret("hunter2")) // mật khẩu hiển thị ***
+```
+Đoạn trên dùng chức năng `LogValuer` đã có trong `slog` (cơ chế đã thấy trong docs); **ví dụ cụ thể chưa chạy riêng** — hãy tự chạy rồi ghi `[chạy]`.
+
+### Bẫy người mới
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| Tin `${VAR}` trong YAML | mật khẩu = chuỗi `${...}` | `BindEnv` + kiểm bắt buộc |
+| Mẫu JSON log không khớp config | dashboard parse sai | kiểm đầu ra thật |
+| Nhãn Prometheus `owner_id` | cardinality nổ | nhãn hữu hạn |
+| Head sampling mà muốn "luôn lấy lỗi" | mất trace lỗi | tail sampling ở Collector |
+| Log mật khẩu | rò bí mật | `LogValuer`/`ReplaceAttr` |
+| `slog` đối số lẻ | log sai | chạy `go vet` |
+
+### Lab & tự kiểm tra
+1. Viết cấu hình bằng `slog` với `ReplaceAttr` che mọi khoá tên `password|token|secret`; kiểm thử bằng bảng.
+2. Đặt Viper (cần mạng): thử `${VAR}` trong YAML, `BindEnv`, và ghi kết quả — chỉ khi đó mới đổi nhãn.
+3. [ ] Vì sao `elapsed` không phải chuỗi trong zap production? [ ] Head vs tail sampling? [ ] Vì sao `owner_id` không nên là nhãn?

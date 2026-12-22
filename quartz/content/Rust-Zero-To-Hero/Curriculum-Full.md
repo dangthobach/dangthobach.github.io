@@ -9,6 +9,44 @@ tags: []
 
 # Rust Web Application — Full Curriculum
 
+> [!info] Đồng bộ 22/12/2026 — đọc trước khi dùng file này
+> Curriculum này được viết 12/04/2026 khi series mới có Bài 1–4. Nay series đã mở rộng tới **Bài 61** (chi tiết thật nằm ở bảng ánh xạ bên dưới), thứ tự học "[5]…[16]" ở cuối file là **bản cũ**, không còn khớp số bài. Baseline toolchain hiện hành: **Rust 1.100.1 / Edition 2024** → [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms|Bài 60]] và [[Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive|Bài 61]]; phần kiểm chứng chạy thật dùng rustc 1.97.0. Nội dung gốc bên dưới được **giữ nguyên**.
+
+> [!tip] Nhãn
+> `[chạy]` đã chạy thật · `[nguồn]` lấy từ crate/`cargo search` · `[chưa chạy]` chưa kiểm chứng.
+
+## Ánh xạ Layer → Bài thực tế (theo tên file trong thư mục)
+
+| Layer / chủ đề của file này | Bài hiện có |
+|---|---|
+| Layer 0 — ngôn ngữ nền | [[Rust-Zero-To-Hero/Bai-1-Ownership-Mindset\|Bài 1]], [[Rust-Zero-To-Hero/Bai-2-Borrowing-Multi-threading\|2]], [[Rust-Zero-To-Hero/Bai-3-Struct-Enum-Trait\|3]], [[Rust-Zero-To-Hero/Bai-3b-Pattern-Matching-Advanced\|3b]], [[Rust-Zero-To-Hero/Bai-3c-Standard-Traits-Conversions\|3c]], [[Rust-Zero-To-Hero/Bai-3d-Operator-Overloading\|3d]], [[Rust-Zero-To-Hero/Bai-4-Error-Handling-Collections\|4]], [[Rust-Zero-To-Hero/Bai-4b-Collections-Deep-Dive\|4b]], [[Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals\|4c]] |
+| Layer 1 — Language deep dive (1.1–1.7) | [[Rust-Zero-To-Hero/Bai-5-Lifetimes\|Bài 5]], [[Rust-Zero-To-Hero/Bai-6-Generics-Traits-Advanced\|6]], [[Rust-Zero-To-Hero/Bai-7-Closures-Iterators\|7]], [[Rust-Zero-To-Hero/Bai-8-Smart-Pointers-Error-Design\|8]], [[Rust-Zero-To-Hero/Bai-18-Type-System-Advanced\|18]], [[Rust-Zero-To-Hero/Bai-19-Unsafe-FFI\|19]], [[Rust-Zero-To-Hero/Bai-20-Macro-System\|20]], [[Rust-Zero-To-Hero/Bai-23-Workspace-Architecture\|23]], [[Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced\|23b]], [[Rust-Zero-To-Hero/Bai-46-Pointer-Mental-Model\|46]] |
+| Layer 2 — Tokio / async | [[Rust-Zero-To-Hero/Bai-9-Async-Tokio\|Bài 9]], [[Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced\|9b]], [[Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual\|9c]], [[Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin\|21]], [[Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency\|22]], [[Rust-Zero-To-Hero/Bai-50-Tokio-1.52-Runtime-Update\|50]] |
+| Layer 3 — Axum / Tower | [[Rust-Zero-To-Hero/Bai-10-Axum-Core\|Bài 10]], [[Rust-Zero-To-Hero/Bai-11-Axum-Middleware-Error\|11]], [[Rust-Zero-To-Hero/Bai-24-Axum-Advanced\|24]], [[Rust-Zero-To-Hero/Bai-25-ActixWeb\|25]], [[Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update\|51]], [[Rust-Zero-To-Hero/Bai-52-Actix-Web-2026-Update\|52]] |
+| Layer 4 — Integration (DB, Serde, JWT, Kafka, gRPC, cache, validation) | [[Rust-Zero-To-Hero/Bai-12-SQLx-Database\|Bài 12]], [[Rust-Zero-To-Hero/Bai-13-Serde-Reqwest-JWT\|13]], [[Rust-Zero-To-Hero/Bai-14-Kafka-rdkafka\|14]], [[Rust-Zero-To-Hero/Bai-26-SQLx-Advanced\|26]], [[Rust-Zero-To-Hero/Bai-27-Diesel\|27]], [[Rust-Zero-To-Hero/Bai-28-Tonic-GRPC\|28]], [[Rust-Zero-To-Hero/Bai-30-Validation\|30]], [[Rust-Zero-To-Hero/Bai-31-Redis-Caching\|31]], [[Rust-Zero-To-Hero/Bai-33-Background-Jobs\|33]], [[Rust-Zero-To-Hero/Bai-53-SQLx-0.8-Diesel-2.3-Update\|53]], [[Rust-Zero-To-Hero/Bai-54-Tonic-0.14-Production-gRPC\|54]] |
+| Layer 5 — Production (config, tracing, test, deploy, security, resilience) | [[Rust-Zero-To-Hero/Bai-15-Config-Tracing-Testing\|Bài 15]], [[Rust-Zero-To-Hero/Bai-15b-Testing-Documentation-Deep-Dive\|15b]], [[Rust-Zero-To-Hero/Bai-15c-Logging-Ecosystem-Request-Logging\|15c]], [[Rust-Zero-To-Hero/Bai-16-Deployment\|16]], [[Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing\|23c]], [[Rust-Zero-To-Hero/Bai-32-Security\|32]], [[Rust-Zero-To-Hero/Bai-34-OpenTelemetry\|34]], [[Rust-Zero-To-Hero/Bai-35-Resilience\|35]], [[Rust-Zero-To-Hero/Bai-39-Security-Production\|39]] |
+| Hiệu năng | [[Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance\|Bài 17]], [[Rust-Zero-To-Hero/Bai-8b-Cache-Eviction-Policies\|8b]], [[Rust-Zero-To-Hero/Performance-Pitfalls-Rust\|Performance Pitfalls]] |
+| Full-stack Rust (frontend/WASM) — **không có trong file gốc** | [[Rust-Zero-To-Hero/Bai-29-Leptos\|Bài 29]], [[Rust-Zero-To-Hero/Bai-36-Dioxus-Core\|36]], [[Rust-Zero-To-Hero/Bai-37-Dioxus-Advanced\|37]], [[Rust-Zero-To-Hero/Bai-38-Dioxus-Desktop-Mobile\|38]], [[Rust-Zero-To-Hero/Bai-40-Global-State\|40]], [[Rust-Zero-To-Hero/Bai-41-Auth-SSR\|41]], [[Rust-Zero-To-Hero/Bai-42-JS-Interop\|42]], [[Rust-Zero-To-Hero/Bai-43-Form-Validation\|43]], [[Rust-Zero-To-Hero/Bai-44-Styling-Pipeline\|44]], [[Rust-Zero-To-Hero/Bai-45-Background-Caching\|45]], [[Rust-Zero-To-Hero/Bai-55-Leptos-0.8-Migration\|55]], [[Rust-Zero-To-Hero/Bai-56-Dioxus-0.7-to-0.8-Watchlist\|56]] |
+| Cập nhật công nghệ 2026 | [[Rust-Zero-To-Hero/Bai-47-Rust-Changelog-2026-Deep-Dive\|Bài 47]], [[Rust-Zero-To-Hero/Bai-48-Rust-1.97-Technology-Update\|48]], [[Rust-Zero-To-Hero/Bai-49-Rust-Framework-Radar-2026\|49]], [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms\|60]], [[Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive\|61]] |
+| Capstone | [[Rust-Zero-To-Hero/Bai-57-DuAn-CLI-Log-Parser\|Bài 57]], [[Rust-Zero-To-Hero/Bai-58-DuAn-Axum-Postgres-FullStack\|58]], [[Rust-Zero-To-Hero/Bai-59-DuAn-Concurrent-Pipeline-Vs-Go\|59]] |
+
+> [!note] Giới hạn
+> Bảng ánh xạ dựa trên **tên file** (đã đối chiếu với danh sách file thật trong thư mục), không phải đọc lại toàn bộ từng bài ở bước này; chủ đề "2.3 channel" và "5.3 graceful shutdown" trải ở nhiều bài (9, 9b, 22, 35, 58…).
+
+## Đính chính cho nội dung gốc (22/12/2026)
+
+| # | Mục | Nội dung gốc | Đính chính | Nhãn |
+|---|-----|--------------|------------|------|
+| 1 | §5.4 Testing — "Integration test với `axum::test` — `TestClient`" | Gợi ý API | **Không có `axum::test`/`TestClient` public.** Trong axum 0.8.9, `test_helpers` được khai báo `#[cfg(any(test, feature = "__private"))]` — chỉ dùng nội bộ cho test của chính axum. Cách đúng cho ứng dụng: `tower::ServiceExt::oneshot` trên `Router` (đã dùng ở Bài 58) hoặc crate `axum-test` (hiện `cargo search` trả về **22.0.0-rc.1**, pre-release). | `[nguồn]` `[chạy]` |
+| 2 | §3.1 Path params / `Router` | Không nêu cú pháp | Từ axum 0.8 route dùng **`/{id}`**, không dùng `/:id` (đã chạy: `/:id` panic lúc khởi động — Bài 58). | `[chạy]` |
+| 3 | Stack target "Axum + SQLx + Tokio + Tower + Serde" | Không ghi phiên bản | Phiên bản đã kiểm chứng 22/12/2026: axum **0.8.9**, tokio **1.55.0**, sqlx **0.9.1**, tower 0.5.3, tower-http 0.7.1. Các crate nhắc trong file: `config` 0.15.27, `dotenvy` 0.15.7, `jsonwebtoken` 12.0.0, `mockall` 0.15.0, `metrics` 0.25.1, `anyhow` 1.0.105, `tokio-util` 0.7.20 (nơi có `CancellationToken`). Chưa chạy API của `config`, `jsonwebtoken`, `mockall`, `metrics`. | `[nguồn]` · `[chưa chạy]` |
+| 4 | §4.1 SQLx — `query!` compile-time | Mô tả chung | Từ sqlx 0.9, mọi hàm `query*()` nhận `impl SqlSafeStr` (chỉ `&'static str` hoặc `AssertSqlSafe(..)`) — xem Bài 53. | `[chạy]` |
+| 5 | §5.3 Graceful shutdown — "`tokio::signal` — SIGTERM handling" | Mục tiêu đúng | Lưu ý bẫy ở Bài 58: chỉ gọi `tokio::signal::ctrl_c()` **không** bắt SIGTERM (process thoát ngay, exit 143); phải dùng `signal(SignalKind::terminate())`. | `[chạy]` |
+| 6 | §3.4 `TimeoutLayer` | Liệt kê | `TimeoutLayer::new` trong tower-http 0.7.1 bị `#[deprecated]` (từ 0.6.7): dùng `TimeoutLayer::with_status_code`. | `[chạy]` `[nguồn]` |
+| 7 | "Thứ tự học đề xuất" [5]…[16] | Lộ trình cũ | Đã được thay bằng lộ trình theo wave ở [[Rust-Zero-To-Hero/Lộ-trình-Tổng-quan\|Lộ-trình-Tổng-quan]] và kế hoạch ở [[Rust-Zero-To-Hero/Plan-Framework-Mastery\|Plan-Framework-Mastery]]; số bài trong sơ đồ không còn khớp. | — |
+| 8 | Liên kết cuối file `[[MOC-Rust]]`, `[[MOC-Concurrency]]`, `[[MOC-Java]]` | Link không có tiền tố thư mục | Chưa kiểm tra tồn tại — sẽ đối chiếu ở bước kiểm tra liên kết toàn vault. | `[chưa chạy]` |
+
+
 > Technology Update 2026: [[Rust-Zero-To-Hero/Bai-49-Rust-Framework-Radar-2026|Framework Radar]] → [[Rust-Zero-To-Hero/Bai-50-Tokio-1.52-Runtime-Update|Tokio]] → [[Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update|Axum]] → [[Rust-Zero-To-Hero/Bai-52-Actix-Web-2026-Update|Actix]] → [[Rust-Zero-To-Hero/Bai-53-SQLx-0.8-Diesel-2.3-Update|Database]] → [[Rust-Zero-To-Hero/Bai-54-Tonic-0.14-Production-gRPC|gRPC]] → [[Rust-Zero-To-Hero/Bai-55-Leptos-0.8-Migration|Leptos]] → [[Rust-Zero-To-Hero/Bai-56-Dioxus-0.7-to-0.8-Watchlist|Dioxus]]
 
 Mục tiêu: Đủ năng lực triển khai production-grade web application bằng Rust.

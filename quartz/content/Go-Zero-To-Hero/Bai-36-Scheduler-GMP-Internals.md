@@ -9,6 +9,88 @@ tags: []
 
 # Bài 36: Go Scheduler Internals — GMP State Machine, Preemption & Correctness
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, 2 vCPU. `[nguồn]` ở bài này chủ yếu là **đọc trực tiếp source `runtime/proc.go` của Go 1.24.7** (đã cài local) — source đổi giữa các bản nên con số/thứ tự có thể khác ở 1.26/1.27. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Bạn **không cần** thuộc scheduler để viết Go tốt; bài này giúp bạn (1) đọc được `GODEBUG=schedtrace`, (2) biết vì sao 1000 goroutine ngủ không cần 1000 thread nhưng 50 syscall chặn thì cần ~50 thread, (3) hiểu vòng lặp CPU thuần vẫn bị ngắt. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-3-Goroutines-Channels|Bài 3]]. Đọc nhanh phần "Bảng tra nhanh" ở §2, bỏ qua chi tiết nếu mới học.
+
+```mermaid
+flowchart LR
+  G[G goroutine] -->|chạy trên| P[P giấy phép = GOMAXPROCS]
+  P -->|gắn 1-1 tức thời| M[M thread OS]
+  M -->|syscall chặn lâu| H[sysmon retake → handoffP → M khác nhận P]
+  S[sysmon, không cần P] -->|G chạy ≥10ms| X[preempt: cờ + SIGURG]
+```
+**Mẹo nhớ:** *P = quyền chạy Go code (cố định); M = thread (co giãn); sysmon = người gác không cần P.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §2 thứ tự `findRunnable()` | 8 bước | Source 1.24.7 (`findRunnable`): trace reader → **GC worker (nếu đang mark)** → mỗi 61 tick lấy global → **wake finalizer G** → local runq (`runnext` được xử lý bên trong `runqget`) → global → netpoll không chặn → steal (chỉ khi được phép spin) → **idle mark worker** → trả P và chặn (kiểm lại global + netpoll chặn). Bài gốc bỏ sót GC worker/finalizer/idle-mark; còn lại đúng hướng. | `[nguồn]` |
+| 2 | §2 "1/61" | `schedtick%61==0` | Chính xác: điều kiện là `pp.schedtick%61 == 0 && sched.runqsize > 0` (chỉ khi global **có** G). | `[nguồn]` |
+| 3 | §1.3 local runq "tối đa 256" | Số liệu | Đúng: `runq [256]guintptr`. | `[nguồn]` |
+| 4 | §1.2 "giới hạn cứng 10.000 M" | Số liệu | Đúng: `sched.maxmcount = 10000` (đổi bằng `debug.SetMaxThreads`). | `[nguồn]` |
+| 5 | §1.2/§0 "M có thể nhiều hơn P" | Mô tả | Đã chạy: `GOMAXPROCS=2`, 50 goroutine chặn trong `syscall.Read` (pipe) ⇒ **53 thread** (nền: 4), và goroutine khác vẫn chạy (kênh phản hồi **12 µs**). | `[chạy]` |
+| 6 | §1.2 (thiếu) | I/O mạng/pipe | Không phải I/O nào cũng cần thread: 50 goroutine chặn trong `os.File.Read` của `os.Pipe()` ⇒ vẫn **4 thread** (đi qua netpoller). File thường (đĩa) chặn thật. | `[chạy]` |
+| 7 | §4 "sysmon retake khi syscall > 20µs" | Ngưỡng cố định | **Không chính xác.** Source: P ở `_Psyscall` bị retake sau **ít nhất 1 tick của sysmon (≥20 µs)**, nhưng bị bỏ qua nếu `runqempty(pp)` **và** có M đang spin/P rảnh **và** chưa quá **10 ms** từ lúc vào syscall. Tức: có việc chờ hoặc không còn thread/P rảnh ⇒ lấy sớm; không ⇒ chờ đến 10 ms. | `[nguồn]` |
+| 8 | §4 "compiler chèn `entersyscall`" | Cơ chế | Không phải compiler: các hàm của package `syscall` (vd `syscall.Syscall`) gọi `runtime_entersyscall()` qua `linkname` (`syscall_linux.go`). Cgo gọi `entersyscall()` trong `cgocall`. | `[nguồn]` |
+| 9 | §4 "`entersyscallblock` dùng cho cgocall block dài" | Mô tả | **Sai.** `cgocall` dùng `entersyscall()`. `entersyscallblock()` được gọi ở các chỗ như `notetsleepg` (`lock_futex.go`, `lock_sema.go`), một số hàm Solaris/AIX/Darwin. | `[nguồn]` |
+| 10 | §5 vòng lặp sysmon | "20µs → 10ms" | Đúng, chi tiết: bắt đầu 20 µs; **sau hơn 50 chu kỳ không đánh thức ai** thì nhân đôi, trần 10 ms. Ép GC: `forcegcperiod = 2 phút`. | `[nguồn]` |
+| 11 | §5/§6 "G chạy CPU liên tục >10ms" | Ngưỡng | Đúng `forcePreemptNS = 10ms`, tính theo **cùng `schedtick`** — nghĩa là chuỗi goroutine nối nhau qua `runnext` cũng dùng chung một time-slice 10 ms. | `[nguồn]` |
+| 12 | §6.2 async preempt dùng `SIGURG` | Mô tả | Đúng: `sigPreempt = _SIGURG`. | `[nguồn]` |
+| 13 | §6.2 G bị preempt "đẩy về `_Grunnable`" | Chi tiết thiếu | Cụ thể: `gopreempt_m → goschedImpl → globrunqput`: G bị preempt vào **global run queue** (rồi `wakep`), không về local. Có cả trạng thái **`_Gpreempted`** dùng cho preempt do GC/stop. | `[nguồn]` |
+| 14 | §6 hiệu ứng thực tế | Mô tả | Đã chạy (`GOMAXPROCS=1`, một goroutine vòng lặp thuần không gọi hàm): mặc định goroutine khác chạy ngay (**<1 ms**). Với `GODEBUG=asyncpreemptoff=1` chương trình **không bao giờ tiến triển** — tôi phải dừng sau >120 s (kể cả `time.After(3s)` trong `main` không bắn được vì `main` không được xếp lịch). | `[chạy]` |
+| 15 | §3.1 "spinning M ≈ số P idle" | Giới hạn | **Sai công thức.** Source: được spin khi `2*nmspinning < gomaxprocs - npidle`, tức số M đang spin **≤ nửa số P đang bận**. | `[nguồn]` |
+| 16 | §3 steal | "steal một nửa, random" | Đúng. Chi tiết: duyệt `stealOrder` ngẫu nhiên (`cheaprand`), **4 lần thử** (`stealTries = 4`); timers và `runnext` của P khác chỉ được lấy ở **lần thử cuối**; lấy `n - n/2`. | `[nguồn]` |
+| 17 | §7 "lock-free CAS" | Mô tả | Đúng: `runqgrab` dùng `atomic.LoadAcq/CasRel` trên `runqhead`; còn global queue dùng `sched.lock`. | `[nguồn]` |
+| 18 | §1.3 `runtime.GOMAXPROCS` | "mặc định = NumCPU" | Đã chạy: `NumCPU 2 GOMAXPROCS 2`; `GOMAXPROCS=1 ./t` ⇒ `1`. **Go 1.25** làm GOMAXPROCS mặc định **nhận biết giới hạn CPU của cgroup/container** (và cập nhật động) — quan trọng cho pod K8s; cần đọc release notes khi dùng 1.25+. | `[chạy]` · `[nguồn]` (1.25) |
+| 19 | Bài tập 3 | 1000 goroutine `Sleep`, 1 P | Đã chạy: **tổng 200 ms** (không phải 200 s), 4 thread. Sleep không giữ P. | `[chạy]` |
+| 20 | Bài tập 4 / công cụ | `schedtrace` | `GODEBUG=schedtrace=200 ./prog` in dòng kiểu `SCHED 0ms: gomaxprocs=2 idleprocs=1 threads=4 spinningthreads=0 needspinning=0 idlethreads=2 runqueue=0 [0 0]` (đã chạy). Thêm `scheddetail=1` để xem từng G/M/P. | `[chạy]` |
+| 21 | Ngoài phạm vi | Phát hiện goroutine rò rỉ | Go **1.27**: `goroutineleak` GA (profile phát hiện goroutine bị chặn vĩnh viễn) — bổ sung công cụ chẩn đoán cho các bài về channel. | `[nguồn]` (release notes 1.27) · `[chưa chạy]` |
+
+## 2. Bảng tra nhanh (cho người mới)
+
+| Câu hỏi | Trả lời ngắn |
+|---|---|
+| Có bao nhiêu goroutine chạy song song thật? | ≤ `GOMAXPROCS` (số P) |
+| 100 000 goroutine có cần 100 000 thread? | Không; chỉ khi chúng **chặn trong syscall** (không qua netpoller) |
+| Vòng lặp CPU thuần có làm treo chương trình? | Không từ Go 1.14 (preempt qua `SIGURG`) |
+| `time.Sleep` có chiếm P không? | Không |
+| Dùng `runtime.Gosched()` khi nào? | Hiếm; nhường P chủ động |
+| Đo ở đâu? | `GODEBUG=schedtrace=…`, `go tool trace`, pprof |
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Nghĩ "nhiều goroutine = nhiều thread" | sợ tạo goroutine | goroutine rất nhẹ; theo dõi `threads` khi có syscall chặn |
+| Gọi syscall/cgo chặn hàng loạt | số thread tăng (đã thấy 53) | giới hạn song song bằng semaphore/worker pool |
+| Chỉnh `GOMAXPROCS` thủ công trong container | CPU throttle | dùng Go ≥1.25 (cgroup-aware) hoặc đặt theo limit |
+| Cho rằng `asyncpreemptoff` là an toàn | treo như đã thấy | chỉ để chẩn đoán |
+| Đọc con số "20µs/61/10ms" như hằng số API | sai khi đọc bản mới | luôn nhớ đây là chi tiết triển khai, kiểm lại source |
+
+## 4. Lab & đáp án gợi ý
+1. Chạy `sleep`, `syscall`, `pipe` như ở trên; so sánh số `threads` (4 / 53 / 4).
+2. Chạy vòng lặp thuần với và không có `GODEBUG=asyncpreemptoff=1` (**đặt `timeout 20` để tự dừng**).
+3. Chạy một server HTTP nhỏ + `go tool trace` để thấy `syscall`/`netpoll`.
+4. Đọc `retake()` trong `runtime/proc.go` và so với §4 của bài.
+**Gợi ý 2:** dùng `timeout 20 ./t preempt` để khỏi phải tự `kill`.
+
+## 5. Tự kiểm tra
+- [ ] Vì sao 50 goroutine chặn trong `syscall.Read` tạo ~50 thread còn `os.Pipe` + `Read` thì không?
+- [ ] Ngưỡng retake syscall là bao nhiêu và điều kiện nào làm nó dài ra?
+- [ ] G bị preempt đi vào hàng đợi nào?
+- [ ] Giới hạn số M spinning là gì?
+- [ ] GOMAXPROCS mặc định khác gì ở Go 1.25?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (Go 1.24.7, 2 vCPU):** 1000 sleeper/1 P (200 ms, 4 thread), 50 syscall chặn (53 thread, goroutine khác vẫn chạy 12 µs), 50 pipe qua netpoller (4 thread), preempt vòng lặp thuần (ngay) và `asyncpreemptoff=1` (treo >120 s, tôi dừng bằng pid), `schedtrace`, GOMAXPROCS env.
+> **Đối chiếu source `runtime/proc.go` 1.24.7:** 61 tick, runq 256, maxmcount 10000, sysmon 20µs→10ms, retake, forcePreemptNS 10 ms, SIGURG, `goschedImpl` → global, `stealTries=4`, steal half, giới hạn spinning, `entersyscallblock`, forcegc 2 phút.
+> **Theo tài liệu:** GOMAXPROCS cgroup-aware 1.25, `goroutineleak` 1.27. **Không chạy:** Go ≥1.25.
+
+
 > **Mục tiêu:** Bài 3 đã giới thiệu GMP ở mức "bức tranh tổng quan" (G/M/P là gì, work stealing tồn tại). Bài này đi sâu vào **cơ chế đảm bảo đúng đắn**: làm sao runtime chắc chắn tại một thời điểm không có nhiều hơn `GOMAXPROCS` OS thread đang chạy Go code cùng lúc, làm sao goroutine chạy CPU dài bị ngắt mà không cần tự nguyện yield, và làm sao hàng nghìn goroutine tranh nhau P/M mà không cần một global lock khổng lồ làm nghẽn toàn bộ scheduler.
 >
 > **Level:** Advanced (đọc sau Bài 3 — cần nền GMP cơ bản, netpoller, channel)

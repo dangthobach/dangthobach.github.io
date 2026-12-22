@@ -11,6 +11,37 @@ updated: 2026-05-06
 
 # Bài 41: Auth Flow — Cookie, SSR Hydration & Protected Routes
 
+> [!info] Phiên bản kiểm tra — 2026-12-22
+> Đã đối chiếu với **axum 0.8.9**, **axum-extra 0.12.6**, **jsonwebtoken 12.0.0**, **leptos 0.8.23 + leptos_router 0.8 + leptos_axum 0.8.10**, **dioxus 0.7.10**, **tower-sessions 0.15.0**, rustc 1.97.0. Nội dung gốc **giữ nguyên bên dưới**; sửa đổi nằm ở bảng "Đính chính".
+
+> [!warning] Đính chính (Bài 41) — nhãn: `[chạy]` compile + chạy/gọi HTTP thật · `[đo]` có số đo · `[nguồn]` theo mã nguồn/tài liệu · `[mô hình]` lập luận · `[chưa chạy]`
+>
+> | # | Vị trí | Vấn đề | Cách sửa | Nhãn |
+> |---|---|---|---|---|
+> | 1 | §1.3 `build_router` | **Lỗi nghiêm trọng.** `.layer()` chỉ bọc các route đã khai báo *trước* nó, và `require_role` được gắn sau cùng nên bọc **toàn bộ router, gồm cả `/auth/login`**, cả fallback 404. Mà `require_role` cần `Extension<AuthUser>` (chưa ai chèn) → **mọi request trả 500** (đo: `/auth/login` 500, `/api/documents` 500 dù đã đăng nhập, `/admin/users` 500). Ngoài ra `/admin/users` được thêm *sau* `require_auth` nên không được bảo vệ bởi nó | Tách router theo nhóm rồi `merge`. Với nhóm admin: `.layer(require_role(..))` **trước**, rồi `.layer(from_fn_with_state(.., require_auth))` **sau** (layer thêm sau nằm ngoài, chạy trước). Kết quả đo: `/health` 200; login sai 401; không cookie → 401 cả 2 route; user thường: `/api/documents` 200, `/admin/users` **403**; admin: 200/200 | `[chạy]` |
+> | 2 | §1.1 `JwtService::new` | `EncodingKey::from_secret` / `DecodingKey::from_secret` ở jsonwebtoken **12.0.0 trả `Result`** → E0308 | `...from_secret(secret.as_bytes()).unwrap()` (hoặc cho `new` trả `Result`). Cần bật một crypto backend: feature `rust_crypto` hoặc `aws_lc_rs` (Cargo ghi `jsonwebtoken = "9"` đã cũ) | `[chạy]` |
+> | 3 | §1.1 Cargo | `axum-extra = "0.9"` đã cũ; bản hiện tại **0.12.6** (feature `cookie`), tương thích axum 0.8. Đã chạy login/logout đúng trên 0.12.6 | Cập nhật version | `[chạy]` |
+> | 4 | §1.2 login | Đăng nhập thành công trả đúng `Set-Cookie: auth_token=…; HttpOnly; SameSite=Lax; Secure; Path=/; Max-Age=86400`; sai mật khẩu 401 | Giữ nguyên | `[chạy]` |
+> | 5 | §1.2 logout | `jar.remove(cookie)` **chỉ phát `Set-Cookie` xoá khi request gửi kèm cookie đó**. Không có cookie → 200 nhưng `set-cookie=[]` (vô hại). Có cookie → `auth_token=; HttpOnly; Secure; Path=/; Max-Age=0; Expires=<quá khứ>` | Giữ nguyên; chỉ cần biết hành vi này khi viết test | `[chạy]` |
+> | 6 | §1.3 `require_role` | Kiểu trả về `impl Fn(..)->Pin<Box<..>> + Clone` compile và chạy được với `middleware::from_fn` (xem #1) — nhưng *phụ thuộc* thứ tự layer: phải nằm **trong** `require_auth` | Xem #1 | `[chạy]` |
+> | 7 | §2.1 Leptos server fn | `ServerFnError::ServerError("..".into())` → E0282/E0283 (không suy ra được tham số `E`) | `ServerFnError::new("..")` (không `.into()`) | `[chạy]` |
+> | 8 | §2.2 `AuthContext` | `Resource::new(\|\| (), \|_\| get_current_user())` có kiểu `Resource<Result<Option<AuthUser>, ServerFnError>>`, không phải `Resource<Option<AuthUser>>` → E0308 | Sửa kiểu field: `Resource<Result<Option<AuthUser>, ServerFnError>>` | `[chạy]` |
+> | 9 | §2.2 Router | `<Route path="/" view=HomePage />` → E0277 (`&str` không phải `PossibleRouteMatch`). Leptos Router 0.8 dùng macro `path!` | `path=path!("/")`, `path=path!("/login")`… | `[chạy]` |
+> | 10 | §2.3 `ProtectedRoute` | Component tự viết `<ProtectedRoute path=.. view=..>` **không thể** đặt làm con của `<Routes>` (`impl IntoView: MatchNestedRoutes` không thoả → E0277) | Dùng wrapper có `children`: `<Route path=path!("/dashboard") view=\|\| view!{ <ProtectedRoute><Dashboard/></ProtectedRoute> } />`, với `ProtectedRoute(children: ChildrenFn)`. Bản sửa của `ProtectedRoute`, `AdminRoute`, `LoginPage` compile được | `[chạy]` |
+> | 11 | §2.3 import | `use leptos_router::*;` không còn đưa `Route`, `Routes`, `Router`, `Redirect`, `use_navigate` vào phạm vi (9 lỗi E0425) | `use leptos_router::{components::*, hooks::use_navigate, path};` | `[chạy]` |
+> | 12 | §3.1 Dioxus | `server_context()` **không còn tồn tại** (E0425). Thay bằng `dioxus::fullstack::FullstackContext`: ghi header `FullstackContext::current().unwrap().add_response_header(SET_COOKIE, value)`; đọc request `ctx.parts_mut().headers` (hoặc `FullstackContext::extract::<CookieJar,_>()`). `#[server(Login)]` còn compile nhưng cảnh báo deprecated: bỏ tên struct, dùng `#[server]` hoặc `#[post("/api/login")]` | Bản sửa compile với `--features server` | `[chạy]` (compile; chưa gọi qua HTTP) |
+> | 13 | §3.2 imports | `use dioxus_router::prelude::*;` → E0432 (đã bỏ ở 0.7); dùng `dioxus::prelude::*` với feature `router` (như Bài 36) | Xoá dòng import | `[chạy]` |
+> | 14 | §3.2 `Login` | `match { Ok(_) => nav.push(..), Err(e) => error.set(..) }` → E0308 (`push` trả `Option<ExternalNavigationFailure>`, nhánh kia trả `()`) | `Ok(_user) => { nav.push(Route::Dashboard {}); }` | `[chạy]` |
+> | 15 | §3.2 `AuthGuard` | Gọi `use_context_provider` bên trong nhánh `match` là **hook có điều kiện**: vi phạm quy tắc hook của Dioxus (số hook đổi giữa các lần render). Compile được nhưng dễ lỗi lúc chạy | Gọi `use_context_provider` ở đầu hàm (vd. một `Signal<Option<AuthUser>>` rồi `set` khi resource resolve) | `[mô hình]` |
+> | 16 | §4.1 Session | `axum-sessions 0.6.1` **kéo theo axum 0.6.20** (`cargo tree`: 2 phiên bản axum cùng lúc) → không dùng được với axum 0.8, crate không còn được duy trì | Dùng **tower-sessions 0.15.0**: `SessionManagerLayer::new(MemoryStore::default())`, extractor `Session`, `session.insert("user", ..).await`, `session.get::<T>("user").await`. Đã chạy: 401 khi chưa có session → login phát `id=…; HttpOnly; SameSite=Lax; Path=/` → 200. Production dùng store Redis thay `MemoryStore` | `[chạy]` |
+> | 17 | §4.1 | Khoá `b"super-secret-key-min-64-bytes-long-for-security!"` chỉ minh hoạ — không hard-code | Đọc từ cấu hình/secret manager | `[nguồn]` |
+> | 18 | TIP 3 vs §1.1 | TIP 3 khuyên JWT **1 giờ + refresh**, nhưng ví dụ §1.1/§1.2 đặt `exp` và `Max-Age` đều **24 giờ**; token 24 giờ không thu hồi được trước hạn | Chọn một chính sách rõ ràng (access ngắn + refresh có thể revoke) | `[mô hình]` |
+> | 19 | TIP 4 | `create_resource` là tên cũ (Leptos ≤0.6); hiện là `Resource::new` / `LocalResource` | Cập nhật tên | `[nguồn]` |
+>
+> **Đã chạy:** Axum login/logout/middleware/RBAC qua HTTP thật (reqwest ↔ `axum::serve`), JWT sinh/verify, tower-sessions · compile: Leptos `#[server]` + Router + ProtectedRoute/AdminRoute/LoginPage (bản sửa), Dioxus server fn + Routable + AuthGuard + Login (bản sửa).
+> **Không chạy:** hydration trong trình duyệt/wasm32, redirect phía client, gọi server fn Leptos/Dioxus qua HTTP, cookie `Secure` trên http thường (trình duyệt khác nhau xử lý khác nhau), refresh token (bài tập 4).
+
+
 > **Áp dụng cho:** Axum (backend) · Leptos (SSR fullstack) · Dioxus (fullstack)  
 > **Mục tiêu:** Auth đúng chuẩn trong mô hình SSR — set cookie, hydrate state, bảo vệ routes
 

@@ -9,6 +9,103 @@ tags: []
 
 # Bài 4: Error Handling, defer, panic & recover
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, 2 vCPU, 1 lần chạy. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` (suy luận từ spec) · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn viết được xử lý lỗi **đúng kiểu Go** mà không rơi vào 5 bẫy kinh điển: *typed-nil error*, *mất chuỗi lỗi vì `%v`*, *defer trong vòng lặp*, *commit khi panic*, *recover không bắt được*. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Bài 2]] (interface, nil), [[Go-Zero-To-Hero/Bai-3-Goroutines-Channels|Bài 3]].
+
+```mermaid
+flowchart TD
+  F[Hàm có thể thất bại] --> R{Lỗi do dữ liệu/môi trường\n(file thiếu, mạng, input sai)?}
+  R -- có --> E[return error: gọi bên ngoài quyết định]
+  R -- không: bug/vi phạm bất biến --> P[panic]
+  E --> W[Bọc ngữ cảnh: fmt.Errorf với %w]
+  W --> C{Nơi kiểm tra}
+  C --> I[errors.Is: so với giá trị sentinel]
+  C --> A[errors.As / errors.AsType: lấy kiểu cụ thể]
+  P --> RC[recover ở biên: HTTP handler, worker, main]
+```
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §5 `transfer` (defer commit/rollback) | `err == nil → Commit()` trong defer | **Có lỗi nghiêm trọng khi panic.** Nếu code giữa chừng panic, lúc defer chạy `err` vẫn là `nil` ⇒ nhánh `else` gọi **`Commit()`** trên giao dịch dở dang. Mô phỏng: `transferOrig` khi panic → log `[COMMIT]`; bản sửa → `[ROLLBACK]`. Mẫu an toàn: `committed := false; defer func(){ if !committed { tx.Rollback() } }(); … if err = tx.Commit(); err != nil { return err }; committed = true`. (Hoặc `defer tx.Rollback()` ngay sau `Begin` — với `database/sql`, Rollback sau Commit chỉ trả `sql.ErrTxDone`, vô hại.) | `[chạy]` (mô phỏng Tx) |
+| 2 | §3 `fmt.Errorf("…: %w", err)` | Bọc lỗi | Đúng. Đã chạy: `wrapped == ErrDocNotFound` → **false**, `errors.Is(wrapped, ErrDocNotFound)` → **true**. Bọc bằng `%v` thay vì `%w` **làm đứt chuỗi** (`errors.Is` → false). Từ **Go 1.20** một `Errorf` có thể có **nhiều `%w`**: `Is` đúng với cả hai. | `[chạy]` |
+| 3 | §2 `ValidationError` trả `&ValidationError{…}` | Kiểu lỗi tùy biến | Đúng, nhưng có bẫy: hàm khai báo trả `error` mà bạn trả **con trỏ nil có kiểu** (`var e *ValidationError; return e`) thì `err != nil` là **true** (đã chạy). Luôn `return nil` literal khi không lỗi; đừng khai báo biến con trỏ kiểu lỗi rồi trả về qua `error`. | `[chạy]` |
+| 4 | §1 bảng "Stacktrace: No stacktrace (default)" | Stack | Đúng cho **error value**; còn **panic** luôn in stack (goroutine, file:line). Muốn stack ở error phải tự thêm (log `debug.Stack()` tại biên, hoặc thư viện). | `[chạy]` (panic có stack) |
+| 5 | §6 middleware recover | "recover từng request" | `net/http` **tự recover panic mỗi kết nối**: handler panic → server **không chết**, log stack, client nhận `EOF`; request sau vẫn trả `ok`. Vậy middleware của bạn để trả **500 JSON đẹp**, ghi metric/ID; và nên **re-panic `http.ErrAbortHandler`** (giá trị đặc biệt) thay vì nuốt. | `[chạy]` · `[nguồn]` (ErrAbortHandler) |
+| 6 | §6 `recover()` bắt mọi panic | Phạm vi | **Panic trong goroutine khác không bị `recover` của goroutine cha bắt**: chạy `go func(){ panic("in goroutine") }()` với `defer recover()` ở `main` → chương trình **crash** (exit 2), "main recover" không in. Mỗi goroutine bạn tạo cần `defer recover` riêng (nhất là trong handler spawn goroutine). | `[chạy]` |
+| 7 | §6 `recover()` | "trong defer" | Chính xác hơn: `recover` chỉ có tác dụng khi được **gọi trực tiếp bởi hàm bị defer**. `defer func(){ helperRecover() }()` — helper gọi `recover()` gián tiếp → trả `nil`, panic **tiếp tục** (đã chạy: `outer recovered: boom`); còn `defer helperRecover()` (gọi trực tiếp) → bắt được. | `[chạy]` |
+| 8 | §6 `panic` bảng | `panic(nil)` | Từ **Go 1.21**, `panic(nil)` không còn trả `recover()==nil`: nó thành `*runtime.PanicNilError` ("panic called with nil argument"), nên `recover() != nil` đúng. Lỗi runtime (chia 0, index, nil deref) là `runtime.Error`: `integer divide by zero`, `index out of range [3] with length 0`, `invalid memory address or nil pointer dereference`. | `[chạy]` |
+| 9 | §8.5.1 `errors.Join` ví dụ cuối | `errors.Is(err, ErrValidation)` | Trong ví dụ, lỗi con tạo bằng `fmt.Errorf("…")` **không `%w`** nên `errors.Is(err, ErrValidation)` sẽ **false**. Phải `fmt.Errorf("document %s: %w", d.ID, ErrValidation)`. Đã chạy: `Join(nil,nil) == nil`; `Join(a,b,c).Error()` nối bằng **`\n`**; `errors.As`/`Is` duyệt vào mọi nhánh (`As=true Is=true`). | `[chạy]` · `[mô hình]` (lỗi trong ví dụ) |
+| 10 | §8.5.2 re-panic `r.(net.Error)` | Ví dụ | Panic runtime **không phải** `net.Error` (đã chạy: `false`); lỗi mạng bình thường là **giá trị trả về**, không panic. Điều kiện hợp lý hơn: `if re, ok := r.(runtime.Error); ok { … }` hoặc kiểm một sentinel riêng. Khi re-panic, Go ≤1.24 in `panic: first [recovered]` rồi `panic: first`; **Go 1.25** đổi thành `[recovered, repanicked]` cho gọn. | `[chạy]` (1.24) · `[nguồn]` (1.25) |
+| 11 | §8.5.3 defer trong loop | "có thể chạm giới hạn fd" | Đã chạy với `ulimit -n 256`: mở file trong vòng lặp có `defer f.Close()` → lỗi **`too many open files` sau 248 lần**. Đúng như bài cảnh báo; cách sửa (tách hàm con hoặc đóng ngay `f.Close()` cuối mỗi vòng) đúng. | `[chạy]` |
+| 12 | Chưa nêu | Chi phí `defer` | Đo `Lock/Unlock` có `defer` vs không: **≈15,0 ns vs ≈14,0 ns** (3 lần, 2 triệu vòng). Từ Go 1.14 defer "mở" (open-coded) gần như không tốn thêm ⇒ **đừng bỏ defer vì sợ chậm**. | `[đo]` |
+| 13 | Chưa nêu | Ngữ nghĩa defer | `defer fmt.Println(x)` **tính đối số lúc `defer`** (in `1` dù sau đó `x=3`), còn closure `defer func(){…x…}()` **thấy giá trị cuối** (`3`). LIFO: vòng lặp 1..3 in `d3 d2 d1`. Defer có thể **sửa named result**: `func() (n int){ defer func(){ n*=2 }(); return 21 }` trả **42**. | `[chạy]` |
+| 14 | Mới (Go 1.26) | `errors.AsType` | `func AsType[E error](err error) (E, bool)` (đã thêm ở **Go 1.26**): thay `var ve *ValidationError; errors.As(err,&ve)` bằng `if ve, ok := errors.AsType[*ValidationError](err); ok { … }` — type-safe, không cần khai báo biến trước, duyệt cả nhánh `Unwrap() []error` (kể cả `Join`). | `[nguồn]` pkg.go.dev/errors · `[chưa chạy]` |
+| 15 | Mới (Go 1.25) | Kiểm tra `err` | Go 1.25 sửa một lỗi trình biên dịch: **code dùng kết quả (ví dụ `f.Name()`) trước khi kiểm tra `err`** có thể trước kia "chạy lọt" nhưng nay **panic nil-pointer**. Quy tắc: luôn `if err != nil` **trước** khi chạm vào giá trị trả về. | `[nguồn]` go.dev/doc/go1.25 |
+| 16 | §7 handler map lỗi | `c.JSON(404, gin.H{"error": docErr.Error()})` | Logic `errors.As` + `errors.Is` đúng: với `DocumentError{Wrapped: ErrDocNotFound}` có `Unwrap()`, `Is(notfound)=true`, `Is(unauth)=false` (đã chạy). Nhưng **đừng trả `err.Error()` thô cho client** — có thể lộ chi tiết nội bộ (SQL, đường dẫn). Trả mã ổn định (`DOC_NOT_FOUND`) và log chi tiết ở server. | `[chạy]` · `[mô hình]` (bảo mật) |
+| 17 | Cấu trúc file | `# 8. Tips & Tricks` ở cuối | File có **hai H1** (H1 thứ hai "8. Tips & Tricks" là mục 8.5 bị chèn sai cấp). Nội dung vẫn đọc được; chưa sửa để không làm mất ghi chú gốc. | quan sát |
+
+## 2. Quy tắc 6 dòng (thuộc lòng)
+
+1. Hàm có thể thất bại → trả `error` cuối cùng; **kiểm `err` ngay**.
+2. Bọc khi **đi lên** một tầng: `fmt.Errorf("getUser(%s): %w", id, err)` — dùng `%w`, không phải `%v`.
+3. So sánh bằng `errors.Is` / `errors.As` (hoặc `AsType` ≥1.26), **không** dùng `==` với lỗi có thể bị bọc.
+4. Chỉ log hoặc trả — **không làm cả hai** ở mọi tầng (log trùng lặp).
+5. `panic` chỉ cho bug/bất biến; `recover` chỉ ở **biên** (handler, worker, `main`) và chỉ bắt thứ bạn hiểu; phần còn lại re-panic.
+6. `defer` ngay sau khi acquire (`Open`, `Lock`, `Begin`) — nhưng **không trong vòng lặp dài**.
+
+## 3. Mẫu "giao dịch an toàn" (đã chạy, giả lập)
+
+```go
+func transfer(tx Tx) (err error) {
+    committed := false
+    defer func() {
+        if !committed { tx.Rollback() }      // chạy cả khi panic
+    }()
+    if err = deduct(tx); err != nil { return err }
+    if err = credit(tx); err != nil { return err }
+    if err = tx.Commit(); err != nil { return err }
+    committed = true
+    return nil
+}
+```
+Khi panic: `committed=false` → `Rollback` (đã thấy `[ROLLBACK]`). Panic vẫn tiếp tục bay lên — đúng ý đồ.
+
+## 4. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| `return err` trần ở mọi tầng | Log `"not found"` không biết ở đâu | `fmt.Errorf("ctx: %w", err)` |
+| `fmt.Errorf("…%v", err)` | `errors.Is` luôn false | dùng `%w` |
+| Trả con trỏ lỗi nil qua `error` | `err != nil` luôn true | `return nil` tường minh |
+| Panic trong goroutine | cả chương trình sập | `defer recover` ở đầu mỗi goroutine "bên ngoài vòng đời request" |
+| `defer` trong `for` mở file | `too many open files` | hàm con hoặc đóng tay |
+| Nuốt panic không phân biệt | bug ẩn | recover rồi re-panic nếu không nhận ra |
+| Commit trong defer khi `err==nil` + panic | **ghi dữ liệu dở dang** | mẫu `committed` ở §3 |
+
+## 5. Lab & đáp án gợi ý
+1. Viết `ErrNotFound` + `NotFoundError{ID string}` có `Unwrap`; hàm ba tầng `repo → svc → handler` mỗi tầng bọc 1 lần; ở handler dùng `errors.Is` và `errors.As`. Kiểm tra: in `err` thấy cả chuỗi ngữ cảnh.
+2. Tái hiện bẫy typed-nil rồi sửa. (Đáp án: trả `nil` literal.)
+3. Mô phỏng `Tx` (như §3) và chứng minh rollback khi panic bằng slice log.
+4. Viết `worker(ctx)` có `defer func(){ if r := recover(); r != nil { log … } }()` và kiểm tra panic trong goroutine **không** sập chương trình.
+5. Với `ulimit -n 64`, dùng `defer` trong loop mở file và quan sát lỗi, sau đó sửa bằng hàm con.
+
+## 6. Tự kiểm tra
+- [ ] Vì sao `err == ErrNotFound` sai với lỗi đã bọc?
+- [ ] `defer fmt.Println(x)` và `defer func(){ fmt.Println(x) }()` khác nhau thế nào?
+- [ ] Vì sao pattern `if err != nil { Rollback } else { Commit }` trong defer nguy hiểm khi panic?
+- [ ] `recover()` có bắt được panic ở goroutine con không?
+- [ ] Nêu 2 điều `errors.AsType` (Go 1.26) cải thiện so với `errors.As`.
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (Go 1.24.7):** `errors.New`/`Is`/`As`/`Join`/nhiều `%w`; typed-nil; recover (chia 0, index, nil, `panic(nil)`); recover trực tiếp vs gián tiếp; defer (đối số, closure, named result, LIFO); net/http handler panic; panic trong goroutine; re-panic; defer-trong-loop (`ulimit -n 256`); mô phỏng Tx; benchmark defer.
+> **Chỉ theo tài liệu:** `errors.AsType` (1.26), `[recovered, repanicked]` và sửa nil-check (1.25).
+
+
 > **Mục tiêu:** Nắm vững triết lý xử lý lỗi của Go — error-as-value, defer stack, panic/recover pattern. So sánh sâu với Java exceptions và Rust Result<T,E>.
 
 ---

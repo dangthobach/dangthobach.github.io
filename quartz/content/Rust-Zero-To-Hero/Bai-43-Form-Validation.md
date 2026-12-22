@@ -11,6 +11,35 @@ updated: 2026-05-06
 
 # Bài 43: Form Handling & Isomorphic Validation
 
+> [!info] Phiên bản kiểm tra — 2026-12-22
+> Đã đối chiếu với **validator 0.21.0**, **leptos 0.8.23**, **dioxus 0.7.10**, **web-sys 0.3.107**, **gloo-net 0.8**, rustc 1.97.0. Nội dung gốc **giữ nguyên bên dưới**; sửa đổi nằm ở bảng "Đính chính".
+
+> [!warning] Giới hạn kiểm chứng
+> Không có target `wasm32` và không có trình duyệt: phần UI (Leptos/Dioxus/web-sys) chỉ được **type-check native bằng `cargo check`** (cần `RUSTFLAGS="--cfg=web_sys_unstable_apis"` cho một số API web-sys). Riêng **validator** và công thức **EMI** được **chạy thật**.
+
+> [!warning] Đính chính (Bài 43) — nhãn: `[chạy]` chạy/compile được · `[đo]` có số đo · `[nguồn]` theo mã nguồn/tài liệu · `[mô hình]` lập luận · `[chưa chạy]`
+>
+> | # | Vị trí | Vấn đề | Cách sửa | Nhãn |
+> |---|---|---|---|---|
+> | 1 | §1.2 `<For each=move \|\| ...collect::<Vec<_>>() …>` | **Không parse được** trong `view!` (lỗi `expected identifier, found keyword move`, `wrong close tag found`) khi closure không có ngoặc và có turbofish `collect::<Vec<_>>()` | Bọc trong ngoặc nhọn: `each={move \|\| state.get().parties.into_iter().enumerate().collect::<Vec<_>>()}` → compile được | `[chạy]` |
+> | 2 | §1.2 `key=\|(idx, _)\| *idx` | **Tự mâu thuẫn với TIP 5.** Key theo index + `children` chỉ chạy một lần cho mỗi key và `prop:value=party.org_name.clone()` không reactive ⇒ khi xoá một dòng giữa danh sách, dòng mang key cũ giữ giá trị của dòng đã xoá | Thêm `id` ổn định (`u32`/`Uuid`) vào `Party` và `key=\|(_, p)\| p.id` | `[mô hình]` (cần DOM để đo) |
+> | 3 | §1.1 validator | Derive `Validate` với `length(min,max,message)`, `custom(function = "…")` (hàm nhận `&str`), `email`, `range` trên `Option<f64>` **đều compile và đúng** trên validator 0.21.0. Đo: `title` 3 ký tự + `contract_type` sai → lỗi ở `["contract_type","title"]`; hợp lệ → `ok`; `email "x@"` → lỗi, `"a@b.vn"` → ok; `interest_rate`: `None` ok, `100` ok, `101` lỗi | Giữ nguyên | `[chạy]` |
+> | 4 | §1.1 độ dài | `length` đếm **ký tự (chars)**, không phải byte: `"Hợp "` (4 ký tự, 6 byte) bị từ chối vì <5 | Không cần sửa; chỉ lưu ý khi so với giới hạn cột DB tính bằng byte | `[chạy]` |
+> | 5 | §1.1 wizard | `ContractWizard` (progress bar, `.into_any()` / `().into_any()`, điều hướng) compile được khi bổ sung 4 component bước còn thiếu (`BasicInfoStep`, `TermsStep`, `AttachmentsStep`, `ReviewStep` — bài **chưa định nghĩa**). Chỉ báo một lỗi chung, **không có lỗi theo từng field**; `effective_date`/`expiry_date` không được kiểm tra chéo (bài tập 4) | Tự viết 4 bước còn thiếu | `[chạy]` (compile) |
+> | 6 | §1.3 `LoanForm` | Công thức EMI đúng: 100.000.000 @12%/năm, 12 tháng → **8.884.879**; lãi 0% → 8.333.333. Biên: `term_months = 0` và lãi 0 ⇒ chia cho 0 ⇒ `inf` (hiển thị "inf VNĐ"); `amount = 0` → 0. `set_loan_type`/`set_term_months` khai báo nhưng không gắn vào control nào | Chặn `n == 0`; bind `term_months` | `[chạy]` |
+> | 7 | §2.1 `FileUpload` | `handle_file` là closure **không `Copy`** (bắt `accept: Vec<String>`) nhưng được dùng ở cả `on:drop` và `on:change` lồng trong closure khác → **E0525** (`FnMut` yêu cầu, chỉ `FnOnce`) | `let accept_attr = accept.join(",");` rồi `let handle_file = Callback::new(move \|file: File\| {…});` và gọi `handle_file.run(file)`; dùng `accept=accept_attr.clone()` | `[chạy]` (compile) |
+> | 8 | §2.1 `on_upload.call(url)` | `Callback::call` **không còn** (E0599) | `on_upload.run(url)` | `[chạy]` |
+> | 9 | §2.1 `upload_file_to_server` | (a) `wasm_streams` không có trong Cargo (E0433); (b) tạo `FormData` rồi **không dùng** — gửi `file.stream()` thay vì form; (c) `reqwest::Body::from(ReadableStream)` không phải API có sẵn; `resp.json()` cần feature `json` | Dùng `gloo-net`: `Request::post(url).body(form_data)?.send().await`, đọc `resp.ok()` / `resp.json()` (đã compile với gloo-net 0.8, feature `http`) | `[chạy]` (compile) |
+> | 10 | §2.1 web-sys | Cần thêm feature: `File`, `FileList`, `FileReader`, `FormData`, `DragEvent`, `DataTransfer`, `Blob`, `HtmlInputElement` | Cập nhật Cargo | `[chạy]` |
+> | 11 | §2.2 `MultiFileUpload` | Compile được, nhưng `tokio::time::sleep` **không dùng được trên wasm32-unknown-unknown** (không có timer; xem Bài 36 §tokio timers). Bài gọi nó là "Simulate upload" | Dùng `gloo::timers::future::TimeoutFuture::new(500).await` | `[nguồn]` (Bài 36) |
+> | 12 | §3.1 Dioxus `DioxusWizard` | `let validate_current = move \|\| -> bool {..}` rồi gọi trong `onclick` → **E0596** (closure ghi `step_errors.set` là `FnMut`) | `let mut validate_current = move \|\| -> bool {…};`. Sau sửa compile được | `[chạy]` |
+> | 13 | TIP 3 | "XHR có progress event, `fetch()` không có" đúng cho **tiến độ upload** (fetch chưa có upload progress); download progress đọc được qua stream. Đoạn `xhr.upload()...add_event_listener_with_callback("progress", &on_progress_cb)` chưa được compile (thiếu định nghĩa callback) | Tự định nghĩa `Closure` kiểu `&Function` | `[nguồn]` · `[chưa chạy]` |
+> | 14 | Isomorphic validation (Tổng quan) | Luận điểm "cùng `Validate` ở client và server" đúng với validator (đã chạy native). Chưa chạy bản wasm32 của crate `shared` | Giữ nguyên | `[chạy]` (native) · `[chưa chạy]` (wasm32) |
+>
+> **Đã chạy:** validator 0.21 (6 phép thử), công thức EMI, và `cargo check` cho wizard/parties/upload/multi-upload (Leptos) + wizard (Dioxus) sau các sửa trên.
+> **Không chạy:** hành vi DOM (xoá dòng, drag-drop, FileReader/XHR), upload thật, wasm32, đo hiệu năng.
+
+
 > **Áp dụng cho:** Leptos · Dioxus  
 > **Mục tiêu:** Forms phức tạp (nested, dynamic fields), file upload UX, isomorphic validation
 

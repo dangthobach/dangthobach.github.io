@@ -887,3 +887,52 @@ Bốn note cùng chủ đề virtual thread, mỗi note giữ một vai trò ri�
 - [[concepts/java-virtual-threads-deep-dive|Java Virtual Threads Deep Dive]] — khái niệm ngắn (Little's Law, ẩn dụ, Java/Rust analog)
 - [[JVM-Frameworks-2026/04-RxJava/Project-Loom-Deep-Dive|Project Loom Deep Dive (tham chiếu Java đầy đủ)]] — API, ScopedValue, Structured Concurrency, observability
 - [[concepts/project-loom-deep-dive|Project Loom Deep Dive (khung quyết định)]] — Loom vs Reactive, khuyến nghị cho PDMS
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc (cập nhật 15/08/2026) giữ nguyên bên trên, kể cả hai ghi chú audit cuối file. Phần này **chỉ kiểm phía Go** (chạy trên **Go 1.24.7, 2 vCPU**, `[chạy]`/`[đo]`) và đối chiếu release notes `[nguồn]`. **Không chạy** JVM hay Rust/Tokio trong đợt này (`[chưa chạy]`). Liên quan: [[Go-Zero-To-Hero/Bai-36-Scheduler-GMP-Internals|Bài 36]], [[Go-Zero-To-Hero/Bai-3-Goroutines-Channels|Bài 3]], [[Go-Zero-To-Hero/Performance-Pitfalls-Go|Performance Pitfalls]].
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | Baseline "Go 1.26.6 (13/08/2026)" | Phiên bản | **Lỗi thời.** Go **1.27 phát hành 19/08/2026** (mới nhất go1.27.5); nhánh 1.26 hiện tới **go1.26.12**. Baseline của bài nên đổi thành Go 1.27.x (thay đổi liên quan: `goroutineleak` GA, generic methods — Bài 24). | `[nguồn]` |
+| 2 | Code `fanout.go`: `wg.Go(...)  // Go 1.24+: WaitGroup.Go` | Phiên bản | **Sai phiên bản.** `WaitGroup.Go` có từ **Go 1.25** (release notes 1.25: "The new `WaitGroup.Go` method…"). Kiểm tra: GOROOT 1.24.7 **không có** `func (wg *WaitGroup) Go` ⇒ code này **không biên dịch trên 1.24**. Trên 1.24 dùng `wg.Add(1); go func(){ defer wg.Done(); … }()`. | `[nguồn]` `[chạy]` |
+| 3 | Bảng so sánh: "GMP, `GOMAXPROCS` P **cố định**" | Mô tả | Chưa đủ chính xác từ **Go 1.25**: trên Linux, `GOMAXPROCS` mặc định xét **giới hạn CPU bandwidth của cgroup** (nếu thấp hơn số CPU logic) và **cập nhật định kỳ** khi CPU/giới hạn thay đổi; tắt bằng đặt tay `GOMAXPROCS` hoặc `GODEBUG=containermaxprocs=0,updatemaxprocs=0`; runtime **không** xét "CPU requests". Quan trọng khi so sánh trên K8s (EKS). | `[nguồn]` |
+| 4 | Mục 14.1: "Goroutine ~170 ns/switch, ~2,8 triệu iteration/s" (Bendersky) | Số liệu bên thứ ba | **Tái lập cùng cỡ** trên máy này: ping-pong hai goroutine qua channel không buffer, 500 000 vòng: **GOMAXPROCS=1: 321 ns/vòng (≈161 ns/switch), ≈3,11 triệu vòng/s**; **GOMAXPROCS=2: 304 ns/vòng (≈152 ns/switch), ≈3,29 triệu vòng/s**. Cùng cỡ với 170 ns, nhưng **phần cứng khác** nên không so tuyệt đối. Phần "OS thread ~1,3 µs" **không đo lại**. | `[đo]` / `[chưa chạy]` |
+| 5 | Mục 7.2 + Mục 13: "một goroutine rẻ" (không số) | Mô hình bộ nhớ | Đo fan-out đúng mô hình `time.Sleep(100ms)`: **N=10 000: hoàn tất 123 ms, `StackSys` ≈ 20,7 MB** (≈ 2,1 KB/goroutine); **N=100 000: hoàn tất 306 ms**, tại thời điểm vòng spawn xong `NumGoroutine`=**70 805** (một phần đã hoàn tất), **`StackSys` ≈ 154,3 MB** (≈ 2,2 KB trên mỗi goroutine đồng thời). Tức 100 000 goroutine **không "miễn phí"**: hàng trăm MB stack; thời gian vượt 100 ms nền vì phải spawn/lập lịch. Đây **không phải benchmark I/O thật** (đúng cảnh báo của bài). | `[đo]` |
+| 6 | "Structured Concurrency — Seventh Preview ở JDK 26" (mục 8, bảng, tham khảo) | Phiên bản | **Mâu thuẫn trong chính file**: ghi chú audit cuối file (trích InfoQ) nói: JEP 505 (JDK 25, preview 5), JEP 525 (JDK 26, preview 6), JEP 533 (JDK 27, preview 7), JEP 543 chốt ở **JDK 28**. Theo đó "Seventh Preview ở JDK 26" là **sai thứ tự**. Tôi **chưa tự đối chiếu JEP** — dùng ghi chú audit làm nguồn tạm và kiểm lại tại openjdk.org. | `[nguồn]` (gián tiếp) |
+| 7 | Bảng "Debugging": `goroutineleak` profile (1.26, experimental) | Mô tả | Đúng cho 1.26 (cần `GOEXPERIMENT=goroutineleakprofile`); **GA ở Go 1.27**. Là công cụ **phát hiện**, không tự giải phóng. | `[nguồn]` |
+| 8 | "Baseline Tokio 1.53.1 / Rust 1.97.1" | Phiên bản | **Chưa kiểm** trong đợt này; series Rust (Bài 61) đã đề cập các bản 1.98→1.100 ⇒ nhiều khả năng **cũ**; rà lại ở trang release của Tokio/Rust. | `[chưa chạy]` |
+| 9 | TechEmpower Round 23 và "archive 24/03/2026" | Dữ liệu bên thứ ba | **Không kiểm lại**; cùng lưu ý với Bài 13 hàng 2 (số TechEmpower không xác minh được từ nguồn đọc). Bài đã tự cảnh báo "không dùng quyết định production" — giữ. | `[chưa chạy]` |
+| 10 | Khuyến nghị "mỗi message = 1 VT + Semaphore theo DB pool" | Khuyến nghị | Hướng đúng; tương ứng Go: **không tạo goroutine không giới hạn** — dùng worker pool/`errgroup.SetLimit` hoặc semaphore kênh (Performance Pitfalls #9–10). Số 100 000 goroutine ở hàng 5 cho thấy chi phí bộ nhớ nếu bỏ qua giới hạn. | `[đo]` |
+
+### Mẫu dùng ngay (chạy được trên Go 1.24.7)
+
+```go
+var wg sync.WaitGroup
+for i := 0; i < n; i++ {
+    wg.Add(1)
+    go func() { defer wg.Done(); simulatedIO() }() // Go 1.22+: mỗi vòng lặp có biến riêng
+}
+wg.Wait()
+```
+(Go ≥ 1.25 có thể viết `wg.Go(func(){ … })`.)
+
+### Bẫy người mới
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| Chép `wg.Go` từ bài mà dùng Go 1.24 | lỗi biên dịch | kiểm `go version`, dòng `go` trong `go.mod` |
+| Nghĩ "goroutine rẻ ⇒ vô hạn" | hàng trăm MB stack, quá tải downstream | giới hạn đồng thời theo tài nguyên đích |
+| So sánh số ns giữa các máy khác nhau | kết luận sai | tự đo cùng máy, cùng cấu hình |
+| Hiểu `GOMAXPROCS` là số cố định | sai trên container | xem Go 1.25+ cgroup-aware |
+
+### Lab & tự kiểm tra
+1. Chạy lại fan-out với N=1 000, 10 000, 100 000 và vẽ `StackSys`/N.
+2. Đặt `GOMAXPROCS=1` rồi 2 cho ping-pong và so sánh (đã làm: chênh nhỏ trên máy này).
+3. Với JDK/Rust: tự chạy `Mục 7.1/7.3` và ghi `[chạy]` chỉ khi đã chạy.
+4. [ ] `WaitGroup.Go` từ bản Go nào? [ ] Vì sao 100 000 goroutine vẫn tốn bộ nhớ đáng kể? [ ] `GOMAXPROCS` mặc định xét cgroup từ bản nào?

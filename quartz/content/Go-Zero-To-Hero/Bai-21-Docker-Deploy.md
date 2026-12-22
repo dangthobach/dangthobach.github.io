@@ -692,3 +692,72 @@ func (h *HealthHandler) Readiness(c *gin.Context) {
 
 ---
 *Tags: #go #docker #kubernetes #cicd #deployment #zero-to-hero*
+
+
+---
+
+## Phụ lục kiểm chứng — depth-pass 22/12/2026
+
+> [!info] Phạm vi
+> Nội dung gốc phía trên giữ nguyên. `[chạy]` = chạy thật trên Go 1.24.7 (biên dịch tĩnh, đo kích thước, thử `-ldflags -X`). **Không có Docker daemon** (client có, daemon không chạy) và registry bị chặn ⇒ **chưa build image, chưa chạy compose, chưa áp manifest K8s**. `[nguồn]` = đã đọc: go.dev/doc/go1.25, docs.github.com (service containers), README distroless, Docker Hub `postgres`. Trang Kubernetes *container lifecycle hooks* bị cắt cụt nên các điểm về `preStop` chỉ là `[mô hình]`/`[chưa chạy]`. Liên quan: [[Go-Zero-To-Hero/Bai-44-TCP-HTTPClient-Exec-Signals|Bài 44]] (SIGTERM, 30 s), [[Go-Zero-To-Hero/Bai-12-Gin-Advanced|Bài 12]] (Shutdown), [[Go-Zero-To-Hero/Bai-43-CLI-Flags-Subcommands-EnvVars|Bài 43]].
+
+### Đính chính
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §2 `-X main.Version=${VERSION}` | Truyền phiên bản | Dockerfile **không khai báo `ARG VERSION`/`GIT_COMMIT`** trong stage `builder` ⇒ `${VERSION}` rỗng. Đã chạy: `VERSION=` rỗng ⇒ `-X main.Version=` làm biến thành **chuỗi rỗng** (in ra `v= `, không phải giá trị mặc định `dev`); `GitCommit` rỗng tương tự. Thêm `ARG VERSION=dev` / `ARG GIT_COMMIT=none` sau `FROM`. `BuildTime=$(date …)` hoạt động (đã chạy) nhưng làm build **không tái lập được**. | `[chạy]` |
+| 2 | §1 kích thước "Go ~10MB, tổng ~12MB, nhỏ hơn 25 lần" | Số liệu | Đã đo binary mẫu (net/http, `CGO_ENABLED=0 -trimpath -ldflags "-s -w"`): **5.968.056 byte (≈5,7 MiB)**; không có `-s -w`: **8.891.880 byte**; `file`/`ldd`: *statically linked / not a dynamic executable*. Kích thước **thật của dịch vụ PDMS** (gin+gorm+sarama+…) lớn hơn, chưa đo. README distroless: `static-debian13` "around 2 MiB". Con số Java ~310MB **không đo/không nguồn** (image JRE slim/jlink nhỏ hơn nhiều); "25x" chỉ là phép chia hai số trong bài. | `[chạy]` `[nguồn]` `[chưa chạy]` |
+| 3 | §2 `FROM golang:1.22-alpine` + CI `go-version: "1.22"` | Phiên bản | Go 1.22 **đã quá cũ** (bản mới: Go 1.27 phát hành 19/08/2026, Go 1.26 ngày 10/02/2026 — nguồn ở phần tóm tắt các bài 24–25). Ghim bản **đang được hỗ trợ**; nếu `go.mod` yêu cầu cao hơn toolchain trong image, Go có thể cố tải toolchain (cần mạng). `GOARCH=amd64` cố định sẽ sai khi build cho node ARM — dùng `TARGETARCH` của BuildKit. | `[nguồn]` `[mô hình]` |
+| 4 | §2 runtime `static-debian12:nonroot` | Tag | README distroless hiện liệt kê **`static-debian13`** và nói không ghi distro thì chọn debian13; trang **không liệt kê debian12** (không có nghĩa tag cũ biến mất — chưa kiểm). README **không nêu** thành phần (ca-certs, tzdata, `/etc/passwd`) hay UID của `nonroot`; câu "chỉ có ca-certificates + timezone data" trong bài **chưa xác nhận từ nguồn đã đọc**. | `[nguồn]` `[chưa chạy]` |
+| 5 | §2 `HEALTHCHECK … ["/app/server","--health-check"]` | Docker restart nếu unhealthy | (a) Comment sai: Docker chỉ đánh dấu `unhealthy`; **không tự restart** (restart do orchestrator/`restart` policy phụ thuộc). (b) Kubernetes **không dùng** `HEALTHCHECK` của Dockerfile (dùng probes ở §6) — điều này tôi biết chung nhưng **chưa kiểm lại** với tài liệu K8s trong lượt này. (c) Binary trong bài **không có cờ `--health-check`**; tôi đã viết thử một bản stdlib (gọi `GET /health/live`, `os.Exit(1)` nếu lỗi) để chứng minh khả thi, nhưng **chưa chạy trong container distroless**. | `[mô hình]` `[chưa chạy]` |
+| 6 | §3 `target: builder` + `volumes: .:/app` | Dev có shell, hot reload | Mount `.:/app` **che toàn bộ `/app`** của image (kể cả `bin/server` đã build). Stage `builder` **không có `CMD`/`ENTRYPOINT` chạy ứng dụng** (chỉ `golang:alpine` mặc định `sh`) ⇒ container `pdms-service` sẽ **thoát ngay** hoặc không chạy server. Phần Air (§4) mới là thứ cần làm lệnh chạy (`command: air`). Cổng `2345` (Delve) không có Delve trong image. Suy ra từ cấu hình, **chưa chạy compose**. | `[mô hình]` `[chưa chạy]` |
+| 7 | §3 Redis `--requirepass redis_dev_password` | Healthcheck dùng `-a` | App được truyền `PDMS_REDIS_HOST=redis` nhưng **không có biến mật khẩu Redis** ⇒ ứng dụng xác thực thất bại (mã Bài 20 dùng `cfg.Password`). Healthcheck `redis-cli -a …` còn đưa mật khẩu lên **dòng lệnh** (hiện trong `ps`) và cảnh báo của redis-cli. Mật khẩu/JWT secret viết thẳng vào `docker-compose.yml` chỉ chấp nhận cho **dev**; đừng commit file `.env` thật. | `[mô hình]` |
+| 8 | §3 `./migrations:/docker-entrypoint-initdb.d` | "Auto-run migrations" | Docker Hub `postgres`: chỉ chạy `*.sql`, `*.sql.gz`, `*.sh` theo **thứ tự tên đã sắp xếp**, và **chỉ khi thư mục dữ liệu rỗng** (lần khởi tạo đầu); script lỗi rồi restart thì các script còn lại **không chạy**. Hệ quả: (1) thêm migration mới sau đó **không tự chạy**; (2) nếu dùng quy ước `NNN_x.up.sql` / `NNN_x.down.sql` (như golang-migrate) thì **file `.down.sql` cũng khớp `*.sql`** và sẽ bị chạy — tôi suy ra từ quy tắc khớp đuôi, **chưa chạy**. Dùng công cụ migrate riêng. | `[nguồn]` `[mô hình]` |
+| 9 | §3 `version: "3.9"`, `jaegertracing/all-in-one:latest`, Kafka | Compose | `version:` ở compose spec hiện là trường lỗi thời (docs Compose; **chưa đọc lại trong lượt này**). `latest` không ghim ⇒ không tái lập. Cấu hình Kafka KRaft thiếu `KAFKA_LISTENER_SECURITY_PROTOCOL_MAP` (cp-kafka thường cần) và `ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092` khiến **client trên máy host không phân giải được `kafka`** dù đã publish cổng 9092 — **chưa chạy**. | `[chưa chạy]` |
+| 10 | §5 job `test` + `DATABASE_URL=…@localhost:5432` | Dịch vụ Postgres | Docs GitHub: job chạy **trực tiếp trên runner** phải **map cổng** (`ports: ["5432:5432"]`) rồi truy cập qua `localhost:<port>`. Service `postgres` trong bài **không có `ports:`** ⇒ kết nối `localhost:5432` sẽ thất bại. Thêm `ports`. | `[nguồn]` |
+| 11 | §5 job `deploy` | `azure/k8s-deploy@v4` | **Thiếu bước xác thực/ngữ cảnh cluster** (kubeconfig, `azure/k8s-set-context` hoặc tương đương) ⇒ không biết triển khai tới đâu. `images: ${{ needs.build.outputs.image-tag }}`: đầu ra `tags` của `metadata-action` là **nhiều dòng (nhiều tag)** ⇒ truyền vào `images` cần chọn một tag cụ thể/digest (`image-digest` được khai báo nhưng **không dùng**). Manifest lại ghi `image: …:latest` + `imagePullPolicy: Always` ⇒ nên ghim theo digest. Chưa chạy workflow. | `[mô hình]` `[chưa chạy]` |
+| 12 | §5 `uses: …@master` (gosec, trivy), `golangci-lint version: latest` | Action | Dùng nhánh `master`/`latest` nghĩa là code bên thứ ba **thay đổi dưới chân bạn**; thực hành hardening khuyến nghị **ghim theo commit SHA** (khuyến nghị chung, **chưa đối chiếu trang GitHub trong lượt này**). Cũng ghim phiên bản golangci-lint. | `[chưa chạy]` |
+| 13 | §6 `resources.limits.cpu: 500m` | "CRITICAL cho stability" | Go 1.25 đổi `GOMAXPROCS` mặc định: runtime **xét giới hạn CPU cgroup** (khớp "CPU limit" của K8s, **không xét CPU request**) và **cập nhật định kỳ**; tắt nếu đặt biến môi trường `GOMAXPROCS`. Với **Go < 1.25 (như 1.22 trong bài)** `GOMAXPROCS` = số CPU của node ⇒ dễ bị **throttle** dưới limit 500m; dùng `automaxprocs` hoặc Go ≥ 1.25. Tương tự nên đặt `GOMEMLIMIT` ~ 80–90% memory limit (đề xuất chung, **chưa đo**). | `[nguồn]` `[chưa chạy]` |
+| 14 | §8 Tip 4 "requests = JVM -Xmx" | So sánh | **Không đúng:** `requests` là lượng **đảm bảo cho lập lịch**; giới hạn trần mới gần với `-Xmx` (`limits`, vượt là OOMKill). | `[mô hình]` |
+| 15 | §6 `preStop: exec /bin/sh -c "sleep 5"` | Cho K8s cập nhật Endpoints | Image runtime là **distroless (không có shell)** ⇒ `/bin/sh` **không tồn tại**; hook sẽ **lỗi** (hậu quả chính xác chưa đọc được — trang K8s bị cắt). Cách khác: bản K8s có hành động `sleep` gốc cho lifecycle hook (**phiên bản phát hành chưa kiểm**), hoặc để chính ứng dụng ngủ vài giây sau khi nhận SIGTERM trước `Shutdown`. | `[mô hình]` `[chưa chạy]` |
+| 16 | §6 `terminationGracePeriodSeconds: 60` | Chờ request hoàn thành | Ứng dụng phải **xử lý SIGTERM** (xem Bài 44: `NotifyContext` + `stop()`; mặc định K8s: SIGTERM, 30 s, rồi SIGKILL — `[nguồn]` đã đọc ở Bài 44). Bài **không có đoạn code shutdown** nên kể cả 60 s cũng vô ích; và `Shutdown` không đợi WebSocket (Bài 12). | `[nguồn]` `[mô hình]` |
+| 17 | §6 `readinessProbe` vs `startupProbe` | Cả hai cùng cấu hình | Khi có `startupProbe`, liveness/readiness mới bắt đầu sau khi startup thành công (theo mô tả probe K8s — **hiểu biết chung, chưa đọc lại**); `initialDelaySeconds` của liveness (30) khi đó **thừa**. `failureThreshold: 30 × 10s = 300s` cho phép khởi động tối đa 5 phút. | `[chưa chạy]` |
+| 18 | §7 `Readiness` kiểm Redis rồi 503 | "fail nếu DB/Redis không kết nối được" | Nếu Redis chỉ là **cache** (Bài 20) thì readiness fail khiến **toàn bộ pod bị rút khỏi Service** cùng lúc ⇒ sự cố Redis biến thành **sự cố toàn dịch vụ** (suy ra). Chỉ kiểm các phụ thuộc **bắt buộc**. Ngoài ra trả `err.Error()` trong body health lộ chi tiết nội bộ; `h.db.SqlDB()` là hàm minh hoạ (GORM thật: `db.DB()`). | `[mô hình]` |
+| 19 | §6 `topologySpreadConstraints: DoNotSchedule` + 3 replica | Rải pod | Cụm có **ít hơn 3 node** thì pod dư ở trạng thái `Pending` (do `maxSkew: 1` trên hostname) — suy ra từ định nghĩa; **chưa chạy**. `HPA` memory 80% của `requests: 128Mi` kích hoạt scale sớm; hiệu quả với Go có GC cần đo thực tế. | `[mô hình]` `[chưa chạy]` |
+| 20 | §2 `RUN addgroup … adduser …` ở builder | "non-root build" | `appuser` được tạo nhưng **không bao giờ dùng** (không có `USER` trong builder) — thừa. Runtime `USER nonroot:nonroot` là tên (UID số không xác nhận được từ README); manifest đặt `runAsUser: 1001` nên K8s dùng UID 1001, **khác** UID của `nonroot` trong image — ổn nếu ứng dụng không cần sở hữu file. | `[nguồn]` `[mô hình]` |
+
+### Mẫu dùng ngay (chưa build image)
+
+```dockerfile
+FROM golang:1.26-alpine AS builder          # ghim bản đang được hỗ trợ
+ARG VERSION=dev
+ARG GIT_COMMIT=none
+ARG TARGETARCH
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} \
+    go build -trimpath -ldflags="-s -w -X main.Version=${VERSION} -X main.GitCommit=${GIT_COMMIT}" \
+    -o /out/server ./cmd/server
+FROM gcr.io/distroless/static-debian13:nonroot
+COPY --from=builder /out/server /server
+ENTRYPOINT ["/server"]
+```
+Đã chạy riêng phần `go build` tương đương (binary tĩnh, 5.968.056 byte); **các lệnh Docker chưa chạy**. Tag distroless lấy từ README đã đọc.
+
+### Bẫy người mới
+| Bẫy | Hậu quả | Cách tránh |
+|---|---|---|
+| Quên `ARG` | phiên bản rỗng trong binary | khai báo `ARG` + mặc định |
+| `preStop` bằng shell trên distroless | hook lỗi | `sleep` gốc hoặc sleep trong ứng dụng |
+| Readiness gắn cache | rút cả đội pod | chỉ phụ thuộc bắt buộc |
+| initdb làm migration | không chạy lần sau; `.down.sql` bị chạy | công cụ migrate riêng |
+| Go < 1.25 + CPU limit | throttle | nâng Go hoặc `automaxprocs` |
+| Service Postgres thiếu `ports` | CI không kết nối | map cổng |
+| Action `@master` | thay đổi ngoài kiểm soát | ghim SHA |
+
+### Lab & tự kiểm tra
+1. Chạy lại `go build -ldflags "-X main.Version=${VERSION}"` khi `VERSION` rỗng/không rỗng và xác nhận bằng chương trình in biến.
+2. Khi có Docker daemon: build image theo mẫu và so `docker image ls` với 5,7 MiB đo được.
+3. [ ] Vì sao `preStop` dùng shell hỏng trên distroless? [ ] `GOMAXPROCS` thay đổi thế nào từ Go 1.25? [ ] Vì sao readiness kiểm Redis cache nguy hiểm?

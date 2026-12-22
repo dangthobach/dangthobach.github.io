@@ -10,6 +10,32 @@ source_checked: 2026-07-24
 
 # Bài 56 — Dioxus 0.7 và 0.8 Watchlist
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026
+> Kiểm chứng native trên **dioxus 0.7.10** (stable mới nhất; `rust-version = 1.83.0`), dioxus-ssr 0.7.10, dioxus-stores 0.7.10, rustc 1.97.0. `cargo search` hiện liệt kê **0.8.0-alpha.4** đứng đầu cho `dioxus`, `dioxus-cli`, `dioxus-ssr`, `dioxus-stores`, `dioxus-native`, `dioxus-fullstack`, `subsecond` — đó là **pre-release**, không dùng cho production. Bài viết ghi "0.7.9" → bản stable hiện tại là **0.7.10**. Nội dung gốc được **giữ nguyên**.
+
+> [!tip] Nhãn
+> `[chạy]` đã chạy thật · `[nguồn]` lấy từ `Cargo.toml`/`cargo search` · `[mô hình]` suy luận · `[chưa chạy]` chưa kiểm chứng.
+
+## Đính chính (Wave 5 — patch, không viết lại)
+
+| # | Vị trí | Nội dung gốc | Đính chính / kết quả kiểm chứng | Nhãn |
+|---|--------|--------------|----------------------------------|------|
+| 1 | §Trạng thái — "Dioxus stable đang ở 0.7.9" | Bản stable 0.7.9 | **Lỗi thời một patch:** stable là **0.7.10**. Nhánh 0.8 đã ở **alpha.4** trên crates.io (khối "Cập nhật 26/07/2026" chỉ biết `alpha.0`). Khuyến nghị "pin 0.7.x cho production" vẫn đúng. | `[nguồn]` |
+| 2 | "Stores cho nested reactive state" | Điểm nổi bật 0.7 | Đã chạy: `#[derive(Store)] struct Doc { title, tags: Vec<String> }`, `use_store(|| …)`, đọc `store.title()` và duyệt `store.tags().iter()` trong `rsx!` → render ra `<h1>PDMS</h1><ul><li>a</li><li>b</li></ul>`. `Store`/`use_store` có sẵn trong `dioxus::prelude::*` với 0.7.10 — **không có** feature Cargo tên `stores` của crate `dioxus` (thử bật → lỗi "does not have that feature"). Chưa thử thay đổi lồng nhau (ghi vào phần tử `Vec`). | `[chạy]` `[nguồn]` |
+| 3 | Mô hình render | (bài chưa có mẫu) | `VirtualDom::new(App)` + `rebuild_in_place()` + `dioxus_ssr::render(&vdom)` ra HTML đúng; `count += 1` trong lúc render (Signal) hoạt động: in `count=2`. Đây là cách test component không cần trình duyệt/WASM. | `[chạy]` |
+| 4 | "UI primitives" | Điểm nổi bật 0.7 | Crate `dioxus-primitives` trên crates.io hiện chỉ là **0.0.0** (giữ chỗ). Bộ primitives (nếu dùng) lấy qua repo/nguồn khác, **không** phải qua crate đó — chưa xác minh cách phân phối chính thức. | `[nguồn]` · `[chưa chạy]` |
+| 5 | "Subsecond hot-patching" | Điểm nổi bật 0.7 | Crate `subsecond` tồn tại (0.8.0-alpha.4 trên crates.io). Chưa dùng, vì cần `dx` CLI. `dx` **không** được cài trong môi trường; `dioxus-cli` hiện chỉ đang lộ ra bản `0.8.0-alpha.4` qua `cargo search`. | `[nguồn]` · `[chưa chạy]` |
+| 6 | Features của `dioxus` 0.7.10 | (bài không liệt kê) | `Cargo.toml` có: `asset, cli-config, default, desktop, devtools, document, fullstack, hooks, html, launch, lib, liveview, logger, macro, minimal, mobile, mounted, native, router, server, signals, ssr, third-party-renderer, warnings, wasm-split, web`. Khớp các mục "native renderer", "full-stack", "WASM code splitting" (`wasm-split`) trong bài. | `[nguồn]` |
+| 7 | "Full-stack server functions tích hợp Axum", "Full-stack WebSocket", mobile plugin, `dx bundle` | Điểm nổi bật / Production rule | Không chạy trong lần này (cần `dx`, wasm32, nền tảng mobile/desktop). | `[chưa chạy]` |
+| 8 | Khối "Cập nhật 26/07/2026" — roadmap 0.8 (Discussion #5024), CLI tách repo, Blitz | Trích nguồn GitHub | Không kiểm chứng lại (GitHub bị chặn). Điều chắc chắn từ crates.io: có `0.8.0-alpha.4` cho nhiều crate; mọi chi tiết roadmap giữ nguyên là **tuyên bố từ nguồn cũ**. | `[chưa chạy]` |
+| 9 | Liên kết `Bai-36…38`, `Bai-42-JS-Interop`, `concepts/frontend-concept-map` | Trỏ bài/ghi chú | Chưa kiểm tra tồn tại — sẽ đối chiếu ở bước kiểm tra liên kết toàn vault. | `[chưa chạy]` |
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (dioxus 0.7.10 + dioxus-ssr 0.7.10, native):** `#[derive(Store)]`/`use_store`; `VirtualDom` + `dioxus_ssr::render`; Signal trong render.
+> **Đối chiếu nguồn:** `Cargo.toml` dioxus 0.7.10; `cargo search` các crate dioxus/subsecond/dioxus-primitives.
+> **Không chạy:** `dx serve/bundle`, hot-patching, full-stack server functions, desktop/mobile, 0.8.0-alpha.4, các tuyên bố roadmap trên GitHub.
+
+
 ## Trạng thái
 
 Dioxus stable đang ở 0.7.9; maintainers cho biết dòng 0.7 đi vào giai đoạn cuối và nhánh phát triển chuẩn bị breaking changes cho 0.8. Production nên pin 0.7.x, không theo git main.

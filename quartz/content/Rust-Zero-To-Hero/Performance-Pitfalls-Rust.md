@@ -9,6 +9,37 @@ tags: []
 
 # Rust Performance Pitfalls: Sai Lầm Phổ Biến & Cách Tối Ưu
 
+> [!info] Đồng bộ 22/12/2026 — đã đo lại các con số chính
+> Các số benchmark trong file (viết 03/05/2026) **không ghi máy, phiên bản, số lần chạy**. Đợt này tôi viết lại harness nhỏ và chạy **1 lần, `--release`, rustc 1.97.0, 2 vCPU** (`[đo]`); đây là số *thứ tự độ lớn* chứ không phải benchmark thống kê (không dùng criterion). Nội dung gốc bên dưới được **giữ nguyên**. Xem thêm [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms|Bài 60]], [[Rust-Zero-To-Hero/Bai-59-DuAn-Concurrent-Pipeline-Vs-Go|Bài 59]] (đo pipeline Rust vs Go), [[Rust-Zero-To-Hero/Curriculum-Full|Curriculum-Full]].
+
+> [!tip] Nhãn
+> `[đo]` đo 1 lần trên máy 2 vCPU · `[chạy]` compile/chạy thật · `[nguồn]` đọc mã nguồn · `[chưa chạy]` chưa kiểm chứng.
+
+## Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Kết quả kiểm chứng | Nhãn |
+|---|-----|--------------|--------------------|------|
+| 1 | Pitfall 1 — clone vs borrow | `clone + pass` 88.1 ns, `&str` 1.3 ns → "68× chậm hơn" | Đo lại: **11.5 ns** (clone + `String` alloc/free, chuỗi 15 byte) vs **0.46 ns** (borrow) → ≈**25×**. Kết luận định tính (clone tốn alloc) đúng; con số tuyệt đối và tỉ lệ 68× không tái lập. Chi phí phụ thuộc allocator và kích thước chuỗi. | `[đo]` |
+| 2 | Pitfall 5 — `HashMap` "Go và Rust cả hai dùng SipHash mặc định" | Khẳng định về Go | **Sai với Go**: trong `runtime/*.go` của Go 1.24.7 không có `siphash` (map dùng `memhash`/hash phần cứng của runtime). Chỉ **Rust `std`** dùng SipHash-1-3 mặc định. | `[nguồn]` |
+| 3 | Pitfall 5 — chèn 1M khóa `u64` | SipHash 890 ms; Fx 280 ms (3.2×); AHash 320 ms (2.8×) | Đo lại (2 lượt, 1M `u64`): SipHash **50–67 ms**, Fx **30–38 ms** (≈1.6–1.8×), AHash **36–48 ms** (≈1.4×). Hướng đúng (hasher nhanh hơn), nhưng độ lớn khác ≈10–18× về tuyệt đối và 2× về tỉ lệ. Lượt 1 chậm hơn lượt 2 (page-fault/cache lạnh). Số 890 ms có thể từ bản debug hoặc máy khác — không rõ. | `[đo]` |
+| 4 | Pitfall 7 — `BadLayout` "default Rust repr … = 24 bytes" | Ví dụ `u8, u64, u8` | Với **repr mặc định** Rust tự sắp lại field: `size_of` = **16**. Chỉ khi `#[repr(C)]` mới là **24** (đã chạy cả hai). Khối code gốc ghi `#[repr(C)] // hoặc default Rust repr` → **"hoặc default" là sai**; ví dụ chỉ đúng với `repr(C)`. Bài học "xếp field lớn trước" chỉ có tác dụng với `repr(C)`/FFI. | `[chạy]` |
+| 5 | Pitfall 7 — `AlignedCounter` pad 56 byte | Mỗi atomic một cache line | `size_of::<AlignedCounter>()` = **128** (`AtomicU64` = 8). Đúng cách nói "2 atomic × 64 B"; nhưng không bảo đảm `align`=64: cần `#[repr(align(64))]` hoặc `crossbeam::utils::CachePadded` để địa chỉ bắt đầu ở ranh giới cache line (chưa đo false sharing). | `[chạy]` · `[chưa chạy]` |
+| 6 | Pitfall 9 — Regex cache | "EVEN BETTER: `once_cell::sync::Lazy`" | Từ Rust 1.80 `std::sync::LazyLock` ổn định, **không cần thêm crate** `once_cell`: `static RE: LazyLock<Regex> = LazyLock::new(\|\| …)`. Đã compile cả hai (`LazyLock` và `once_cell::sync::Lazy`) cho cùng mục đích; `OnceLock` + hàm bọc (cách gốc) vẫn đúng. | `[chạy]` |
+| 7 | Pitfall 11 — Mutex "~20–30 ns (OS syscall overhead)" vs Atomic "~5–10 ns" | Nguyên nhân syscall | Đo uncontended: Mutex **11.8 ns**, `fetch_add(Relaxed)` **4.8 ns** (≈2.5×). Giải thích "syscall" **không đúng**: `std::sync::Mutex` (futex) không gọi syscall khi không tranh chấp; chỉ vào kernel khi phải ngủ/đánh thức. Tranh chấp thật (contended) chưa đo. | `[đo]` · `[chưa chạy]` |
+| 8 | Pitfall 3 — `Arc` clone "CAS ~10 ns vs ~1 ns" | Chi phí clone | `Arc::clone` + drop một luồng: **12.9 ns** (một `fetch_add` + một `fetch_sub`). Cùng bậc với con số gốc; ở nhiều luồng tranh chấp cùng một `Arc` còn chậm hơn (chưa đo). | `[đo]` |
+| 9 | Pitfall 4 — `dyn Trait` "~3–5 ns vs ~1 ns" | Chi phí gọi | Vòng lặp 2×10⁸ lần với `black_box(i)`: generic **0.35 ns/call**, `&dyn` **1.06 ns/call** (≈3×). Tỉ lệ cùng bậc, tuyệt đối nhỏ hơn: chi phí thực phụ thuộc inlining/branch predictor; trong vòng lặp có `black_box` phần lớn chênh lệch là mất inline. Không đại diện cho call đa hình (nhiều kiểu xen kẽ). | `[đo]` |
+| 10 | Pitfall 8b — `Vec::new()` + `push` | "log2(n) ≈ 20 lần realloc" như vấn đề lớn | Số lần realloc đúng, nhưng với 1M `u64`: `Vec::new()` **1.75 ms** vs `with_capacity` **1.66 ms** (chênh ≈5 %). Chi phí thực chủ yếu là ghi bộ nhớ; `with_capacity` vẫn là thói quen tốt nhưng không phải điểm nghẽn ở quy mô này. | `[đo]` |
+| 11 | Pitfall 6 — `spawn_blocking` | "runs on blocking thread pool (rayon-like)" | Pool của `spawn_blocking` là **pool riêng của Tokio** (tối đa 512 luồng mặc định, tăng/giảm theo nhu cầu), **không phải Rayon**. Với việc CPU nặng chia theo batch, Rayon/`par_iter` mới là lựa chọn throughput — xem số đo ở Bài 59. | `[nguồn]` · `[đo]` |
+| 12 | Pitfall 6 — `std::sync::Mutex` giữ qua `.await` | "Deadlock risk" | Trong `tokio::spawn`, `MutexGuard` của `std::sync::Mutex` giữ qua `.await` làm future **`!Send` → lỗi biên dịch E0277** (đã gặp ở Bài 50), nên lỗi này thường bị compiler chặn khi `spawn`; chỉ rò rỉ im lặng khi dùng `block_on`/`LocalSet`. | `[chạy]` (Bài 50) |
+| 13 | Edition 2024 | — | `gen` là **từ khóa dành riêng** trong Edition 2024 (harness có hàm tên `gen` đã lỗi biên dịch: `expected identifier, found reserved keyword`) — đổi tên hàm/biến hoặc `r#gen`. Xem [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms\|Bài 60]]. | `[chạy]` |
+| 14 | Mục "Tips" #9 — `.to_string()`, `.into()`, `String::from` "tương đương" | Cả ba | Đúng cho `&str → String` (cả ba cấp phát 1 lần); chưa đo khác biệt. | `[chưa chạy]` |
+| 15 | dhat (mục Profiling) | `dhat = "0.3"` đặt dưới `[profile.release]` | Sai chỗ: `dhat` là **dependency** (`[dependencies]`), không thuộc `[profile.release]`. Bản `dhat` hiện hành là 0.3.3 (đã dùng ở Bài 59). | `[nguồn]` `[chạy]` |
+| 16 | Các khẳng định chưa đo | AoS vs SoA "8× throughput", `SmallVec`/`ArrayVec`, Cow<str>, `Box<dyn Error>` hot path, `retain` vs filter, regex compile "~1 ms", iterator fusion | Không chạy lại ở đợt này. Coi là **ước lượng minh họa**. | `[chưa chạy]` |
+
+> [!warning] Khi trích số liệu
+> Đừng trích các tỉ lệ ở file gốc (68×, 3.2×, "8× throughput") như benchmark. Muốn số đáng tin: dùng `criterion` (đã có `0.8.2` trên crates.io) trên máy của bạn, ghi lại CPU/phiên bản/profile, chạy nhiều lần.
+
+
 > **Mục tiêu:** Hiểu *tại sao* code Rust chậm/tốn memory — dựa trên ownership model, allocator, LLVM IR, async runtime (Tokio). Mỗi pitfall có prototype minh hoạ, số liệu benchmark thực tế, và fix chuẩn. Đây là nội dung **khác** Bài 17 (zero-cost abstractions) — tập trung vào sai lầm mà ngay cả Rust developer kinh nghiệm vẫn hay mắc.
 
 ---

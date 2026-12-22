@@ -11,6 +11,32 @@ updated: 2026-05-06
 
 # Bài 40: Global State Management — Tránh Prop Drilling
 
+> [!info] Phiên bản kiểm tra — 2026-12-22
+> Đã đối chiếu với **leptos 0.8.23**, **reactive_graph 0.2.16**, **dioxus 0.7.10**, rand 0.10.5, rustc 1.97.0 (Edition 2024). Nội dung gốc **giữ nguyên bên dưới**; các sửa đổi liệt kê ở bảng "Đính chính".
+
+> [!warning] Đính chính (Bài 40) — nhãn: `[chạy]` đã compile/chạy · `[đo]` có số đo · `[nguồn]` theo tài liệu · `[mô hình]` lập luận, chưa đo · `[chưa chạy]`
+>
+> | # | Vị trí | Vấn đề | Cách sửa | Nhãn |
+> |---|---|---|---|---|
+> | 1 | §2.1 `Header` | `state.write().theme = match state.read().theme {..}` **không compile**: E0502 (guard của `read()` còn sống tới hết câu lệnh) và E0596 (thiếu `mut`). Không phải panic lúc chạy như có thể đoán | `let mut state = ..;` rồi `let next = match state.read().theme {..}; state.write().theme = next;` | `[chạy]` |
+> | 2 | §2.2 `app_reducer` | `AppState` ở §2.1 **không có field `sidebar_open`** → E0609 ở nhánh `ToggleSidebar` | Thêm `sidebar_open: bool` vào struct (mặc định `false`; nếu muốn mở sẵn thì tự `impl Default`) | `[chạy]` |
+> | 3 | §2.2 `use_app_store` | `-> (Signal<AppState>, impl Fn(AppAction) + Clone)` → **E0525**: closure gọi `state.set` chỉ là `FnMut` | `-> (Signal<AppState>, impl FnMut(AppAction) + Copy)`; gọi cần `let mut dispatch`. Closure chỉ bắt `Signal` (Copy) nên **Copy** được | `[chạy]` |
+> | 4 | TIP 3 | Nói "`dispatch` là FnMut → cần `clone`". Với chữ ký ở dòng #3, dispatch là `Copy`: `let mut d2 = dispatch;` dùng được cho nhiều `onclick`, không cần `.clone()` | Bỏ `.clone()` | `[chạy]` |
+> | 5 | §2.2 `StoreProvider` | `Outlet::<Route>` cần một `Route` (derive `Routable`) và feature `router`; bài không định nghĩa `Route` | Với `Route` tối thiểu thì compile | `[chạy]` |
+> | 6 | §3 bảng so sánh | `ReadOnlySignal` đã **deprecated** ở Dioxus 0.7 | Dùng `ReadSignal` (xem [[Rust-Zero-To-Hero/Bai-36-Dioxus-Core\|Bài 36]]) | `[chạy]` (Bài 36) |
+> | 7 | §1.4 footgun 2 | Đúng: effect đọc `a` rồi `set(a+1)` lặp không dừng. Đo với trần 1000: effect chạy **1001 lần**, `a = 1000`. Bản `untrack` đúng như bài: mount chạy 1 lần (`a = 10`), sau `b.set(5)` chạy thêm 1 lần (`a = 15`), **không lặp** | Giữ nguyên. Lưu ý: `untrack` nằm ở `reactive_graph::graph::untrack` (đã re-export trong `leptos::prelude`) | `[đo]` |
+> | 8 | §1.4 / TIP 5 | `Effect::new` **không chạy khi SSR** (đo: `runs=0` khi render server). Muốn chạy phía server/test phải dùng `Effect::new_isomorphic` và cần `tokio::task::LocalSet`. Trên trình duyệt (CSR/hydrate) `Effect::new` chạy bình thường. Vì vậy mẹo "log bằng `Effect::new`" chỉ có tác dụng ở client | Thêm chú thích; debug phía server dùng `new_isomorphic` | `[đo]` |
+> | 9 | §1.1, §1.2, §1.3 (Leptos) | `provide_context`/`use_context` với wrapper `UserContext`/`ThemeContext`, `AppState` (struct của `RwSignal`, `rand::random()` cho `u32`), `<For key=..>` với `ReadSignal<Vec<Document>>`: **compile và render SSR đúng** (TopBar/Avatar hiển thị "Bach"/"B", danh sách 2 `<li>`, `NotificationBell` hiển thị 0) | Không cần sửa | `[chạy]` |
+> | 10 | §1.4 footgun 1 | `format!("Count is: {}", count.get())` ngoài closure → SSR cho `Count is: 0` cố định; đúng như mô tả | Không cần sửa | `[chạy]` |
+> | 11 | §1.3 | Khẳng định "`.map().collect_view()` re-render toàn bộ list, `<For>` chỉ update đúng `<li>`" | Đúng về mô hình; chưa đo số thao tác DOM (cần trình duyệt/wasm, môi trường này không build được wasm32) | `[mô hình]` |
+> | 12 | §3 | "Leptos fine-grained, Dioxus re-render component khi signal đổi" | Tóm tắt kiến trúc đúng ở mức tổng quát; không đo | `[nguồn]` |
+> | 13 | §2.2 `COUNTER` | `static COUNTER` là toàn cục cho cả process: id không reset khi `Logout`, và dùng chung giữa mọi test/instance. Chạy ok (id 0,1; `RemoveNotification(0)` còn `[1]`). Test nên so sánh theo nội dung thay vì id cụ thể | Ghi chú | `[chạy]` |
+> | 14 | §2.3 (Dioxus `for` + `key`) và 2 bài tập cuối | Chưa compile riêng `BadList`/`GoodList`; `NotificationCenter` (có `key` trong `for`) compile được | — | `[chưa chạy]` |
+>
+> **Đã chạy:** Leptos context/For/untrack/effect (native, SSR) · Dioxus context + reducer (sau sửa #1–#3) + SSR `Header`/`LoginButton`.
+> **Không chạy:** hydrate/wasm32, đo DOM ops, localStorage (bài tập 5), thao tác click thực.
+
+
 > **Áp dụng cho:** Leptos · Dioxus (patterns khác nhau, bản chất giống nhau)  
 > **Mục tiêu:** Share state qua component tree mà không cần truyền props qua từng cấp
 

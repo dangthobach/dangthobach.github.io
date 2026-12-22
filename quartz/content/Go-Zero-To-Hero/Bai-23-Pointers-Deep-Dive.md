@@ -9,6 +9,91 @@ tags: []
 
 # Bài 23: Pointers Deep Dive — Bản Chất, Escape Analysis & Tối Ưu
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, linux/amd64, 2 vCPU. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn trả lời được 4 câu hỏi **bằng công cụ, không bằng cảm tính**: (1) giá trị này nằm stack hay heap? (2) nên trả `T` hay `*T`? (3) vì sao struct này làm GC chậm? (4) vì sao `T` không thỏa interface còn `*T` thì có? **Cần biết trước:** [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Bài 2]], [[Go-Zero-To-Hero/Bai-6-Interfaces-Generics|Bài 6]].
+
+```mermaid
+flowchart TD
+  A[Bạn viết &x / return &x / gán vào any / closure / gửi channel] --> B[Compiler: escape analysis]
+  B -- chứng minh không thoát hàm --> S[Stack: rẻ, tự dọn]
+  B -- không chứng minh được --> H[Heap: cấp phát + GC phải quét]
+  H --> G[GC scan chỉ các ô có CON TRỎ]
+```
+**Mẹo nhớ:** *Stack/heap do **compiler** quyết (`go build -gcflags=-m`), không do ký hiệu `&`.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §3 "Output mẫu" `-m` | `&u escapes to heap` | Thông điệp thật (Go 1.24.7) là **`moved to heap: u`** cho biến local bị lấy địa chỉ rồi trả ra; `u escapes to heap` dùng cho giá trị bị đóng gói vào interface; `x does not escape` chỉ in khi bạn dùng `-m -m`/mức chi tiết (với `-m` thường **không in gì** cho biến ở lại stack). Đã chạy: `newUser` → `moved to heap: u`; `toIface(u)` → `u escapes to heap`; `fmt.Println(x)` → `x escapes to heap`, `... argument does not escape`; `sum()`, `localPtr()`, `usesClosureLocally()` → **không in gì (ở stack)**. | `[chạy]` |
+| 2 | §0 "`&x` nghĩa là x lên heap — Sai" | Ngộ nhận | Đúng và đã chạy: `localPtr` có `p := &x; *p += 1` mà **không escape**. | `[chạy]` |
+| 3 | §3 mục 3 closure | Code mẫu | Đoạn `makeHandler` **thiếu `}` đóng** nên không biên dịch: `syntax error: unexpected name main, expected (` (đã chạy). Bản đúng: `func makeHandler() func() int { counter := 0; return func() int { counter++; return counter } }`. Đã chạy: `moved to heap: counter` + `func literal escapes to heap`. Closure **dùng cục bộ** (`f := func(){c++}; f(); f()`) thì `c` **ở lại stack**. | `[chạy]` |
+| 4 | §3 mục 2 "log.Info(zap.Any(...)) → có thể escape" | Interface | Đúng hướng (`fmt.Println(x)` → `x escapes to heap`, đã chạy). Lưu ý: "escape" không đồng nghĩa "chậm bất thường" — nó là **1 lần cấp phát nhỏ**; chỉ quan trọng ở hot path. | `[chạy]` · `[mô hình]` |
+| 5 | §3 mục 4 channel | `ch <- &user` → escape | Đã chạy: `moved to heap: u`. | `[chạy]` |
+| 6 | §4 "Nhẹ hơn — các field giá trị Go không cần scan" (`Key, Value string`) | **Sai với `string`** | **`string` chứa một con trỏ tới byte** (header 16 B: ptr + len) nên **vẫn bị GC quét**. Chỉ kiểu **không chứa con trỏ** (số, bool, mảng cố định `[N]byte`, struct của chúng) mới "noscan". Đo `runtime.GC()` đầy đủ, 2 triệu bản ghi, tốt nhất trong 5 lần: **`*string,*string,*int` (mỗi con trỏ trỏ tới một object riêng): 153 ms**; **`string` trong slice liền: 31 ms**; **mảng cố định `[16]byte` (noscan): 0,1 ms**. ⚠ Phép so sánh không "cùng điều kiện": biến thể con trỏ có ~8 triệu object heap, biến thể string 1 slice 80 MB + một ít chuỗi dùng chung; kết luận định tính (con trỏ ⇒ chi phí; noscan ⇒ gần 0) đáng tin, tỉ lệ chính xác thì không. | `[đo]` |
+| 7 | §4 "GC scan tuyến tính theo số object" | Mô hình | Đúng về định tính: chi phí mark phụ thuộc **số object chứa con trỏ + lượng con trỏ phải duyệt**. Từ **Go 1.26** Green Tea GC là **mặc định**, giảm 10–40 % chi phí GC "ở chương trình dùng GC nặng" (theo release notes); **1.25** là experimental (`GOEXPERIMENT=greenteagc`). Chưa đo ở máy này. | `[nguồn]` go.dev/doc/go1.25, go1.26 · `[chưa chạy]` |
+| 8 | §5 "Struct lớn → pointer để tránh copy tốn kém" | Quy tắc | Đã đo (`b.Loop`, noinline, `-count=3`): receiver **Small(16 B)** value ≈ **1,8–2,2 ns**, pointer ≈ **1,7–2,2 ns** (hòa). **Big (160 B)**: value receiver ≈ **5,9–7,3 ns**, pointer ≈ **1,7–2,0 ns** ⇒ truyền **con trỏ** có lợi **khi chỉ đọc/ghi qua tham số**. Nhưng **trả về**: `func() Big` (160 B) ≈ **5,6–7,3 ns, 0 alloc**; `func() *Big` ≈ **64–76 ns, 160 B/op, 1 alloc** — tức **trả con trỏ chậm ~10×** vì phải cấp phát heap (chưa tính áp lực GC). ⇒ "trả `*Entity` để tránh copy" **không phải lúc nào cũng thắng**; benchmark theo kích thước thật (đúng với cảnh báo cuối §10). | `[đo]` |
+| 9 | §6 thông báo lỗi interface | `User does not implement Notifier (Notify method has pointer receiver)` | Thông điệp thật (1.24.7): `cannot use User{…} (value of struct type User) as Notifier value in variable declaration: User does not implement Notifier (method Notify has pointer receiver)`. Kiểm tra runtime: `any(User{}).(Notifier)` = **false**, `any(&User{}).(Notifier)` = **true**. | `[chạy]` |
+| 10 | §6 map value | `m["a"].SetName("X")` | Lỗi thật: `cannot call pointer method SetName on User`. Thêm: `m["a"].Name = "Y"` → `cannot assign to struct field m["a"].Name in map`. Cách sửa gốc (đọc → sửa → ghi lại) đã chạy: `X`. Cách khác: lưu `map[string]*User`. | `[chạy]` |
+| 11 | §5 `go vet copylocks` | Cảnh báo | Đã chạy: `Bad passes lock by value`, `use passes lock by value`, `call of use copies lock value: SafeCounter contains sync.Mutex`. Cả **value receiver** lẫn truyền tham số đều bị bắt. | `[chạy]` |
+| 12 | §7 `*T` làm optional / PATCH | "phân biệt được 'set về 0' vs 'không gửi field'" | Đúng cho **chuỗi rỗng vs vắng**: đã chạy `{"status":""}` → `""`, `{}` → `nil`. **Nhưng `{}` và `{"status":null}` đều ra `nil`** — không phân biệt "vắng" với "null". Muốn phân biệt, dùng kiểu 3 trạng thái (vd. `type Optional[T any] struct{ Set bool; Val *T }` + `UnmarshalJSON`) hoặc `map[string]json.RawMessage`. | `[chạy]` |
+| 13 | §8 unsafe | "Go không có pointer arithmetic" | Đúng ở ngôn ngữ thường; `unsafe` có `unsafe.Add`, `unsafe.Slice`, `unsafe.String`/`unsafe.StringData`/`unsafe.SliceData` (1.17–1.20). Đã chạy: `unsafe.String(unsafe.SliceData(b), len(b))` **chia sẻ byte** với `b` — sửa `b[0]='J'` làm chuỗi thành `Jello` (vi phạm tính bất biến của string ⇒ chỉ dùng khi chắc chắn không ai sửa `b`). Go 1.25 ghi rõ việc cấp phát stack mới "có thể khuếch đại hậu quả của dùng `unsafe.Pointer` sai". | `[chạy]` · `[nguồn]` go1.25 |
+| 14 | §9 bảng Java "luôn heap" | So sánh | Chính xác hơn: ngữ nghĩa Java là mọi object ở heap, nhưng **JIT HotSpot có escape analysis + scalar replacement** nên một số object thực tế không được cấp phát. Không đo ở đây. | `[mô hình]` · `[chưa chạy]` |
+| 15 | §9 Rust "Box<T> heap, borrow checker bắt dangling" | So sánh | Hợp lý (xem series Rust). Không kiểm chứng lại ở bài này. | `[mô hình]` |
+| 16 | Mới (Go 1.25–1.26) | Compiler | **1.25 & 1.26:** compiler cấp phát *backing store của slice trên stack trong nhiều trường hợp hơn* (`-gcflags=all=-d=variablemakehash=n` để tắt; công cụ `bisect -compile=variablemake`). **1.25:** sửa lỗi compiler (từ 1.21) làm trì hoãn kiểm tra nil — `f, err := os.Open(..); name := f.Name(); if err != nil` nay **panic** (Bài 4). **1.26:** `new(expr)`, ví dụ `Age: new(yearsSince(born))` — tiện cho field `*int` optional (§7 gốc). | `[nguồn]` go.dev/doc/go1.25, go1.26 · `[chưa chạy]` |
+
+## 2. Cẩm nang quyết định (rút gọn)
+
+```mermaid
+flowchart TD
+  Q1{Kiểu có sync.Mutex/WaitGroup/noCopy?} -- có --> P[LUÔN *T, receiver con trỏ]
+  Q1 -- không --> Q2{Cần sửa gốc hoặc nil = vắng?}
+  Q2 -- có --> P
+  Q2 -- không --> Q3{Kích thước ≲ 64 B hoặc bất biến?}
+  Q3 -- có --> V[Giá trị T]
+  Q3 -- không --> B[Đo: truyền *T; còn trả về thì đo cấp phát]
+```
+
+- **Đọc kết quả escape:** `go build -gcflags=-m ./pkg 2>&1 | grep -E "moved to heap|escapes to heap"`; thêm `-m -m` để biết **vì sao**.
+- **Đo cấp phát:** `go test -bench . -benchmem` (cột `allocs/op`) + `b.Loop()` (Bài 8).
+- **Giảm áp lực GC:** ít object, ít con trỏ; cấp phát một slice liền thay vì hàng triệu `*T` nhỏ; dùng mảng/số thay cho `string` khi dữ liệu có độ dài cố định.
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Tin `&x` ⇒ heap | tối ưu sai chỗ | đọc `-m` |
+| Giả định `string` field "không con trỏ" | GC vẫn quét | `[N]byte`/số cho dữ liệu cố định |
+| Copy struct có Mutex | `copylocks` / race | `*T` + vet |
+| `T` vào interface cần `*T` | lỗi biên dịch dài | truyền `&t` |
+| `map[string]T` + method con trỏ | `cannot call pointer method` | `map[string]*T` hoặc đọc-sửa-ghi |
+| PATCH bằng `*T` mong phân biệt `null` | `null` = vắng | kiểu Optional riêng |
+| Trả `*Big` "cho nhanh" | 64 ns, 1 alloc | đo trước |
+| `unsafe.String` rồi sửa byte gốc | chuỗi đổi ngầm | không sửa nguồn |
+
+## 4. Lab & đáp án gợi ý
+1. Viết 6 hàm (trả `&local`, `any`, closure thoát, closure cục bộ, gửi channel, `fmt.Println`) và dự đoán trước, rồi đối chiếu với `-gcflags=-m`.
+2. Benchmark `retVal() Big` vs `retPtr() *Big` với `Big` 16/64/160/1024 B; tìm ngưỡng hòa vốn trên máy bạn.
+3. Tạo 2 triệu bản ghi `*string` vs `string` vs `[16]byte`; đo `runtime.GC()` (best of 5).
+4. Dùng `go vet` bắt một struct có Mutex bị copy.
+5. Viết `Optional[T]` phân biệt vắng/null/giá trị cho PATCH.
+**Gợi ý 2:** nhớ `//go:noinline` để compiler không nội tuyến hóa che chi phí; ngưỡng hòa vốn nằm khoảng vài chục đến vài trăm byte tùy CPU.
+
+## 5. Tự kiểm tra
+- [ ] `p := &x` có chắc làm `x` lên heap không?
+- [ ] Vì sao `string` vẫn khiến GC phải quét?
+- [ ] Vì sao `User{}` không gán được cho interface có method con trỏ?
+- [ ] `{}` và `{"a":null}` giải mã vào `*string` ra gì?
+- [ ] Khi nào trả `T` tốt hơn trả `*T`?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (Go 1.24.7):** `-gcflags=-m` cho 7 trường hợp, snippet closure thiếu `}`, lỗi interface/map/field, `copylocks`, PATCH `*string` (`{}`/`null`/`""`/`"A"`), `unsafe.String`, kích thước (string 16, `*T` 8), GC đầy đủ 3 kiểu bản ghi, benchmark receiver Small/Big và trả `T` vs `*T`.
+> **Chỉ theo tài liệu:** Green Tea GC (1.25/1.26), slice stack-alloc (1.25/1.26), `new(expr)` (1.26). **Không đo:** JIT Java, Rust.
+
+
 > **Mục tiêu:** Hiểu pointer trong Go ở tầng bản chất (memory layout, escape analysis, GC interaction) — không chỉ "cú pháp `&` và `*`" — để ra quyết định đúng về performance và correctness. So sánh trực tiếp với Java reference và Rust ownership.
 >
 > **Level:** Advanced (bonus lesson — đọc sau Bài 2, trước khi vào Production Phase 4)
@@ -395,3 +480,7 @@ Go **cố tình không có pointer arithmetic** (khác C/Rust unsafe) để gi�
 
 ---
 *Tags: #go #pointers #escape-analysis #gc #performance #zero-to-hero*
+
+
+> [!warning] Đính chính hàng 1 của bảng ở đầu bài (22/12/2026)
+> Câu "`x does not escape` chỉ in khi dùng `-m -m`" là **sai**. Đã chạy lại (Go 1.24.7): với `-m` thường, compiler **có in** `does not escape` cho giá trị kiểu *con trỏ/composite* (`&U{...} does not escape`, tham số `u does not escape`). Nó **không in gì** cho biến **số nguyên cục bộ** như `x := 42` (không có gì để "thoát"). `-m -m` chỉ thêm lý do chi tiết/đồ thị luồng. `[chạy]`

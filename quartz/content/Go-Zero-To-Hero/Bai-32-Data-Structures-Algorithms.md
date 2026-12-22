@@ -9,6 +9,111 @@ tags: [go, data-structures, algorithms, generics, zero-to-hero]
 
 # Bài 32: Cấu Trúc Dữ Liệu & Giải Thuật trong Go — Generics, Cú Pháp Rút Gọn & Pitfalls Triển Khai
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026 (depth-pass)
+> Go hiện hành **1.27.5** (1.26.12 còn hỗ trợ). `[chạy]`/`[đo]` = Go **1.24.7**, 2 vCPU; toàn bộ code của bài (Stack, Queue, BST, HashMap, Graph, LRU, sort, binary search) đã được **biên dịch và chạy**. Nội dung gốc giữ nguyên bên dưới. Nhãn: `[chạy]` · `[đo]` · `[nguồn]` · `[mô hình]` · `[chưa chạy]`.
+
+## 0. Mục tiêu (cho người mới)
+Sau bài này bạn tự viết được 8 cấu trúc dữ liệu bằng generics, biết **đâu là chỗ code mẫu có bug** (kể cả trong bài gốc), và biết khi nào dùng thư viện chuẩn (`slices`, `maps`, `container/*`) thay vì tự viết. **Cần biết trước:** [[Go-Zero-To-Hero/Bai-2-Syntax-Types-Structs|Bài 2]] (slice/map), [[Go-Zero-To-Hero/Bai-6-Interfaces-Generics|Bài 6]] (generics), [[Go-Zero-To-Hero/Bai-23-Pointers-Deep-Dive|Bài 23]].
+
+```mermaid
+flowchart TD
+  N[Bạn cần cấu trúc gì?] --> A{Truy cập theo chỉ số / duyệt}
+  A --> SL[slice + slices pkg]
+  N --> B{Tra cứu theo khóa}
+  B --> MP[built-in map + maps pkg]
+  N --> C{Lấy phần tử ưu tiên}
+  C --> HP[container/heap]
+  N --> D{Chèn/xóa giữa theo con trỏ, LRU}
+  D --> LL[container/list hoặc tự viết]
+  N --> E{Thứ tự / prefix / quan hệ}
+  E --> TR[BST, Trie, Graph tự viết]
+```
+**Mẹo nhớ:** *Dùng stdlib trước; tự viết để hiểu cơ chế, không để thay thế.*
+
+## 1. Đính chính cho nội dung gốc
+
+| # | Mục | Nội dung gốc | Đính chính / kiểm chứng | Nhãn |
+|---|-----|--------------|-------------------------|------|
+| 1 | §4 `BST.Insert` / `Delete` | `t.size++` mỗi lần Insert | **`size` sai**: chèn `5,3,8,3,3` (3 giá trị khác nhau) cho `size = 5`; sau `Delete(8)` và `Delete(99)` (không tồn tại) `size` vẫn **5** trong khi cây còn `[3 5]`. Sửa: để `insert` trả thêm `added bool` và chỉ tăng khi thêm thật; `Delete` giảm khi xóa thật. | `[chạy]` |
+| 2 | §3.2 hộp "TRAP … dequeue từ đầu slice là O(n)" | Tiêu đề | `s = s[1:]` là **O(1)**, không phải O(n) (chính đoạn văn trong hộp cũng nói vậy). Vấn đề thật là **cấp phát lại**. Đo hàng đợi ổn định ~1000 phần tử, 2 triệu cặp enqueue/dequeue: ring buffer **13 ms, tổng cấp phát ≈ 15 KB**; `append`+`s=s[1:]` **13 ms, tổng cấp phát ≈ 44.796 KB** (≈ 2,9 nghìn lần). Tức thời gian ngang nhau ở kích thước này, nhưng slice-dịch-đầu tạo rác liên tục cho GC. | `[đo]` |
+| 3 | §9.1 Quicksort (pivot = phần tử cuối) | "Production nên dùng slices.Sort" | Đo n = 20.000: mảng ngẫu nhiên **1,43 ms**; mảng **đã sắp xếp** **200,7 ms** (O(n²) và đệ quy sâu n tầng); `slices.Sort` trên mảng đã sắp xếp **31 µs**. Hãy chọn pivot ngẫu nhiên/median-of-three nếu tự viết. | `[đo]` |
+| 4 | §9.3 `slices.Sort` | "pattern-defeating quicksort" rồi lại "introsort" | Hai mô tả khác nhau trong cùng đoạn. Mã nguồn Go 1.24.7: `slices.Sort` gọi **`pdqsortOrdered`** (pattern-defeating quicksort — tự chuyển sang heapsort khi xấu và insertion sort cho đoạn nhỏ). "Introsort" chỉ là họ hàng gần. | `[nguồn]` GOROOT/src/slices/sort.go |
+| 5 | §10 `BinarySearch` | Trả `mid` | Với mảng có phần tử trùng `[1 2 2 2 3]` tìm `2`: bản bài trả **2** (vị trí bất kỳ), `slices.BinarySearch` trả **1, true** (vị trí **đầu tiên**) và với phần tử vắng (4) trả **`5, false`** (điểm chèn). Dùng `slices.BinarySearch` khi cần "lower bound". Tràn `(low+high)/2`: trên `int` 64-bit không thực tế; thói quen `low+(high-low)/2` vẫn tốt. | `[chạy]` |
+| 6 | §2.4 `NewStack(nums...)` | "spread slice ra variadic" | `NewStack(nums...)` **dùng chung backing array với `nums`**: sau `Pop()` (có `s.items[n]=zero`), mảng của người gọi thành `[4 5 0]` — dữ liệu của caller bị sửa. Sửa: `items: slices.Clone(items)`. | `[chạy]` |
+| 7 | §2.5 / §11.2 `append` spread | "có thể mutate s1 nếu còn cap" | Đã chạy: `s1 := make([]int,3,10); other := s1[:5]; merged := append(s1,1,2,3); merged[3]=99` ⇒ `other[3]==99` (cùng backing array). | `[chạy]` |
+| 8 | §7 BFS/DFS | Hai bản DFS | Thứ tự **khác nhau** trên cùng đồ thị: DFS đệ quy `[1 2 4 3]`, DFS lặp `[1 3 4 2]` (stack đảo thứ tự láng giềng). Cả hai đều là DFS hợp lệ; muốn trùng nhau, đẩy láng giềng **theo thứ tự ngược**. BFS: `[1 2 3 4]`. | `[chạy]` |
+| 9 | §12 `LRUCache` | `NewLRUCache(capacity)` | `capacity = 0` ⇒ `Put` gọi `evictLRU` khi danh sách rỗng → `nil pointer dereference` (đã chạy, panic). Kiểm tra `capacity >= 1` trong constructor. Đã chạy đúng cho dung lượng 2: `Put a,b; Get a; Put c` loại **b**, giữ **a**. | `[chạy]` |
+| 10 | Bài tập 4 (`sync.RWMutex` cho LRU) | "thêm RWMutex" | **`Get` thay đổi danh sách** (`moveToFront`) nên **không được dùng `RLock`** trong `Get`: chạy `-race` với 4 goroutine gọi `Get` song song ⇒ `WARNING: DATA RACE`. Dùng `sync.Mutex` (hoặc tách "đọc không cập nhật thứ tự"). | `[chạy]` |
+| 11 | §11.4 "Giữ pointer chết = memory leak" | Giải thích | Đã chứng minh bằng `weak.Pointer` (Go 1.24): `Pop` **không** gán `zero` ⇒ nút đã pop vẫn **còn reachable sau 2 lần GC** (`true`); có gán `zero` ⇒ bị thu hồi (`false`). | `[chạy]` |
+| 12 | §11.5 `comparable` + `a > b ? a : b` | Ví dụ lỗi | Go **không có toán tử `?:`** nên đoạn gốc lỗi cú pháp trước khi tới lỗi kiểu. Với `if a > b { return a }` lỗi thật: `invalid operation: a > b (type parameter T cannot use operator >)`. | `[chạy]` |
+| 13 | §11.1 "stack overflow (panic: goroutine stack exceeds …)" | Mô tả | Không phải `panic` bắt được: runtime in `runtime: goroutine stack exceeds <limit>-byte limit` rồi **`fatal error: stack overflow`** — **`recover` không cứu được**, tiến trình chết (đã chạy với `debug.SetMaxStack(64MB)`; `defer`+`recover` không in gì). | `[chạy]` |
+| 14 | §2.6 / §2.7 `break` | "Go không có break thoát nhiều tầng" | Đúng, và bẫy thật hơn: **`break` không nhãn trong `switch`/`select` đặt trong `for` chỉ thoát `switch`** (đã chạy: vòng lặp vẫn đủ 5 lần). Dùng nhãn hoặc `return`. | `[chạy]` |
+| 15 | §1 tip "slices/maps … `maps.Keys`… Go 1.21+" | Phiên bản | `slices` và `maps` có từ 1.21, nhưng **`maps.Keys`/`maps.Values` chỉ từ Go 1.23** và **trả về `iter.Seq`** (đã chạy: `iter.Seq[string]`), không phải slice. Cách hiện đại để có khóa đã sắp xếp: `slices.Sorted(maps.Keys(m))` → `[a b c]`. | `[chạy]` · `[nguồn]` go.dev/doc/go1.23 |
+| 16 | §6 "Go runtime dùng buckets 8-slot + overflow" | Hash table nội bộ | Từ **Go 1.24** map dựng sẵn dùng **Swiss Tables** (tắt bằng `GOEXPERIMENT=noswissmap`). Mô tả bucket 8 ô là của ≤1.23. HashMap tự viết ở bài vẫn **đúng** (đã chạy 100.000 khóa, 262.144 bucket, tra cứu khớp) nhưng với hàm băm hằng (`return 1`) 5.000 `Put` mất 58 ms (O(n²)) — chất lượng hàm băm quyết định. | `[nguồn]` go.dev/doc/go1.24 · `[chạy]` |
+| 17 | §5 `container/heap` ghi chú "slice of pointer để Fix đúng" | Lý do | `heap.Fix(h, i)` hoạt động với mọi kiểu phần tử; **con trỏ** cần để bạn **giữ chỉ số `index` trong Item** (cập nhật trong `Swap`/`Push`) rồi mới biết `i` mà `Fix`. Bản mẫu của bài không có trường `index` nên không gọi `Fix` được. | `[mô hình]` (đọc code, chưa chạy `heap`) |
+| 18 | §2.10 `iter.Seq` + `break` | Cú pháp 1.23 | Đã chạy: `for v := range t.InOrder() { …; if v >= 3 { break } }` dừng duyệt đúng chỗ (`yield` trả false), kết quả `[3]`. `slices.Collect(t.InOrder())` → `[3 5]` sau xóa. | `[chạy]` |
+| 19 | §3.1 `Pop` zero-fill | Quan trọng | Đúng (xem #11). | `[chạy]` |
+| 20 | §11.6 shallow copy cây | Ví dụ | Đúng (logic slice-of-pointer dùng chung); không chạy lại riêng. | `[mô hình]` |
+| 21 | §13 bảng độ phức tạp | Cheat sheet | Chuẩn lý thuyết; không đo toàn bộ. | `[mô hình]` |
+| 22 | Mới (Go 1.24–1.27) | Công cụ liên quan | `runtime.AddCleanup` thay `SetFinalizer`, `weak` package, `maphash.Comparable` (1.24); `testing.B.Loop` (1.24, Bài 8); `new(expr)` (1.26); Green Tea GC mặc định (1.26) giảm chi phí quét nhiều đối tượng nhỏ (Bài 23). | `[nguồn]` go.dev/doc/go1.24, go1.26 · `[chưa chạy]` (1.26) |
+
+## 2. Ba bản sửa nên chép lại
+
+```go
+// (1) Stack: không chia sẻ mảng với caller
+func NewStack[T any](items ...T) *Stack[T] { return &Stack[T]{items: slices.Clone(items)} }
+
+// (2) BST: size đúng
+func (t *BST[T]) Insert(v T) {
+    var added bool
+    t.root, added = insert(t.root, v)
+    if added { t.size++ }
+}
+
+// (3) LRU: chặn dung lượng 0 + dùng Mutex (Get có ghi)
+func NewLRUCache[K comparable, V any](c int) *LRUCache[K, V] {
+    if c < 1 { panic("lru: capacity must be >= 1") }
+    /* ... như bài gốc ... */
+}
+type SafeLRU[K comparable, V any] struct {
+    mu sync.Mutex
+    c  *LRUCache[K, V]
+}
+```
+
+## 3. Bẫy người mới
+
+| Bẫy | Thấy gì | Cách tránh |
+|---|---|---|
+| Tin `size++` ở mọi lần Insert | đếm sai | trả `added` |
+| Nhầm `s=s[1:]` là O(n) | tối ưu sai chỗ, bỏ qua rác | đo `allocs`/`B/op` |
+| Quicksort pivot cuối trên dữ liệu đã sắp | 200 ms vs 1,4 ms | pivot ngẫu nhiên / `slices.Sort` |
+| `break` trong `switch` | vòng lặp không thoát | nhãn / `return` |
+| `RWMutex.RLock` trong hàm có ghi | data race | `Mutex` |
+| Variadic `...` truyền slice | sửa nhầm dữ liệu caller | `slices.Clone` |
+| Không `zero` ô sau `Pop` | rò bộ nhớ | gán `zero` |
+| Đệ quy sâu | `fatal error: stack overflow` | duyệt lặp |
+
+## 4. Lab & đáp án gợi ý
+1. Sửa `BST` theo #1, viết table-test cho `Insert/Delete/size`.
+2. Viết `FuzzBST` so kết quả với `map[int]struct{}` (Bài 8 fuzz).
+3. Cài `Deque[T]` ring buffer; benchmark với `b.Loop` + `-benchmem`.
+4. Cài `SafeLRU` rồi chạy `go test -race -count=5`.
+5. Viết `TopologicalSort` (DFS 3 màu; `iota` ở §2.12) và phát hiện chu trình.
+**Gợi ý 5:** màu `Gray` gặp lại = có chu trình; thứ tự hoàn thành ngược là kết quả.
+
+## 5. Tự kiểm tra
+- [ ] Vì sao `s = s[1:]` không phải O(n) nhưng vẫn gây rác?
+- [ ] Vì sao `Get` của LRU không dùng `RLock` được?
+- [ ] `maps.Keys` trả về gì ở Go ≥ 1.23?
+- [ ] `slices.BinarySearch` trả giá trị gì khi phần tử không có?
+- [ ] Vì sao `NewStack(nums...)` nguy hiểm?
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy (Go 1.24.7):** toàn bộ cấu trúc của bài (Stack/Queue/BST/HashMap/Graph/LRU, QuickSort/MergeSort, BinarySearch), range-over-func với `break`, `maps.Keys`/`slices.Sorted`, aliasing (variadic, append), demo rò bộ nhớ bằng `weak.Pointer`, benchmark queue/quicksort, `-race` cho LRU, lỗi biên dịch `comparable`, `fatal error: stack overflow`, `break` trong `switch`.
+> **Chỉ theo tài liệu/mã nguồn:** `pdqsort`, Swiss Tables (1.24), `maps.Keys` (1.23). **Chưa chạy:** `container/heap`/`container/list`, Trie, Bloom Filter, AVL (bài tập).
+
+
 > **Mục tiêu:** Tự viết được các cấu trúc dữ liệu core (Stack, Queue, Linked List, BST, Heap, Hash Table, Graph, Trie) bằng Go generics đúng idiom, thành thạo các cú pháp rút gọn Go dùng để viết giải thuật gọn — và quan trọng nhất: biết những **lưu ý triển khai** mà dev từ Java hay bỏ sót (escape analysis, slice aliasing, thiếu tail-call optimization, generic zero value).
 >
 > **Level:** Advanced (bonus lesson — đọc sau [[Bai-2-Syntax-Types-Structs|Bài 2]] và [[Bai-23-Pointers-Deep-Dive|Bài 23]])

@@ -9,6 +9,35 @@ tags: []
 
 # Bài 46: Pointer — Bản Chất, Phân Loại & Tư Duy Tối Ưu
 
+> [!info] Phiên bản kiểm chứng — 22/12/2026
+> `rustc 1.97.0 (Edition 2024)`, x86-64 (con trỏ 8 byte), tokio 1.x. Bài này thiên về khái niệm nên phần lớn nội dung **vẫn đúng**; bảng dưới liệt kê những gì đã được chạy lại, những chỗ cần sửa, và những chỗ chưa kiểm chứng được. Nội dung gốc bên dưới được **giữ nguyên**.
+
+> [!warning] Giới hạn kiểm chứng
+> **Miri không chạy được** trong môi trường kiểm thử (toolchain `stable`, không cài được component `miri`; theo README của Miri, nó cần nightly: `rustup +nightly component add miri` rồi `cargo +nightly miri test`). Vì vậy kết luận "undefined behavior" ở §7 là `[mô hình]` — chưa được Miri xác nhận. Các phép đo thời gian là **micro-benchmark** trên máy 2 nhân, build `--release`, chỉ có giá trị so sánh tương đối.
+
+> [!tip] Nhãn
+> `[chạy]` đã biên dịch / chạy thật · `[đo]` đã đo số · `[nguồn]` lấy từ tài liệu chính thức · `[mô hình]` suy luận, chưa chạy · `[chưa chạy]` chưa kiểm chứng.
+
+## Đính chính (Wave 4 — patch, không viết lại)
+
+| # | Vị trí | Nội dung gốc | Đính chính / kết quả kiểm chứng | Nhãn |
+|---|--------|--------------|----------------------------------|------|
+| 1 | §2, §5 kích thước con trỏ | Thin 8 byte; fat (`&[T]`, `&str`, `&dyn Trait`) 16 byte | Đúng. `size_of`: `&i32`=8, `&[i32]`=16, `&str`=16, `&dyn Shape`=16, `Box<dyn Shape>`=16, `Box<i32>`=8, `Rc<i32>`=8, `*const i32`=8, `*const [i32]`=16. Bổ sung: `Option<&i32>` và `Option<Box<i32>>` đều **8 byte** (niche: `None` dùng giá trị null, không tốn thêm chỗ) — đây là lý do "không có null, dùng `Option`" không đắt hơn. | `[chạy]` |
+| 2 | §4.3 `RefCell` | `borrow_mut()` panic khi có borrow xung đột | Đúng: hai `borrow_mut()` cùng lúc → panic với thông báo `RefCell already borrowed`. `*cell.borrow_mut() += 1` đơn lẻ chạy bình thường. | `[chạy]` |
+| 3 | §4.2 `Rc<T>` | "con trỏ tới (count, data)" | Đơn giản hóa: `Rc` giữ **hai** bộ đếm — strong và weak. Sau `Rc::clone` và `Rc::downgrade`: `strong_count=2`, `weak_count=1`. Dữ liệu chỉ bị drop khi strong về 0 (vùng nhớ cấp phát còn tồn tại đến khi weak cũng về 0). | `[chạy]` (đếm) |
+| 4 | §7 ví dụ hai `*mut i32` | "UB thực sự, dù compile, dù chạy đúng" | Ví dụ **compile và chạy** trên 1.97 (kết quả `x = 2`), đúng như bài mô tả "chạy được". Việc nó là UB **chưa được Miri xác nhận**. Miri mặc định dùng **Stacked Borrows** (được README mô tả là thử nghiệm); **Tree Borrows** là lựa chọn qua cờ `-Zmiri-tree-borrows` (ví dụ `MIRIFLAGS="-Zmiri-tree-borrows" cargo miri test`). Hai mô hình có thể cho kết luận khác nhau với cùng một đoạn code, nên hãy chạy Miri với cả hai trước khi trích dẫn ví dụ này như UB chắc chắn. | `[chạy]` (compile) · `[nguồn]` (Miri) · `[mô hình]` (UB) |
+| 5 | §8 "heap đắt hơn stack hàng chục–hàng trăm lần", "syscall/allocator call" | Chi phí cấp phát heap | Đo 10 triệu lần trong vòng lặp nóng (`black_box` chặn tối ưu bỏ qua): `Box::new([u64; 8])` + drop ≈ **9,1 ns/lần**, mảng tương đương trên stack ≈ **1,3 ns/lần** → chênh **≈ 7 lần**, không phải hàng chục–hàng trăm trong trường hợp này. Với allocator mặc định, mỗi lần cấp phát thường **không** là một syscall (lời gọi allocator ở user-space) — phần này là `[mô hình]`. Chi phí thật còn phụ thuộc phân mảnh, cache, tranh chấp allocator giữa các thread, nên đừng lấy 7× làm hằng số. | `[đo]` · `[mô hình]` |
+| 6 | §5 `dyn Trait` vs `enum` | "Dùng enum + `match` để tránh 2 lần indirection" | Hướng đúng, có số: 10 triệu lần `area()` (vector 1 triệu phần tử lặp 10 lần, xen kẽ hai kiểu): `Vec<Box<dyn Shape>>` ≈ **28,3 ms** so với `Vec<enum>` ≈ **11,4 ms** (≈ 2,5×); hai lần chạy liên tiếp cho kết quả gần như trùng (28,31/28,37 ms và 11,37/11,57 ms). Các `Box` ở đây được cấp phát tuần tự nên nằm gần nhau trong bộ nhớ; heap bị phân mảnh có thể làm bản `dyn` chậm hơn nữa. Đây là micro-benchmark, không phải kết luận cho mọi workload. | `[đo]` |
+| 7 | §10 Case study PDMS | Bản "không tối ưu" `clone dieu_khoan mỗi lần`; bản `Arc` "tránh clone String lớn" | **Tiền đề sai.** Trong `for r in records { tokio::spawn(async move { validate(r).await }); }`, mỗi `HopDong` được **move** vào task chứ không clone. Đếm bằng `Clone` có bộ đếm trên 5000 record × `dieu_khoan` 2000 ký tự: bản "không tối ưu" **0 lần clone**, bản `Arc` cũng **0 lần clone**. Bản `Arc` thậm chí thêm một lần cấp phát `Arc` và thao tác đếm tham chiếu cho mỗi record. Ngoài ra `let r = Arc::clone(&r);` trong `for r in shared` là thừa (đã sở hữu `r`). `Arc` chỉ có lợi khi **nhiều task cùng đọc cùng một** dữ liệu (cấu hình, bảng tra cứu, danh mục quy tắc), không phải khi mỗi task nhận một record riêng. | `[chạy]` |
+| 8 | Bài tập 2 (`Mutex` vs `AtomicI64`) | "Đo thời gian … giải thích chênh lệch" | Số mẫu: 10 thread × 1.000.000 lần tăng: `Arc<Mutex<i64>>` ≈ **1,08 s**, `Arc<AtomicI64>` (`Relaxed`) ≈ **257 ms** (≈ 4,2×), cả hai cho kết quả đúng 10.000.000. Lưu ý: dùng thread chuẩn trên máy 2 nhân, không phải task tokio; chênh lệch đến từ tranh chấp khóa (nhiều thread chờ cùng một khóa) so với lệnh atomic đơn. | `[đo]` |
+| 9 | Bài tập 3 (Miri) | `cargo +nightly miri test` | Cú pháp đúng theo README (cần nightly + component `miri`). Không chạy được ở đây. | `[nguồn]` · `[chưa chạy]` |
+| 10 | Các mục còn lại (§1, §3, §4.1, §4.3 bảng quyết định, §9, §11) | Mô hình tư duy, bảng so sánh Java | Không có số liệu hay API cụ thể cần sửa; không chạy lại. | `[chưa chạy]` (không cần) |
+
+> [!example]- Tóm tắt kiểm chứng
+> **Đã chạy:** `size_of` các loại con trỏ; `RefCell` panic; `Rc` strong/weak; đoạn hai `*mut i32` (compile + chạy); hai bản case study với `Clone` có bộ đếm; benchmark `dyn` vs `enum`, `Mutex` vs `AtomicI64`, `Box` vs stack.
+> **Không chạy:** Miri (không cài được), mọi kết luận UB dựa trên Stacked/Tree Borrows, so sánh với Java (JVM/GC).
+
+
 > Chào Chuyên gia Java. Bài 8 và Bài 19 đã cho bạn *API* của smart pointer và raw pointer. Bài này cho bạn *mental model* — thứ khiến bạn từ "biết dùng `Box`, `Rc`, `&`" chuyển sang "biết tại sao, khi nào, và trả giá gì". Đây là bài bạn cần đọc chậm, vì nó là nền móng cho toàn bộ hiểu biết hệ thống (systems-level understanding) sau này.
 
 ---

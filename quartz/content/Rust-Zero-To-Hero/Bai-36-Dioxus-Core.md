@@ -11,6 +11,35 @@ updated: 2026-05-05
 
 # Bài 36: Dioxus — Cross-Platform UI Framework (Core)
 
+> [!info] Phiên bản — kiểm chứng 22/12/2026
+> Bài viết gốc dùng **Dioxus 0.6** (05/2026). Bản đã kiểm chứng: **dioxus 0.7.10**, Rust 1.97.0, Edition 2024 (native, SSR bằng `dioxus-ssr` 0.7.10). Nội dung gốc **giữ nguyên** bên dưới; chỉ thêm đính chính. Test crate: `/tmp/bai36`.
+> **Giới hạn:** môi trường test không có target `wasm32` và không có trình duyệt → mọi thứ chạy trong browser (event thật, `reqwest` trên WASM, hot-reload `dx serve`) là `[chưa chạy]`.
+
+> [!warning] Đính chính — Bài 36 (Dioxus 0.6 → 0.7)
+> | # | Mục | Vấn đề | Cách đúng | Nhãn |
+> |---|-----|--------|-----------|------|
+> | 1 | §1.2 Cargo.toml | `dioxus = "0.6"` đã cũ | `dioxus = { version = "0.7", features = ["web", "router"] }`; `dioxus-web` **không cần** khai báo riêng (feature `web` đã kéo vào) | `[chạy]` (resolve 0.7.10) |
+> | 2 | §1.2 Cargo.toml | `tracing-wasm` và `reqwest = "0.12"` | `tracing-wasm` không còn được duy trì `[nguồn]`, dùng `tracing-web`; reqwest hiện 0.13.5 (verified 22/12/2026) | `[nguồn]` / `[đo]` |
+> | 3 | §1.1 CLI | `cargo install dioxus-cli` | `cargo search` hiện bản mới nhất là `0.8.0-alpha.4` (pre-release); dùng bản khớp thư viện: `cargo install dioxus-cli --version "^0.7"` hoặc `dx` từ installer chính thức | `[đo]` (chỉ `cargo search`, chưa cài dx) |
+> | 4 | §2.2 / format | `"{price:,}"` và `"{price * qty:,}"` **không compile**: `invalid format string: python's numeric grouping ',' is not supported`. Rust không có dấu phân cách hàng nghìn | Viết hàm `fmt_vnd(n: u32) -> String` tự chèn dấu `.`/`,` rồi dùng `"{}"` | `[chạy]` |
+> | 5 | §3.1 custom hook | `ReadOnlySignal<bool>` đã **deprecated** (warning: "Use `ReadSignal` instead. Will be removed in 0.8"). `Signal::toggle()` compile được | Dùng `ReadSignal<bool>` | `[chạy]` |
+> | 6 | §3.2 `use_future` | `match &*user_future.read_unchecked() { Some(Ok(..)) .. }` **không compile**: `expected UseFutureState, found Option<_>`. `UseFuture` **không có `.value()`** và không giữ kết quả (chỉ `state()`, `finished()`, `restart()`, `cancel()`, `pause()`, `resume()`, `task()`) | Muốn lấy kết quả async → dùng `use_resource` (như §3.3, đã compile). `use_future` chỉ cho tác vụ chạy nền không cần giá trị trả về | `[chạy]` |
+> | 7 | §3.3 `use_resource` | Cấu trúc `match &*results.read_unchecked() { Some(Ok(..)), Some(Err(..)), None }` **đúng** trên 0.7 | Giữ nguyên | `[chạy]` |
+> | 8 | §3.3 debounce | `tokio::time::sleep` dùng để debounce **không chạy được trong WASM** (không có timer của tokio trên `wasm32-unknown-unknown`) | Dùng `gloo_timers::future::TimeoutFuture` (web) hoặc `async_std`/`tokio` chỉ trên desktop | `[nguồn]` |
+> | 9 | §5.1 Router import | `use dioxus_router::prelude::*;` → `E0432: could not find prelude in dioxus_router` (module đã bị bỏ ở 0.7) | Chỉ cần `use dioxus::prelude::*;` với feature `router` — `Routable`, `Router`, `Link`, `Outlet`, `use_navigator` có sẵn; compile OK | `[chạy]` |
+> | 10 | §5.1 Routes | `#[layout]`/`#[end_layout]`, `/users/:id`, `/:..segments`, `Outlet::<Route> {}`, `nav.push(Route::X {})` | Cú pháp đúng trên 0.7 (compile). Lưu ý: `:id` là cú pháp **của Dioxus**, khác Axum 0.8 dùng `{id}` | `[chạy]` (compile; render router thật `[chưa chạy]`) |
+> | 11 | §5.2 | `"{user[\"name\"]}"` trong `rsx!` | Compile được trên 0.7 | `[chạy]` |
+> | 12 | §1.2 rsx | `if`, `for ... { key: ... }`, `match ... { n => rsx!{...} }` ngay trong `rsx!`; `r#for`, `disabled: "{loading}"`, `checked: "{checked}"`, `Key::Enter`, `event.data.coordinates()` | Đều compile trên 0.7 | `[chạy]` |
+> | 13 | §2.4 context | `use_context_provider(\|\| Signal::new(..))` + `use_context::<Signal<AppState>>()` | Chạy đúng: SSR ra `<div class="app theme-light"><header><button>Đăng nhập</button></header>…` | `[chạy]` |
+> | 14 | §2.3 `use_effect` | Trong SSR **effect không chạy** (danh sách log rỗng sau `rebuild_in_place`); effect chỉ chạy ở client sau khi mount | Đừng đặt logic bắt buộc vào `use_effect` nếu cần có trong HTML SSR | `[chạy]` |
+> | 15 | §4.2 form | `onsubmit: handle_submit` (async closure) compile. Trên web, submit mặc định reload trang nếu không chặn | Gọi `e.prevent_default()` trong handler (tham số `e` thay vì `_`) | compile `[chạy]`; hành vi trình duyệt `[nguồn]` |
+> | 16 | §6.1 server fn | `#[server(GetDocuments)]` **compile được** trên 0.7 (khi crate bật `server`). Nhưng `ServerFnError::ServerError(String)` **không còn**: `ServerError` giờ là struct variant `{message, code, details}` | Dùng `ServerFnError::new("msg")`. Cú pháp mới của 0.7: `#[get("/api/documents?page&page_size")]` / `#[post("/api/create_document")]` (compile) | `[chạy]` |
+> | 17 | §6.1 cfg | Dùng macro `#[server]`/`#[get]`/`#[post]` mà crate không có feature `server` → lỗi `unexpected cfg condition value: server` | Khai báo `[features] server = ["dioxus/server"]`, `web = ["dioxus/web"]` | `[chạy]` |
+> | 18 | §6.1 | `server_context().extract::<PgPool>()` và `sqlx::query_as!` | Chưa kiểm chứng (cần Postgres + macro `query!` cần DB lúc compile; môi trường thiếu libpq headers) → xem cách inject state của Bài 61/Axum extension | `[chưa chạy]` |
+>
+> **Đã chạy:** mục 1, 4–7, 9–14, 16–17. **Không chạy:** hành vi browser/WASM, `dx serve`, router khi render thật, mục 18.
+
+
 > **Prerequisite:** Bài 29 (Leptos) — hiểu RSX syntax, component model cơ bản  
 > **Mục tiêu:** Nắm vững Dioxus component model, signals, routing, async — nền tảng cho mọi platform target
 
