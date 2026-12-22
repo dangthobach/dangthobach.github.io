@@ -69,16 +69,21 @@ function renderTranscludes(
   cfg: GlobalConfiguration,
   slug: FullSlug,
   componentData: QuartzComponentProps,
-  visited: Set<FullSlug>,
 ) {
+  // Chuỗi trang cha của từng node: chỉ chặn vòng lặp thật (A -> B -> A),
+  // nhúng nhiều section của cùng một trang vẫn được render
+  const chains = new WeakMap<object, Set<FullSlug>>()
   // process transcludes in componentData
-  visit(root, "element", (node, _index, _parent) => {
+  visit(root, "element", (node, _index, parent) => {
+    const chain = (parent && chains.get(parent)) ?? new Set<FullSlug>([slug])
+    chains.set(node, chain)
+
     if (node.tagName === "blockquote") {
       const classNames = (node.properties?.className ?? []) as string[]
       if (classNames.includes("transclude")) {
         const inner = node.children[0] as Element
         const transcludeTarget = (inner.properties["data-slug"] ?? slug) as FullSlug
-        if (visited.has(transcludeTarget)) {
+        if (chain.has(transcludeTarget)) {
           console.warn(
             styleText(
               "yellow",
@@ -100,7 +105,7 @@ function renderTranscludes(
           ]
           return
         }
-        visited.add(transcludeTarget)
+        chains.set(node, new Set([...chain, transcludeTarget]))
 
         const page = componentData.allFiles.find((f) => f.slug === transcludeTarget)
         if (!page) {
@@ -222,8 +227,7 @@ export function renderPage(
   // make a deep copy of the tree so we don't remove the transclusion references
   // for the file cached in contentMap in build.ts
   const root = clone(componentData.tree) as Root
-  const visited = new Set<FullSlug>([slug])
-  renderTranscludes(root, cfg, slug, componentData, visited)
+  renderTranscludes(root, cfg, slug, componentData)
 
   // set componentData.tree to the edited html that has transclusions rendered
   componentData.tree = root
