@@ -9,6 +9,23 @@ tags: []
 
 # Bài 25: ActixWeb — Full Course từ Cơ Bản đến Nâng Cao
 
+> [!info] Version badge — kiểm tra 22/12/2026 (Rust 1.97.0, Edition 2024)
+> `actix-web 4.24.2` · `actix-rt 2.16.1` · `actix-ws 0.5.0` · `actix-multipart 0.8.11` · `actix-cors 0.7.4` · `tracing-actix-web 0.7.26` · `thiserror 2.0.21` · `sqlx 0.9.1` · `futures-util 0.3.34`
+> Toàn bộ code Actix trong bài (routing, extractor, `ResponseError`, `wrap_fn`, `Transform`+`Service` middleware, `actix-ws`, `actix_web::test`) **biên dịch không lỗi, không warning** trên bộ version này và chạy đúng `[chạy]`. Phần cần sửa nằm ở bảng dưới; nội dung gốc được giữ nguyên.
+
+> [!bug] 🩹 Đính chính (22/12/2026)
+> | # | Trong bài | Thực tế | Nhãn |
+> |---|---|---|---|
+> | 1 | `actix-ws = "0.3"`, `actix-multipart = "0.7"`, `thiserror = "1"`, `sqlx = "0.7"` | Hiện `actix-ws 0.5.0`, `actix-multipart 0.8.11`, `thiserror 2.0.21`, `sqlx 0.9.1` (xem [[Rust-Zero-To-Hero/Bai-26-SQLx-Advanced\|Bài 26]]). API `actix_ws::handle`, `aggregate_continuations()`, `AggregatedMessage::{Text,Binary,Ping,Close}`, `session.text/binary/pong/close` vẫn đúng trên 0.5.0 | `[chạy]` |
+> | 2 | **Thứ tự route**: `.route("/{id}", …)` đứng **trước** một route tĩnh như `/me` | Actix khớp **theo thứ tự đăng ký**. Với `Path<i64>`, `GET /users/me` rơi vào `/{id}` và trả **404 `can not parse "me" to a i64`** (lỗi parse Path mặc định là 404, không phải 400). Đăng ký route tĩnh (`/me`, `/search`) **trước** `/{id}` hoặc ràng buộc regex `/{id:\d+}` | `[chạy]` |
+> | 3 | `.workers(num_cpus::get())` | Không cần crate `num_cpus`: mặc định `HttpServer` đã chọn số worker theo số lõi khả dụng; muốn tường minh dùng `std::thread::available_parallelism()`. (Lưu ý: số worker = số **thread**, mỗi thread một bản `App` — factory closure chạy N lần) | `[nguồn]` |
+> | 4 | `DefaultHeaders::new().add(("X-Request-Id", uuid::Uuid::new_v4().to_string()))` (§6.2) | `uuid::new_v4()` được gọi **một lần** lúc dựng `App` (mỗi worker) → mọi response của worker đó mang **cùng** một `X-Request-Id`. Muốn id theo request phải sinh trong middleware (`wrap_fn`/`Transform`) hoặc dùng `TracingLogger` (nó tự gắn `request_id` vào span) | suy từ cách `DefaultHeaders` nhận giá trị lúc dựng — `[nguồn]`, chưa đo |
+> | 5 | Sơ đồ & bảng: "Actix **actor** per thread", "Concurrency model: Actix actor per thread" | Từ actix-web 4, framework **không dùng actor** để xử lý request; mô hình đúng là *N worker thread, mỗi thread một runtime single-thread (`actix-rt` trên Tokio) và một bản `App`*. Hệ quả: state `!Send` (`Rc`) dùng được trong handler/middleware (như `Rc<S>` trong `JwtAuthMiddleware`, `LocalBoxFuture`), điều Axum không cho phép | `[nguồn]` + `Rc<S>` biên dịch `[chạy]` |
+> | 6 | Bảng so sánh ghi "Axum 0.7", "`axum::test::TestClient`" | Hiện axum **0.8.9**; axum không có `axum::test::TestClient` — test bằng `tower::ServiceExt::oneshot` (xem [[Rust-Zero-To-Hero/Bai-15-Config-Tracing-Testing\|Bài 15]]) | `[nguồn]` |
+> | 7 | "Perf (TechEmpower): Actix cao nhất (lịch sử)", "max throughput" | Không có số đo trong bài; khác biệt giữa Axum và Actix với tải thật (DB, serialization) thường nhỏ so với I/O — đừng chọn framework chỉ vì benchmark. Tôi **không** đo ở đây | `[chưa chạy]` |
+>
+> **Đã chạy** (actix-web 4.24.2): `GET /api/v1/users` không có token → `401 Missing token`; có `Authorization: Bearer abc` → 200; `/users/99999` → 404 JSON `{"code":…,"message":"Resource not found: user with id 99999"}`; `NormalizePath::trim()` cho `/users/` → 200; `/ws` handshake → `101 Switching Protocols`; `#[actix_web::test]` + `test::read_body_json` pass. `[chưa chạy]`: sqlx/Postgres, `actix-multipart`, JWT thật (`verify_jwt` là hàm giả), `TracingLogger` output, benchmark.
+
 > **Prerequisite:** Bài 9 (Tokio) + Bài 10-11 (Axum) — biết Axum giúp học ActixWeb nhanh hơn nhiều  
 > **Mục tiêu:** Build production REST API với ActixWeb, hiểu kiến trúc actor-based, so sánh tường minh với Axum và Spring Boot
 

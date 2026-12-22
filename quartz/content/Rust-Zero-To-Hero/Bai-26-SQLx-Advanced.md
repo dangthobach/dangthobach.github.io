@@ -9,6 +9,31 @@ tags: []
 
 # Bài 26: SQLx Advanced — Compile-time SQL, Custom Types, Bulk Ops & Testing
 
+> [!info] Version badge — kiểm tra 22/12/2026 (Rust 1.97.0, Edition 2024, PostgreSQL 16.15)
+> `sqlx 0.9.1` (features: `runtime-tokio`, `tls-rustls`, `postgres`, `macros`, `migrate`, `chrono`, `uuid`, `json`) · `tokio 1.55.0` · `uuid 1.29.3` · `rust_decimal` (chưa kiểm tra)
+> Bài viết cho sqlx 0.7. Nội dung gốc giữ nguyên bên dưới. Các dòng trong bảng đính chính đều **chạy thật** trên Postgres 16 cục bộ (2 core, release build) trừ khi ghi khác.
+
+> [!bug] 🩹 Đính chính (22/12/2026)
+> | # | Trong bài | Thực tế | Nhãn |
+> |---|---|---|---|
+> | 1 | `sqlx = { version = "0.7", features = ["postgres", "runtime-tokio", "macros", "migrate"] }` | `0.9.1`; feature `runtime-tokio` **vẫn tồn tại**; cần thêm một feature TLS (`tls-rustls` hoặc `tls-native-tls`) nếu kết nối có `ssl_mode(Require)` (§6.1) | `[chạy]` |
+> | 2 | `&names[..]` với `Vec<&str>` cho `$1::text[]` (§4.1, §4.2, §4.3) | **E0308 `expected &[String], found &[&str]`** với `query!`/`query_as!` — macro suy ra `text[]` ↔ `&[String]`. Dùng `Vec<String>` (clone) hoặc chuyển sang `sqlx::query("…").bind(&names)` (hàm, không phải macro) nhận được `Vec<&str>` | `[chạy]` |
+> | 3 | `let savepoint = tx.begin().await?;` (§3.2) | **E0599 `no method named begin … this is an associated function`** nếu thiếu `use sqlx::Acquire;` — thêm import trait `Acquire`. Với import: savepoint chạy đúng (2 record OK, 1 duplicate bị rollback riêng, commit ngoài giữ 2 record) | `[chạy]` |
+> | 4 | Không có savepoint, lỗi giữa transaction (§3.1) | Postgres đặt transaction vào trạng thái *aborted*: lệnh kế tiếp báo `current transaction is aborted, commands ignored until end of transaction block` dù lệnh đó hợp lệ. Đây là lý do §3.2 cần savepoint cho "partial success" | `[chạy]` |
+> | 5 | `copy.write_all(line.as_bytes()).await?` với `tokio::io::AsyncWriteExt` (§4.4) | **E0599: `write_all` … trait bounds not satisfied** trên `PgCopyIn` (sqlx 0.9.1). Dùng `copy.send(bytes).await?` rồi `copy.finish().await?` | `[chạy]` |
+> | 6 | CSV escape bằng `name.replace(',', "\\,")` (§4.4) | **Sai.** CSV không dùng `\,`. Chạy thật: `"Doe, John"` thoát kiểu đó → `ERROR: extra data after last expected column`. Đúng chuẩn CSV: bọc ngoặc kép `"Doe, John"` (và nhân đôi `"` bên trong); gửi `"Doe, John",j2@x.com,user` → 1 dòng, lưu đúng `Doe, John`. Tốt hơn: dùng crate `csv` để ghi, hoặc `FORMAT TEXT` | `[chạy]` |
+> | 7 | Bảng thời gian 10.000 dòng: *Row-by-row ≈ 5000 ms / VALUES ≈ 200 ms / UNNEST ≈ 80 ms / COPY ≈ 30 ms* (§4.1) | **Không có nguồn đo; số thật khác.** Đo trên máy này (localhost, 1 connection, release, min của 3 lần): row-by-row autocommit **2019 ms**; row-by-row trong **1 transaction 805 ms**; multi-row `VALUES` (`push_values`, 1000 dòng/câu) **54 ms**; `UNNEST` **54 ms**; `COPY` **42 ms**. Bài học đúng: (a) gộp round-trip/transaction là thay đổi lớn nhất (≈ 37×), (b) UNNEST ≈ multi-row VALUES trên localhost, (c) COPY nhanh hơn nhưng chỉ ~1.3× ở cỡ này. Qua mạng thật (RTT > 0) khoảng cách row-by-row sẽ **lớn hơn**; số của bạn sẽ khác | `[đo]` |
+> | 8 | "Chia chunk để tránh giới hạn ~65535 params" (§4.2) | Đúng, và sqlx báo thẳng: 25.000 dòng × 3 cột = 75.000 tham số → `too many arguments for query: 75000`. Giới hạn áp dụng cho **multi-row VALUES**; `UNNEST` chỉ dùng 1 tham số mỗi cột (mảng) nên không bị giới hạn tham số | `[chạy]` |
+> | 9 | `query_scalar!("SELECT COUNT(*) …").fetch_one().await?.unwrap_or(0)`; `EXISTS(...)` `.unwrap_or(false)` (§1.1) | Đúng: cả hai trả `Option<…>` (`Some(1)`, `Some(true)`) → `unwrap_or` hợp lệ. Mẹo: thêm `AS "count!"` để ép non-null | `[chạy]` |
+> | 10 | Enum `#[sqlx(type_name = "user_status", rename_all = "lowercase")]` + `status AS "status: UserStatus"` + `$1 as UserStatus` (§2.1); `Json<T>` với `meta AS "meta: Json<Meta>"`; `meta @> $1` (§2.2) | Tất cả biên dịch và trả đúng: `User { status: Suspended, meta: Json(Meta { tags: ["urgent"] }) }`; `@>` tìm đúng 1 dòng | `[chạy]` |
+> | 11 | `#[sqlx::test]` và `#[sqlx::test(fixtures("users","documents"))]` với `tests/fixtures/*.sql` (§7) | Chạy đúng: mỗi test nhận một **database riêng** đã áp dụng `migrations/`; fixture đặt ở `tests/fixtures/users.sql` khi test nằm trong `tests/` (2/2 test pass). Cần `DATABASE_URL` trỏ tới user có quyền `CREATE DATABASE` | `[chạy]` |
+> | 12 | Từ khoá `gen` | Trong **Edition 2024** `gen` là từ khoá dành riêng: `fn gen(...)` → `error: expected identifier, found reserved keyword 'gen'` (xảy ra khi tôi đặt tên hàm sinh dữ liệu test). Đổi tên hoặc `r#gen` (xem [[Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms\|Bài 60]]) | `[chạy]` |
+> | 13 | "Pool = r2d2 equivalent" / "auto-reconnect" ở sơ đồ | Chú thích tương đương chỉ là so sánh khái niệm; sqlx pool là async (`acquire().await`), khác r2d2 (blocking) | `[nguồn]` |
+>
+> **Chưa chạy** (`[chưa chạy]`): `cargo sqlx prepare` / `SQLX_OFFLINE=true` (chưa cài `sqlx-cli`), `rust_decimal`, `test_before_acquire`, `ssl_mode(Require)`, `get_unapplied_migrations`, `SELECT *` với `query_as!`, bảng "SQLx vs JPA vs jOOQ" (nhận định, không đo).
+>
+> **Cách đo §7**: bảng gốc được thay bằng số thật; nếu cần số của PDMS (mạng + Postgres production), đo lại bằng đúng 5 hàm trên trên môi trường staging — đừng dùng số trong bài làm SLA.
+
 > **Prerequisite:** Bài 12 (SQLx Basics)  
 > **Mục tiêu:** Master toàn bộ SQLx feature set — type system, bulk operations, migrations, isolated testing, và query patterns cho high-throughput như PDMS
 

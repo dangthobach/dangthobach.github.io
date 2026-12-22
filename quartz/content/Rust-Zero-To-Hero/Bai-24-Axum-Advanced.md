@@ -756,9 +756,13 @@ async fn upload_with_metadata(
 }
 ```
 
-> [!bug] Đính chính (§3.5): `save_to_disk(.., &filename)` dùng filename **chưa sanitize** (path traversal: `../../x`) — phải dùng `sanitize_filename` như §3.3. `field.name()` mượn `field`, nên `match field.name()…{ "title" => field.text() }` có thể bị borrow-checker từ chối: tách `let name = field.name().unwrap_or("").to_string();` trước `match` `[nguồn]`. `sqlx::query!` cần `DATABASE_URL`/`.sqlx` offline data lúc biên dịch (xem [[Rust-Zero-To-Hero/Bai-12-SQLx-Database|Bài 12]]).
+> [!bug] Đính chính (§3.5): `save_to_disk(.., &filename)` dùng filename **chưa sanitize** (path traversal: `../../x`) — phải dùng `sanitize_filename` như §3.3 `[nguồn]`. Chuỗi `match field.name().unwrap_or("") { "title" => field.text().await? … }` **biên dịch được** trên axum 0.8.9 (đã thử, không có E0505) `[chạy]` — nên không cần tách `let name`. `sqlx::query!` cần `DATABASE_URL`/`.sqlx` offline data lúc biên dịch (xem [[Rust-Zero-To-Hero/Bai-12-SQLx-Database|Bài 12]]).
 
----
+> [!success] Kết quả xác minh các ghi chú `[nguồn]` ở §2.4, §4.5, §4.6 (đã biên dịch thử, 22/12/2026) `[chạy]`
+> - §2.4: dùng `job_id` sau khi `move` vào `tokio::spawn` → **E0382 `borrow of moved value: job_id`** (xác nhận) — clone trước `spawn`.
+> - §4.5: `components(schemas(PaginationParams))` với `IntoParams` → **E0277 `PaginationParams: ToSchema` is not satisfied** (xác nhận).
+> - §4.6: `tower_http::ServiceBuilder::new()` → **E0433 `cannot find ServiceBuilder in tower_http`** (xác nhận) — dùng `tower::ServiceBuilder`.
+> Các ghi chú `[nguồn]` còn lại ở §3.3 (`field.bytes()` đọc toàn bộ vào RAM, `content_type` do client khai) là hệ quả trực tiếp từ API, chưa có phép đo riêng.
 
 ## PHẦN 4 — OpenAPI với utoipa
 
