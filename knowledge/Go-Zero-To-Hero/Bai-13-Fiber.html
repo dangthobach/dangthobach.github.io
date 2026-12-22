@@ -427,88 +427,6 @@ pre:hover > .expand-button {
 </div>
 </blockquote>
 <h3 id="đính-chính">Đính chính<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#đính-chính" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th>#</th><th>Mục</th><th>Nội dung gốc</th><th>Đính chính / kiểm chứng</th><th>Nhãn</th></tr></thead><tbody><tr><td>1</td><td>§1 “Fiber ~202.000 / Gin ~153.000 req/s (+32% slower)“</td><td>Số TechEmpower Round 22</td><td><strong>Phép tính phần trăm sai:</strong> nếu hai số đúng thì Fiber nhanh hơn Gin <strong>32%</strong> (202/153 = 1,32) và Gin chậm hơn Fiber <strong>≈ 24%</strong> (153/202 = 0,757) — “Gin +32% slower” không đúng. Ngoài ra <strong>không kiểm được chính các số 202k/153k/98k</strong>: trang techempower.com/benchmarks đã đọc không liệt kê vòng, ngày hay req/s. Đừng trích dẫn chúng.</td><td><code>[nguồn]</code> <code>[chưa chạy]</code></td></tr><tr><td>2</td><td>§1 “Zero allocation on hot path”</td><td>Mô tả</td><td>Docs Fiber (Zero Allocation): giá trị lấy từ <code>fiber.Ctx</code> <strong>“not immutable by default and will be reused across requests”</strong>; chỉ dùng trong handler, muốn giữ phải sao chép (<code>copy</code>) hoặc bật <code>Immutable: true</code> (“at the cost of some performance”). Đây là <strong>cái giá</strong> của hiệu năng, không chỉ là ưu điểm.</td><td><code>[nguồn]</code></td></tr><tr><td>3</td><td>§8 <code>go kafkaProducer.Send(&quot;metrics&quot;, payload)</code></td><td>Gửi bất đồng bộ</td><td>(a) Docs nói <code>Immutable</code> <strong>không bao phủ giá trị mà <code>c.Bind()</code> ghi vào struct/map</strong> — cần sao chép trước khi giữ; <code>BodyParser</code> của v2 chưa được đối chiếu cụ thể ⇒ <code>payload.DeviceID</code>/<code>Tag</code> có thể trỏ vào bộ đệm tái sử dụng (<strong>chưa kiểm</strong>). (b) Mỗi request sinh <strong>một goroutine không giới hạn</strong>, không có back-pressure; nếu Kafka chậm hoặc tiến trình thoát, <strong>dữ liệu mất mà client đã nhận 202</strong> (suy ra từ mã). Xem <a href="../Go-Zero-To-Hero/Bai-17-Kafka-Sarama" class="internal alias" data-slug="Go-Zero-To-Hero/Bai-17-Kafka-Sarama">Bài 17</a> (producer bất đồng bộ có kênh/giới hạn).</td><td><code>[nguồn]</code> <code>[mô hình]</code></td></tr><tr><td>4</td><td>§9 Tip 1</td><td>”Không dùng <code>fiber.Ctx</code> ngoài handler”</td><td>Khớp docs (xem hàng 2). Docs <strong>không</strong> bàn riêng về goroutine; quy tắc áp dụng cho cả <code>c.Params</code>, <code>c.Query</code>, <code>c.Body()</code>.</td><td><code>[nguồn]</code></td></tr><tr><td>5</td><td>§2 <code>Prefork: true</code></td><td>”Production Linux”, <code>SO_REUSEPORT</code></td><td>Trang docs.gofiber.io đã đọc <strong>không có mục Prefork</strong> ⇒ các phát biểu “Linux only”, <code>SO_REUSEPORT</code>, “mỗi worker là process riêng, ít GC pressure” <strong>chưa đối chiếu</strong>. Hệ quả chắc chắn từ mô hình đa tiến trình: <strong>không chia sẻ bộ nhớ</strong> giữa worker (bài đã cảnh báo đúng). Kiểm: <code>IsChild()</code>, hành vi trong Docker/Kubernetes PID 1 — chưa kiểm.</td><td><code>[chưa chạy]</code></td></tr><tr><td>6</td><td>§2 <code>fiber.Config{ReadTimeout…}</code></td><td>Cấu hình v2</td><td>Là cấu hình <strong>v2</strong>. v3 có thay đổi API (handler <code>func(c fiber.Ctx) error</code> — theo pkg.go.dev <code>Ctx</code> là kiểu riêng, có <code>DefaultCtx</code>; chi tiết cấu hình v3 chưa đọc hết do trang bị cắt). Dùng <a href="../Go-Zero-To-Hero/Bai-28-Fiber-v3-Migration" class="internal alias" data-slug="Go-Zero-To-Hero/Bai-28-Fiber-v3-Migration">Bài 28</a> khi nâng cấp.</td><td><code>[nguồn]</code> <code>[chưa chạy]</code></td></tr><tr><td>7</td><td>§3 <code>c.Locals(&quot;userID&quot;).(string)</code></td><td>Type assertion</td><td>Panic nếu middleware chưa đặt hoặc kiểu khác; dùng dạng <code>v, ok := c.Locals(...).(string)</code>. Ngôn ngữ Go.</td><td><code>[mô hình]</code></td></tr><tr><td>8</td><td>§7 “★75K vs ★35K”</td><td>Số sao</td><td>Số sao đã cũ (Gin ghi <strong>89,8k</strong> ở Bài 11); Fiber không kiểm.</td><td><code>[chưa chạy]</code></td></tr><tr><td>9</td><td>§8 <code>sonic.Marshal</code></td><td>JSON encoder nhanh hơn</td><td><strong>Không đo.</strong> Hiệu năng <code>sonic</code> phụ thuộc kiến trúc/Go version; chưa tải được thư viện. Thử bằng benchmark của bạn.</td><td><code>[chưa chạy]</code></td></tr><tr><td>10</td><td>§4 <code>limiter</code> theo <code>c.IP()</code></td><td>Khoá theo IP</td><td>Cùng rủi ro như Gin (IP sau proxy). Cấu hình proxy của Fiber (<code>ProxyHeader</code>, <code>EnableTrustedProxyCheck</code>…) <strong>chưa đọc</strong> ⇒ không khẳng định mặc định.</td><td><code>[chưa chạy]</code></td></tr></tbody></table></div>
 <h3 id="mẫu-dùng-ngay-khung-chưa-chạy">Mẫu dùng ngay (khung, chưa chạy)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mẫu-dùng-ngay-khung-chưa-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="go" data-theme="github-light github-dark"><code data-language="go" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Nhận metric: sao chép chuỗi trước khi giao cho goroutine/kênh</span></span>
@@ -524,36 +442,6 @@ pre:hover > .expand-button {
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
 <p><code>strings.Clone</code> là hàm stdlib (Go 1.18+); <strong>mẫu chưa biên dịch với Fiber</strong>.</p>
 <h3 id="bẫy-người-mới">Bẫy người mới<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bẫy-người-mới" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th>Bẫy</th><th>Hậu quả</th><th>Cách tránh</th></tr></thead><tbody><tr><td>Giữ <code>c.Params()</code>/<code>c.Body()</code> sau handler</td><td>dữ liệu bị ghi đè bởi request khác</td><td>sao chép hoặc <code>Immutable</code></td></tr><tr><td><code>go f()</code> mỗi request</td><td>goroutine không giới hạn, mất dữ liệu</td><td>kênh có đệm + worker</td></tr><tr><td>Chọn Fiber vì số req/s trong bài</td><td>quyết định dựa số không kiểm được</td><td>đo workload của bạn</td></tr><tr><td>Chạy mã v2 trên v3</td><td>không biên dịch</td><td>đọc Bài 28</td></tr></tbody></table></div>
 <h3 id="lab--tự-kiểm-tra">Lab &amp; tự kiểm tra<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#lab--tự-kiểm-tra" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <ol class="contains-task-list">

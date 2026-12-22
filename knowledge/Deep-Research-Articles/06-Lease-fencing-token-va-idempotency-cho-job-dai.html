@@ -130,41 +130,6 @@ pre:hover > .expand-button {
 <p><em>Worker A không chết khi lease hết hạn: token 42 phải fence token 41 tại tài nguyên đích. Hình do AI tạo để minh họa.</em></p>
 <h2 id="1-failure-khoa-học-expiry-không-phải-cancellation">1. Failure khoa học: expiry không phải cancellation<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-failure-khoa-học-expiry-không-phải-cancellation" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p>Timeline kinh điển:</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th style="text-align:right;">Thời điểm</th><th>Worker A</th><th>Worker B</th><th>Lease store</th></tr></thead><tbody><tr><td style="text-align:right;">t0</td><td>Claim token 41</td><td>—</td><td>owner=A, token=41</td></tr><tr><td style="text-align:right;">t1</td><td>GC pause/network stall</td><td>—</td><td>TTL tiếp tục giảm</td></tr><tr><td style="text-align:right;">t2</td><td>Vẫn pause</td><td>Claim token 42</td><td>owner=B, token=42</td></tr><tr><td style="text-align:right;">t3</td><td>Tỉnh lại, tin mình còn quyền</td><td>Ghi thành công</td><td>A đã stale</td></tr></tbody></table></div>
 <p>Không có TTL nào loại bỏ hoàn toàn kịch bản này: process pause, packet delay và clock uncertainty không có upper bound tuyệt đối trong hệ thống thực. Redis vì thế yêu cầu unique ownership value khi release và tài liệu hiện tại khuyến nghị fencing token cho correctness-sensitive work (<a href="https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/" class="external">Redis — Distributed Locks<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>).</p>
 <h2 id="2-db-lease-schema-tối-thiểu">2. DB lease schema tối thiểu<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-db-lease-schema-tối-thiểu" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
@@ -249,27 +214,6 @@ pre:hover > .expand-button {
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    last_fencing_token </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> :token</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">WHERE</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> id </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> :id</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">  AND</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> last_fencing_token </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&lt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> :token;</span></span></code></pre></figure>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th>Trường hợp</th><th>Kết quả</th></tr></thead><tbody><tr><td>Token 42 đến trước</td><td>Resource lưu 42</td></tr><tr><td>Token 41 đến sau</td><td><code>WHERE 42 &lt; 41</code> sai → reject</td></tr><tr><td>Retry token 42</td><td>Cần CAS/idempotency tùy operation</td></tr></tbody></table></div>
 <blockquote class="callout warning" data-callout="warning">
 <div class="callout-title">
@@ -324,101 +268,8 @@ pre:hover > .expand-button {
 <span data-line> </span>
 <span data-line><span>renew_interval ≈ lease_duration / 3</span></span></code></pre></figure>
 <p>Đây không phải proof. Nó chỉ làm giảm false expiry. TTL dài tăng thời gian takeover sau crash; TTL ngắn tăng xác suất worker sống bị mất lease.</p>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th>Đại lượng cần đo</th><th>Vì sao</th></tr></thead><tbody><tr><td>Runtime/GC pause p99.9</td><td>Worker có thể không renew dù còn sống</td></tr><tr><td>Lease-store latency p99.9</td><td>Renewal có thể tới muộn</td></tr><tr><td>Network outage distribution</td><td>Mất kết nối ngắn gây false expiry</td></tr><tr><td>Time-to-stop sau renew fail</td><td>Giới hạn side effect sau mất quyền</td></tr><tr><td>Job step duration</td><td>Step dài phải fence/idempotent độc lập</td></tr><tr><td>Takeover latency</td><td>TTL dài ảnh hưởng recovery SLA</td></tr></tbody></table></div>
 <h2 id="9-failure-matrix">9. Failure matrix<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-failure-matrix" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th>Failure point</th><th>Trạng thái có thể xảy ra</th><th>Phòng vệ</th></tr></thead><tbody><tr><td>Crash trước claim commit</td><td>Không owner</td><td>Retry bình thường</td></tr><tr><td>Crash sau claim</td><td>Lease còn đến expiry</td><td>Takeover sau TTL</td></tr><tr><td>Pause vượt TTL</td><td>Hai worker logic cùng chạy</td><td>Fencing tại resource</td></tr><tr><td>Renew request timeout</td><td>Không biết renew đã commit chưa</td><td>Đọc lại owner+token; dừng nếu không chứng minh được</td></tr><tr><td>Release bị retry sau takeover</td><td>Owner cũ xóa owner mới</td><td>Conditional release</td></tr><tr><td>Side effect thành công, response mất</td><td>Retry có thể gửi trùng</td><td>Idempotency key + effect ledger</td></tr><tr><td>DB finalize fail sau side effect</td><td>Job trông chưa xong</td><td>Retry same idempotency key, reconcile</td></tr><tr><td>Redis primary fail trước replication</td><td>Hai client có thể cùng tin mình giữ lock</td><td>Fence ở resource/stronger coordinator</td></tr><tr><td>Clock host lệch</td><td>Expiry sai nếu client tính thời gian</td><td>So sánh theo clock của lease store</td></tr><tr><td>Admin sửa owner thủ công</td><td>Protocol bị phá</td><td>Audited recovery command + token bump</td></tr></tbody></table></div>
 <h2 id="10-state-machine-đề-xuất">10. State machine đề xuất<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-state-machine-đề-xuất" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;stateDiagram-v2\n    [*] --> pending\n    pending --> running: claim + token++\n    running --> running: renew same owner/token\n    running --> pending: lease expired + takeover policy\n    running --> completed: conditional finalize\n    running --> failed: terminal error\n    failed --> pending: explicit retry + token++\n    completed --> [*]&quot;">stateDiagram-v2
@@ -433,124 +284,9 @@ pre:hover > .expand-button {
 </code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
 <p>State machine phải định nghĩa rõ ai được transition, điều kiện token nào, retry nào tạo attempt mới và terminal state nào không được claim lại.</p>
 <h2 id="11-monitoring-và-bảng-thống-kê-production">11. Monitoring và bảng thống kê production<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-monitoring-và-bảng-thống-kê-production" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th>Metric</th><th>Dimension</th><th>Mục đích</th></tr></thead><tbody><tr><td><code>lease_acquire_total</code></td><td>success/conflict/error</td><td>Contention và availability</td></tr><tr><td><code>lease_acquire_seconds</code></td><td>resource type</td><td>Tail latency</td></tr><tr><td><code>lease_renew_total</code></td><td>success/lost/error</td><td>False expiry và store health</td></tr><tr><td><code>lease_takeover_total</code></td><td>previous owner</td><td>Crash/pause frequency</td></tr><tr><td><code>stale_write_rejected_total</code></td><td>resource</td><td>Bằng chứng fencing đang cứu hệ thống</td></tr><tr><td><code>idempotency_replay_total</code></td><td>effect type</td><td>Duplicate/retry pressure</td></tr><tr><td><code>job_age_seconds</code></td><td>state/type</td><td>Stuck jobs và SLA</td></tr><tr><td><code>lease_remaining_seconds</code></td><td>worker/type</td><td>Renew margin</td></tr><tr><td><code>conditional_finalize_failed_total</code></td><td>reason</td><td>Stale owner hoặc state drift</td></tr></tbody></table></div>
 <p>Alert đáng giá nhất không phải “có conflict”, vì conflict là bình thường; hãy alert khi oldest-job age, renew failure, stale-write rejection hoặc takeover rate lệch baseline.</p>
 <h2 id="12-mistakes-chi-tiết">12. Mistakes chi tiết<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-mistakes-chi-tiết" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <div class="table-container"><table><thead><tr><th>Mistake</th><th>Hậu quả</th><th>Sửa</th></tr></thead><tbody><tr><td>TTL không có owner token</td><td>Không phân biệt người giải phóng</td><td>Random token/owner identity</td></tr><tr><td><code>DEL</code> không compare</td><td>Owner cũ xóa lease mới</td><td>Atomic compare-and-delete</td></tr><tr><td>Renew lease đã hết hạn</td><td>Có thể hồi sinh owner stale</td><td>Renew chỉ khi owner+token khớp và chưa expiry</td></tr><tr><td>Token random dùng làm fencing order</td><td>Không biết owner nào mới hơn</td><td>Counter/sequence tăng đơn điệu</td></tr><tr><td>Có fencing token nhưng downstream bỏ qua</td><td>Stale write vẫn thành công</td><td>Check token ngay tại protected resource</td></tr><tr><td>Finalize chỉ theo <code>job_id</code></td><td>Owner cũ hoàn tất job của owner mới</td><td>Match owner + token + state</td></tr><tr><td>Cho rằng “exactly once” từ lock</td><td>Crash có thể nằm giữa effect và checkpoint</td><td>Idempotency + ledger/outbox</td></tr><tr><td>Heartbeat mỗi sát expiry</td><td>Jitter nhỏ làm mất lease</td><td>Renew sớm, đo margin</td></tr><tr><td>TTL cực dài</td><td>Crash recovery chậm</td><td>TTL theo measurement + checkpoint nhỏ</td></tr><tr><td>Dùng Redis lock bảo vệ duy nhất tiền/tồn kho trong DB</td><td>Dual-state race</td><td>DB constraint/transaction là backstop</td></tr></tbody></table></div>
 <h2 id="13-checklist-kiểm-thử-failure-injection">13. Checklist kiểm thử failure injection<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#13-checklist-kiểm-thử-failure-injection" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <ul class="contains-task-list">
