@@ -3,7 +3,7 @@ type: course
 domain: languages/rust
 status: active
 created: 2026-04-12
-updated: 2026-04-12
+updated: 2026-12-21
 tags: []
 ---
 
@@ -710,6 +710,9 @@ pub async fn get_conn(pool: &DbPool) -> Result<deadpool::managed::Object<AsyncDi
 
 ### 6.2 Tích hợp với Axum
 
+> [!warning] Hotfix 21/12/2026 — Axum 0.8
+> Path parameter của Axum 0.8 dùng `{id}` thay cho `:id`. Route `"/users/:id"` ở bản cũ sẽ **panic khi khởi động router**. Xem [[Rust-Zero-To-Hero/Bai-10-Axum-Core|Bài 10]].
+
 ```rust
 use axum::{extract::State, routing::get, Json, Router};
 
@@ -721,7 +724,7 @@ pub struct AppState {
 pub fn user_router() -> Router<AppState> {
     Router::new()
         .route("/users", get(list_users).post(create_user_handler))
-        .route("/users/:id", get(get_user_handler).put(update_user_handler).delete(delete_user_handler))
+        .route("/users/{id}", get(get_user_handler).put(update_user_handler).delete(delete_user_handler))
 }
 
 async fn list_users(

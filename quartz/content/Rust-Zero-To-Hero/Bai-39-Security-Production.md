@@ -1,12 +1,24 @@
 ---
-tags: [rust, axum, leptos, dioxus, security, cors, rate-limiting, validation, production]
-prerequisites: [Bai-24-Axum-Advanced, Bai-29-Leptos, Bai-36-Dioxus-Core]
+tags:
+  - rust
+  - axum
+  - leptos
+  - dioxus
+  - security
+  - cors
+  - rate-limiting
+  - validation
+  - production
+prerequisites:
+  - Bai-24-Axum-Advanced
+  - Bai-29-Leptos
+  - Bai-36-Dioxus-Core
 next: Bai-40-Global-State
 type: course
 domain: languages/rust
 status: active
 created: 2026-05-06
-updated: 2026-05-06
+updated: 2026-12-21
 ---
 
 # Bài 39: Security & Traffic Control — Production-Ready
@@ -86,7 +98,7 @@ Preflight — khi nào xảy ra?
 ### 1.2 Axum — CorsLayer
 
 ```rust
-// Cargo.toml: tower-http = { version = "0.5", features = ["cors"] }
+// Cargo.toml: tower-http = { version = "0.6", features = ["cors"] }   // đi cùng axum 0.8 / tower 0.5
 
 use tower_http::cors::{CorsLayer, AllowOrigin, AllowHeaders, AllowMethods};
 use http::{HeaderValue, Method, header};
@@ -372,10 +384,13 @@ Isomorphic Validation — dùng CHUNG 1 struct:
 
 ### 3.2 Axum — ValidatedJson Extractor
 
+> [!warning] Hotfix 21/12/2026 — Axum 0.8
+> Từ Axum 0.8, `axum::async_trait` và `#[async_trait]` **không còn** trên `FromRequest` / `FromRequestParts` — viết `async fn` trực tiếp trong `impl`. Code dưới đây đã bỏ cả import lẫn macro.
+
 ```rust
 // Cargo.toml: validator = { version = "0.18", features = ["derive"] }
 
-use axum::{async_trait, extract::{FromRequest, Request}, Json};
+use axum::{extract::{FromRequest, Request}, Json};
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 
@@ -407,7 +422,6 @@ fn validate_password_strength(pw: &str) -> Result<(), validator::ValidationError
 // Custom Extractor: parse JSON rồi validate tự động
 pub struct ValidatedJson<T>(pub T);
 
-#[async_trait]
 impl<T, S> FromRequest<S> for ValidatedJson<T>
 where
     T: serde::de::DeserializeOwned + Validate,

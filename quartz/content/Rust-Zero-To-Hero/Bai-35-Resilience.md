@@ -3,7 +3,7 @@ type: course
 domain: languages/rust
 status: active
 created: 2026-04-12
-updated: 2026-04-12
+updated: 2026-12-21
 tags: []
 ---
 
@@ -68,6 +68,9 @@ let app = Router::new()
 
 ### 1.2 Per-Route Timeout
 
+> [!warning] Hotfix 21/12/2026 — Axum 0.8 / tower 0.5
+> Route param của Axum 0.8 là `{id}` (không còn `:id`). Cargo: `axum = "0.8"`, `tower = "0.5"`, `tower-http = "0.6"`. Xem [[Rust-Zero-To-Hero/Bai-10-Axum-Core|Bài 10]].
+
 ```rust
 use axum::{routing::get, Router};
 use tower::ServiceBuilder;
@@ -78,7 +81,7 @@ pub fn build_router() -> Router {
     Router::new()
         // Fast endpoints: 5s
         .route("/health", get(health_handler))
-        .route("/users/:id", get(get_user_handler))
+        .route("/users/{id}", get(get_user_handler))
         
         // Long-running: 120s
         .route(
@@ -457,7 +460,7 @@ let user_service = ServiceBuilder::new()
 
 ```toml
 [dependencies]
-tower = { version = "0.4", features = ["retry", "limit"] }
+tower = { version = "0.5", features = ["retry", "limit", "timeout", "util"] }
 ```
 
 ```rust
@@ -541,6 +544,9 @@ impl<Req: Clone, Res, Err> Policy<Req, Res, Err> for HttpRetryPolicy {
     }
 }
 ```
+
+> [!note] Lưu ý phiên bản
+> Snippet này viết theo tower 0.4/0.5 (`Policy::retry` trả `Option<Future>`). Nếu nâng cấp lên tower mới hơn, kiểm tra lại chữ ký `Policy` trong docs.rs trước khi copy.
 
 ### 3.2 Custom Retry với Selective Error Handling
 

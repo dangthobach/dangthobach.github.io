@@ -3,7 +3,7 @@ type: course
 domain: languages/rust
 status: active
 created: 2026-04-12
-updated: 2026-04-12
+updated: 2026-12-21
 tags: []
 ---
 
@@ -54,11 +54,14 @@ Rust approach:
 
 ### 1.1 Setup
 
+> [!warning] Hotfix 21/12/2026 — Axum 0.8
+> Bài này dùng `axum = "0.8"`. Hai thay đổi ảnh hưởng đến Phần 3: **`#[async_trait]` / `axum::async_trait` đã bị gỡ** khỏi `FromRequest` và `FromRequestParts` (viết `async fn` trực tiếp), và route param là `{id}` thay vì `:id`. Phiên bản `validator` / `garde` bên dưới là của lúc viết bài; chạy `cargo add validator garde` để lấy bản mới nhất và đối chiếu changelog trước khi nâng.
+
 ```toml
 [dependencies]
 validator = { version = "0.18", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
-axum = "0.7"
+axum = "0.8"
 thiserror = "1"
 ```
 
@@ -344,9 +347,9 @@ dto.validate_with(&config)?;
 ```rust
 // Thay vì dùng Json<T> (không validate), dùng ValidatedJson<T>
 // Tự động validate sau khi deserialize
+// Axum 0.8: KHÔNG còn #[async_trait] — viết async fn trực tiếp trong impl
 
 use axum::{
-    async_trait,
     body::Body,
     extract::{FromRequest, Request},
     http::StatusCode,
@@ -396,7 +399,6 @@ fn format_validation_errors(
 // The extractor
 pub struct ValidatedJson<T>(pub T);
 
-#[async_trait]
 impl<T, S> FromRequest<S> for ValidatedJson<T>
 where
     T: DeserializeOwned + Validate,
@@ -444,6 +446,9 @@ async fn create_user(
 }
 ```
 
+> [!note] Cách cũ (Axum ≤ 0.7)
+> Phải thêm `use axum::async_trait;` và đặt `#[async_trait]` trước `impl ... FromRequest<S> for ValidatedJson<T>`. Trên 0.8 hai dòng này gây lỗi compile — xoá cả hai.
+
 ### 3.2 ValidatedQuery Extractor
 
 ```rust
@@ -452,7 +457,6 @@ use axum::http::request::Parts;
 
 pub struct ValidatedQuery<T>(pub T);
 
-#[async_trait]
 impl<T, S> FromRequestParts<S> for ValidatedQuery<T>
 where
     T: DeserializeOwned + Validate,
@@ -518,7 +522,6 @@ use axum::extract::Path;
 
 pub struct ValidatedPath<T>(pub T);
 
-#[async_trait]
 impl<T, S> FromRequestParts<S> for ValidatedPath<T>
 where
     T: DeserializeOwned + Validate + Send,
@@ -559,6 +562,7 @@ pub struct DocumentPathParams {
     pub id: i64,
 }
 
+// Route: .route("/documents/{id}", get(get_document))   // Axum 0.8: {id}, không phải :id
 async fn get_document(
     ValidatedPath(params): ValidatedPath<DocumentPathParams>,
 ) -> impl IntoResponse {
