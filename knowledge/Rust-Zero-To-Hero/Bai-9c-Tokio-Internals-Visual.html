@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr"><head><title>Bai-9c-Tokio-Internals-Visual</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-9c-Tokio-Internals-Visual"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-9c-Tokio-Internals-Visual"/><meta name="twitter:description" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Mục tiêu: thấy được cái gì đang xảy ra bên trong, không chỉ biết API."/><meta property="og:description" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Mục tiêu: thấy được cái gì đang xảy ra bên trong, không chỉ biết API."/><meta property="og:image:alt" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Mục tiêu: thấy được cái gì đang xảy ra bên trong, không chỉ biết API."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Mục tiêu: thấy được cái gì đang xảy ra bên trong, không chỉ biết API."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+<html lang="en" dir="ltr"><head><title>Bai-9c-Tokio-Internals-Visual</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-9c-Tokio-Internals-Visual"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-9c-Tokio-Internals-Visual"/><meta name="twitter:description" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Phiên bản &amp; cách kiểm chứng rustc 1.97.0, tokio 1.55.0 (đọc trực tiếp mã nguồn trong ~/.cargo/registry), ngày 22/12/2026."/><meta property="og:description" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Phiên bản &amp; cách kiểm chứng rustc 1.97.0, tokio 1.55.0 (đọc trực tiếp mã nguồn trong ~/.cargo/registry), ngày 22/12/2026."/><meta property="og:image:alt" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Phiên bản &amp; cách kiểm chứng rustc 1.97.0, tokio 1.55.0 (đọc trực tiếp mã nguồn trong ~/.cargo/registry), ngày 22/12/2026."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams) Phiên bản &amp; cách kiểm chứng rustc 1.97.0, tokio 1.55.0 (đọc trực tiếp mã nguồn trong ~/.cargo/registry), ngày 22/12/2026."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
   position: absolute;
   display: flex;
   float: right;
@@ -115,203 +115,396 @@ pre:hover > .expand-button {
   padding: 0 12px;
   font-size: 14px;
 }
-/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-1019"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-1019" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 9c Tokio Internals Visual</a></div></nav><h1 class="article-title">Bai-9c-Tokio-Internals-Visual</h1><p show-comma="true" class="content-meta"><time datetime="2026-04-18T00:00:00.000Z">Apr 18, 2026</time><span>9 min read</span></p></div></div><article class="popover-hint"><h1 id="bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams">Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
-<blockquote>
-<p>Mục tiêu: thấy được cái gì đang xảy ra bên trong, không chỉ biết API.
-Prerequisites: <a href="../Rust-Zero-To-Hero/Bai-9-Async-Tokio" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9-Async-Tokio">Bài 9</a> + <a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced">Bài 9b</a></p>
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-9c-Tokio-Internals-Visual"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-1025"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-1025" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 9c Tokio Internals Visual</a></div></nav><h1 class="article-title">Bai-9c-Tokio-Internals-Visual</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-22T00:00:00.000Z">Dec 22, 2026</time><span>23 min read</span></p><ul class="tags"><li><a href="../tags/depth-pass" class="internal tag-link">depth-pass</a></li><li><a href="../tags/rust" class="internal tag-link">rust</a></li><li><a href="../tags/tokio" class="internal tag-link">tokio</a></li><li><a href="../tags/async" class="internal tag-link">async</a></li><li><a href="../tags/internals" class="internal tag-link">internals</a></li></ul></div></div><article class="popover-hint"><h1 id="bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams">Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+<blockquote class="callout info" data-callout="info">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Phiên bản &amp; cách kiểm chứng </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ul>
+<li><code>rustc 1.97.0</code>, <strong><code>tokio 1.55.0</code></strong> (đọc trực tiếp mã nguồn trong <code>~/.cargo/registry</code>), ngày 22/12/2026.</li>
+<li>Mỗi sơ đồ trong bài được gắn một trong ba nhãn: <strong>[chạy]</strong> = có thí nghiệm chạy thật; <strong>[nguồn]</strong> = đối chiếu với mã nguồn tokio 1.55.0; <strong>[mô hình]</strong> = mô hình tư duy đơn giản hóa, <em>không phải</em> mô tả chính xác từng dòng mã.</li>
+<li>Tiền đề: <a href="../Rust-Zero-To-Hero/Bai-9-Async-Tokio" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9-Async-Tokio">Bài 9</a>, <a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced">Bài 9b</a>. Bài 21 (<a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Async Internals &amp; Pin</a>) đi sâu hơn về <code>Pin</code>.</li>
+</ul>
+</div>
+</blockquote>
+<blockquote class="callout abstract" data-callout="abstract">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Sau bài này bạn làm được </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ol>
+<li>Vẽ lại từ trí nhớ vòng đời <em>poll → Pending → wake → poll</em> và chỉ ra ai làm gì (Executor, Future, Waker, Reactor).</li>
+<li>Tính kích thước một <code>async fn</code> và giải thích <em>vì sao</em> nó to/nhỏ.</li>
+<li>Tự viết một <strong>mini-executor ~40 dòng</strong> để thấy “task” thực chất là gì.</li>
+<li>Mô tả đúng cấu trúc nội tại của <code>mpsc</code>, <code>oneshot</code>, <code>broadcast</code>, <code>watch</code> và chọn đúng theo access pattern.</li>
+<li>Chỉ ra những mô hình hay gặp nhưng <strong>sai</strong> (bản cũ của bài này có vài cái).</li>
+</ol>
+</div>
+</blockquote>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính so với bản cũ (22/12/2026) </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Kiến thức cũ được giữ, các chỗ sau được sửa:</p>
+<ol>
+<li>“Future là enum <strong>trên heap</strong>” — Future là một <strong>giá trị</strong>; nó nằm trên stack cho đến khi bạn <code>Box</code>/<code>spawn</code> nó (đã đo: §3).</li>
+<li>“Size = variant lớn nhất” — chỉ đúng với biến <strong>không sống đồng thời</strong>; biến sống qua nhiều <code>.await</code> <strong>cộng dồn</strong> (đo: 4032 vs 8032 byte, §3).</li>
+<li>Sơ đồ work-stealing “spawn đẩy vào queue Worker 0, LIFO” — không chính xác: spawn từ <em>trong</em> worker vào <strong>LIFO slot</strong>, spawn từ <em>ngoài</em> runtime vào <strong>inject queue</strong>; local queue cỡ <strong>256</strong> và steal lấy <strong>một nửa</strong> (§4).</li>
+<li><code>mpsc</code> “ring buffer” — thực tế là <strong>danh sách liên kết các block 32 slot</strong>; giới hạn dung lượng do một semaphore đảm nhiệm (§6.1).</li>
+<li>“<code>LaggingError</code>” — tên thật là <code>RecvError::Lagged(n)</code> (§6.3).</li>
+<li>“Overhead <code>std::Mutex</code> 7–10 ns” — con số <strong>không có căn cứ</strong>, đã bỏ (§5).</li>
+<li>“<code>spawn_blocking</code> pool mặc định 512 thread” — 512 là <strong>trần</strong>; thread được tạo theo nhu cầu (§4.3).</li>
+<li>“IO driver là thành phần riêng” — trong multi-thread runtime, driver do <strong>một worker đang park</strong> nắm giữ (<code>try_lock</code>), không có “reactor thread” riêng (§8).</li>
+</ol>
+</div>
 </blockquote>
 <hr/>
-<h2 id="1-polling-model--future-không-tự-chạy">1. Polling Model — Future không tự chạy<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-polling-model--future-không-tự-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<p>Khái niệm cốt lõi nhất và khó “thấy” nhất. Future trong Rust là <strong>lazy</strong> — không có gì xảy ra cho đến khi Executor poll. Poll không block thread, nó chỉ hỏi “xong chưa?“.</p>
-<pre><code>Executor          Future              IO Driver (epoll/kqueue)
-    |                 |                       |
-    |--- poll(cx) --->|                       |
-    |                 |--- register Waker --->|
-    |&lt;-- Pending -----|                       |
-    |                 |             [OS: TCP packet arrives]
-    |                 |&lt;-- Waker.wake() ------|
-    |  [re-schedule]  |                       |
-    |--- poll(cx) --->|                       |
-    |&lt;-- Ready(v) ----|                       |
-
-Worker thread KHÔNG block trong suốt — nó chạy task khác
-</code></pre>
-<p><strong>Tại sao không phải callback?</strong></p>
+<h2 id="1-polling-model--future-không-tự-chạy">1. Polling model — Future không tự chạy<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-polling-model--future-không-tự-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Future trong Rust là <strong>lazy</strong>: không <code>poll</code> thì không có gì xảy ra. <code>poll</code> <strong>không chặn thread</strong>; nó chỉ hỏi “xong chưa?” và trả <code>Ready(v)</code> hoặc <code>Pending</code>.</p>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;sequenceDiagram\n    participant E as Executor (worker)\n    participant F as Future\n    participant R as Reactor (epoll/mio)\n    E->>F: poll(cx)\n    F->>R: đăng ký fd + cx.waker().clone()\n    F-->>E: Poll::Pending\n    Note over E: Worker chạy task KHÁC, không chờ\n    R-->>R: [OS: gói TCP đến]\n    R->>E: waker.wake()  (đưa task vào hàng đợi)\n    E->>F: poll(cx)\n    F-->>E: Poll::Ready(v)&quot;">sequenceDiagram
+    participant E as Executor (worker)
+    participant F as Future
+    participant R as Reactor (epoll/mio)
+    E->>F: poll(cx)
+    F->>R: đăng ký fd + cx.waker().clone()
+    F-->>E: Poll::Pending
+    Note over E: Worker chạy task KHÁC, không chờ
+    R-->>R: [OS: gói TCP đến]
+    R->>E: waker.wake()  (đưa task vào hàng đợi)
+    E->>F: poll(cx)
+    F-->>E: Poll::Ready(v)
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<blockquote class="callout note" data-callout="note">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p> <strong>[mô hình]</strong> đúng về luồng, đơn giản về chi tiết. &quot;Registry&quot; thực tế là cấu trúc <code>ScheduledIo</code> gắn với từng fd chứa danh sách Waker.</p></div>
+                  
+                </div>
+</blockquote>
+<p><strong>Vì sao polling mà không callback?</strong></p>
 <ul>
-<li>Callback hell: composability kém, error handling phức tạp</li>
-<li>Polling: Executor kiểm soát hoàn toàn scheduling, zero allocation per wakeup</li>
-<li>Waker chỉ là function pointer — cực kỳ nhẹ</li>
+<li>Callback: khó ghép (composability), xử lý lỗi rối (“callback hell”).</li>
+<li>Polling: Executor toàn quyền lập lịch; Future là <em>dữ liệu thuần</em> (state machine), <code>?</code> và <code>Result</code> hoạt động bình thường; không cấp phát thêm cho mỗi lần đánh thức.</li>
+<li>Waker nhẹ: một <code>(data ptr, vtable)</code> — <strong>không</strong> phải “một function pointer” như bản cũ viết (nó là <em>fat pointer</em> gồm con trỏ dữ liệu + bảng hàm <code>clone/wake/wake_by_ref/drop</code>).</li>
 </ul>
-<p><strong>Thread timeline thực tế:</strong></p>
-<pre><code>Thread 0: [poll Task A → Pending] [poll Task B → Pending] [poll Task C → Ready] [poll Task A → Ready]
-           |                        |                        |                     |
-           Task A yield khi await   Task B yield khi await   Task C xong          A được wake bởi IO
+<p><strong>Timeline một thread:</strong></p>
+<pre><code>Thread 0: [poll A → Pending] [poll B → Pending] [poll C → Ready] [poll A → Ready]
+           A await IO         B await IO          C xong           A được đánh thức
 </code></pre>
-<hr/>
-<h2 id="2-async-fn-là-state-machine-trong-memory">2. <code>async fn</code> là State Machine trong Memory<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-async-fn-là-state-machine-trong-memory" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<p>Khi compiler thấy <code>async fn</code>, nó tạo ra một <code>enum</code> với mỗi <code>.await</code> là một variant. Đây là thứ thực sự sống trên heap.</p>
-<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Bạn viết:</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> load</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">User</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> url </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> build</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id);            </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 0: Init</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> res </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> http</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">get</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(url)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 1: AwaitHttp { id, url }</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> body </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> res</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">text</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;    </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 2: AwaitText { id, res }</span></span>
-<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    parse</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(body)                     </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 3: Done</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<h3 id="11-thí-nghiệm-chạy-mini-executor-40-dòng">1.1 Thí nghiệm [chạy]: mini-executor ~40 dòng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-thí-nghiệm-chạy-mini-executor-40-dòng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Để hết “ma thuật”, đây là executor tối thiểu: <strong>hàng đợi chạy + Waker = Arc<task> tự đẩy mình lại hàng đợi</task></strong>; “reactor” là một thread ngủ rồi gọi <code>wake</code>.</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">collections</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">VecDeque</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">future</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Future</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">pin</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Pin</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Context</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Poll</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Wake</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Waker</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}};</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Arc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Mutex</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">time</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Duration</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Instant</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
 <span data-line> </span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Compiler sinh ra (conceptually):</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">enum</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> LoadFuture</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
-<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    Init</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> },</span></span>
-<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    AwaitHttp</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, url</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> String</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> },   </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// url phải được giữ!</span></span>
-<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    AwaitText</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, res</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Response</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }, </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// res phải được giữ!</span></span>
-<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    Done</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Task</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    fut</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Mutex</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Pin</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Box</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">dyn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Future</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Output</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> ()> </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Send</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>>>>,</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    q</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Arc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Mutex</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">VecDeque</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Arc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Task</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>>>>,</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
-<span data-line> </span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Trên heap: tokio::Task { waker, state: LoadFuture, next_ptr, vtable }</span></span></code></pre></figure>
-<p><strong>Tại sao cần <code>Pin&lt;&amp;mut Self></code>?</strong>
-<code>AwaitHttp</code> giữ tham chiếu đến <code>url</code> — nhưng <code>url</code> nằm <strong>trong</strong> state machine đó (self-referential struct). Nếu Future bị <code>move</code> sang địa chỉ memory khác → pointer trỏ vào địa chỉ cũ → dangling reference → UB. <code>Pin</code> ngăn Future bị move sau khi pinned.</p>
-<p><strong>Size của Task = size của largest variant</strong>, không phải tổng. Compiler tính sao cho union đủ chứa variant lớn nhất.</p>
-<hr/>
-<h2 id="3-work-stealing-scheduler">3. Work-Stealing Scheduler<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-work-stealing-scheduler" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<pre><code>Các task được spawn:
-tokio::spawn(A), spawn(B), spawn(C), spawn(D), spawn(E), spawn(F)
-→ push vào local queue của Worker 0 (LIFO: F ở đầu)
-
-Worker 0 queue: [F, E, D, C, B, A]
-Worker 1 queue: []
-Worker 2 queue: []
-Worker 3 queue: []
-
-↓ Workers 1,2 rảnh → steal từ đuôi queue của W0 (FIFO steal)
-
-Worker 0 queue: [F, E, D, C]   ← poll F
-Worker 1 queue: [A]            ← stolen
-Worker 2 queue: [B]            ← stolen
-Worker 3 queue: []             ← chờ
-
-↓ Task F gặp .await → yield
-
-Worker 0: poll D (F suspended, đang ở IO driver)
-Worker 1: poll A
-Worker 2: poll B
-Worker 3: idle (hoặc steal từ ai đó)
-
-Thread KHÔNG bao giờ block — chỉ task bị suspend
-</code></pre>
-<p><strong>Cooperative = bạn phải yield</strong>. Nếu một task loop không có <code>.await</code>:</p>
-<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ❌ STARVATION: chiếm cả worker thread</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> bad</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    loop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { i </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; } </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// không yield bao giờ → starve các task khác</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
-<span data-line> </span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ✅ Yield thủ công nếu cần compute lâu</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    loop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        i </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> i </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">%</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 10_000</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">yield_now</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">impl</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Wake</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> for</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Task</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> wake</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Arc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">Self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>) {                 </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// wake = tự đưa mình vào hàng đợi</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> q </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">q</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">clone</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        q</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">push_back</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
 <span data-line> </span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ✅ Tốt nhất: CPU-bound → spawn_blocking</span></span>
-<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> best</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
-<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn_blocking</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/* heavy */</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> })</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Timer</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { at</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Instant</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, started</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">impl</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Future</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> for</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Timer</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    type</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Output</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> ();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> poll</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">mut</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Pin</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;mut</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> Self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>, cx</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;mut</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Context</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;'</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">_</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Poll</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;()> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Instant</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">now</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">>=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">at { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">return</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Poll</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ready</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(()); }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> !</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">started {</span></span>
+<span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">            self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">started </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> w </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> cx</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">waker</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">clone</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();         </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// lưu Waker</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> at </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">at;</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">            std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">thread</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">move</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {        </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// &quot;reactor&quot; = thread ngủ rồi wake</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">                std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">thread</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sleep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(at </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Instant</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">now</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">                w</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">wake</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">            });</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        }</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">        Poll</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Pending</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> run</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(q</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Arc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Mutex</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">VecDeque</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Arc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Task</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>>>>, n_tasks</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> usize</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> finished </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    while</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> finished </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&lt;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> n_tasks {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> t </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> q</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">pop_front</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        match</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> t {</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">            Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(t) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">                let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> w </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Waker</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(t</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">clone</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">                let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> cx </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Context</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from_waker</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">w);</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">                let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> slot </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> t</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">fut</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">                if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> f) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> slot</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">take</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">                    if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> f</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">as_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">poll</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> cx)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_pending</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">slot </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(f); } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { finished </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">                }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">            }</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">            None</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">thread</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sleep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Duration</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from_millis</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)), </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// rảnh: ngủ</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
-<p><strong>Spawn_blocking là thread pool riêng</strong> — không ảnh hưởng worker threads. Default size: 512 threads.</p>
+<p>Chạy 3 task A/B/C với timer 30/10/20 ms:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>log = [&quot;A:start&quot;,&quot;B:start&quot;,&quot;C:start&quot;,&quot;B:done&quot;,&quot;C:done&quot;,&quot;A:done&quot;]</span></span>
+<span data-line><span>tổng poll = 6, poll mỗi task = {&quot;A&quot;: 2, &quot;B&quot;: 2, &quot;C&quot;: 2}</span></span></code></pre></figure>
+<p>Đọc kết quả: mỗi task bị poll <strong>đúng 2 lần</strong> (lần 1 → <code>Pending</code> + đăng ký Waker, lần 2 sau <code>wake</code> → <code>Ready</code>). Thứ tự hoàn thành theo thời gian thức dậy, <strong>không</strong> theo thứ tự spawn. Tokio làm đúng khuôn này, chỉ thêm: nhiều worker, work-stealing, reactor thật (epoll) và hàng nghìn tối ưu.</p>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Tương ứng Java </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>Task</code> ≈ <code>Runnable</code> được submit lại vào <code>ExecutorService</code> mỗi khi sự kiện đến; <code>Waker::wake</code> ≈ <code>executor.execute(task)</code>. Khác biệt lớn: Future Rust <em>không có stack riêng</em> (khác virtual thread), nên tạm dừng gần như miễn phí về bộ nhớ.</p>
+</div>
+</blockquote>
 <hr/>
-<h2 id="4-tokio-mutex-vs-std-mutex--bản-chất-deadlock">4. Tokio Mutex vs std Mutex — Bản Chất Deadlock<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-tokio-mutex-vs-std-mutex--bản-chất-deadlock" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<pre><code>❌ std::sync::Mutex trong async:
+<h2 id="2-bốn-vai-trò--bản-đồ-khái-niệm">2. Bốn vai trò — bản đồ khái niệm<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-bốn-vai-trò--bản-đồ-khái-niệm" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart LR\n    F[\&quot;Future&lt;br/>(state machine, dữ liệu thuần)\&quot;] -- \&quot;poll(cx)\&quot; --> X\n    X[\&quot;Executor&lt;br/>(hàng đợi task + worker)\&quot;] -- \&quot;cx chứa\&quot; --> W[\&quot;Waker\&quot;]\n    F -- \&quot;clone Waker&lt;br/>trước khi Pending\&quot; --> R[\&quot;Reactor&lt;br/>(epoll / timer)\&quot;]\n    R -- \&quot;wake()\&quot; --> X&quot;">flowchart LR
+    F[&quot;Future&lt;br/>(state machine, dữ liệu thuần)&quot;] -- &quot;poll(cx)&quot; --> X
+    X[&quot;Executor&lt;br/>(hàng đợi task + worker)&quot;] -- &quot;cx chứa&quot; --> W[&quot;Waker&quot;]
+    F -- &quot;clone Waker&lt;br/>trước khi Pending&quot; --> R[&quot;Reactor&lt;br/>(epoll / timer)&quot;]
+    R -- &quot;wake()&quot; --> X
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
 
-Thread 0:
-  Task A: guard = std_mutex.lock()   ← OS mutex acquired (kernel)
-  Task A: fetch_db().await           ← yield, thread 0 rảnh
-  Task B chạy trên Thread 0
-  Task B: std_mutex.lock()           ← BLOCK THREAD (OS syscall futex)
-  Thread 0 bị freeze → Task A không bao giờ drop guard → DEADLOCK
 
-Vấn đề: std::sync::Mutex block OS thread, không biết về async runtime.
 
-✅ tokio::sync::Mutex:
 
-Thread 0:
-  Task A: guard = tokio_mutex.lock().await  ← async acquire
-  Task A: fetch_db().await                  ← yield (giữ guard OK)
-  Task B cần lock → lock().await → SUSPEND TASK B (không phải thread)
-  Thread 0 tự do chạy Task C, Task D...
-  Task A drop guard → Waker của Task B được gọi → B được schedule lại
-  Task B chạy, acquire lock thành công
-</code></pre>
-<p><strong>Memory difference:</strong></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Vai</th><th>Làm gì</th><th>Trong Tokio</th></tr></thead><tbody><tr><td>Future</td><td>mô tả công việc, <code>poll</code></td><td><code>async fn</code>/<code>async {}</code> do compiler sinh</td></tr><tr><td>Executor</td><td>giữ hàng đợi, gọi <code>poll</code></td><td>scheduler multi-thread / current_thread</td></tr><tr><td>Waker</td><td>”gọi tôi lại”</td><td>gắn với task; <code>wake</code> đưa task về hàng đợi</td></tr><tr><td>Reactor</td><td>chờ sự kiện OS/timer</td><td>driver (mio + timer wheel)</td></tr></tbody></table></div>
+<hr/>
+<h2 id="3-async-fn-là-state-machine--và-nó-không-mặc-định-ở-heap">3. <code>async fn</code> là state machine — và nó <strong>không</strong> mặc định ở heap<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-async-fn-là-state-machine--và-nó-không-mặc-định-ở-heap" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> load</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">User</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> url </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> build</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id);            </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 0</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> res </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> http</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">get</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(url)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 1: AwaitHttp { id, url }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> body </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> res</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">text</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;    </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 2: AwaitText { id, res }</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    parse</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(body)                     </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// state 3: Done</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<p>Về khái niệm, compiler sinh ra enum như sau (giữ từ bản cũ):</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">enum</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> LoadFuture</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    Init</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> },</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    AwaitHttp</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, url</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> String</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> },</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    AwaitText</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, res</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Response</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> },</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    Done</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính: &quot;thứ thực sự sống trên heap&quot; </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Future chỉ là <strong>một giá trị</strong> có kích thước cố định. Đã đo [chạy]: một future giữ mảng cục bộ được tạo ra, địa chỉ nằm gần con trỏ stack (<code>stack = true</code>); sau <code>Box::pin(f)</code> địa chỉ chuyển sang <strong>heap</strong>. <code>tokio::spawn</code> làm đúng việc đó (đặt future vào ô nhớ của task trên heap); còn <code>.await</code> trực tiếp hoặc <code>join!</code> thì future vẫn nằm <em>trong future cha</em> (stack hoặc trong state machine cha) — không cấp phát heap.</p>
+</div>
+</blockquote>
+<h3 id="31-kích-thước--thí-nghiệm-chạy">3.1 Kích thước — thí nghiệm [chạy]<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#31-kích-thước--thí-nghiệm-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> step</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(n</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">yield_now</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; n </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> load_small</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> step</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">step</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(a)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> load</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> buf </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> [</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u8</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1000</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">];   </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> step</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> tmp </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> [</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u8</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">4000</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">];   </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> step</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(a)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">hint</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">black_box</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">((</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">buf, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">tmp)); b</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>size_of_val(step future)       = 32  bytes</span></span>
+<span data-line><span>size_of_val(load_small future) = 40  bytes</span></span>
+<span data-line><span>size_of_val(load future)       = 5040 bytes   (≈ 1000 + 4000 + overhead)</span></span></code></pre></figure>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính: &quot;Size = variant lớn nhất&quot; </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Đúng <em>một phần</em>. Compiler <strong>chồng</strong> (overlap) các biến chỉ sống ở trạng thái khác nhau, nhưng biến nào <strong>sống qua <code>.await</code></strong> phải được lưu trong state machine, và các biến sống cùng lúc <strong>cộng dồn</strong>:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>disjoint     (2 mảng 4000, mỗi mảng trong block riêng, hết trước await kế) = 4032 bytes</span></span>
+<span data-line><span>overlapping  (2 mảng 4000 cùng sống qua await)                              = 8032 bytes</span></span></code></pre></figure>
+<p>Chính vì thế <strong>mảng lớn trên stack của <code>async fn</code></strong> làm future phình to và việc <code>Box::pin</code>/spawn sao chép nó. Mẹo: để dữ liệu lớn vào <code>Box</code>/<code>Vec</code>, hoặc thu hẹp scope để nó kết thúc trước <code>.await</code> kế tiếp.</p>
+</div>
+</blockquote>
+<p>(Mẹo “dropped_early” <code>drop(a)</code> với kiểu <code>Copy</code> <strong>không</strong> kết thúc đời của biến — đã thử, không giảm kích thước; dùng block <code>{ }</code> để giới hạn scope.)</p>
+<h3 id="32-vì-sao-cần-pin">3.2 Vì sao cần <code>Pin</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#32-vì-sao-cần-pin" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>AwaitHttp</code> có thể giữ <strong>tham chiếu tới một biến cục bộ khác nằm trong chính state machine</strong> ⇒ struct tự tham chiếu. Nếu Future bị <code>move</code> sang địa chỉ khác, con trỏ nội bộ trỏ vào chỗ cũ ⇒ treo. <code>Pin&lt;&amp;mut Self></code> cam kết “không bị move nữa”. Compiler ép buộc điều này: gọi <code>.poll()</code> trực tiếp trên future chưa ghim cho lỗi thật [chạy]:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>error[E0599]: no method named `poll` found for opaque type `impl Future&lt;Output = ()>`</span></span>
+<span data-line><span>  = help: method `poll` found on `Pin&lt;&amp;mut impl Future&lt;Output = ()>>`</span></span>
+<span data-line><span>  = help: self type must be pinned to call `Future::poll`</span></span></code></pre></figure>
+<p>Đi sâu: <a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Bài 21</a>.</p>
+<h3 id="33-cấu-trúc-một-task-trong-tokio-nguồn">3.3 Cấu trúc một task trong Tokio [nguồn]<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#33-cấu-trúc-một-task-trong-tokio-nguồn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Mỗi task là một ô nhớ trên heap gồm 3 phần (<code>runtime/task/core.rs</code>): <code>Header</code> (trạng thái “nóng”: refcount, cờ), <code>Core</code> (scheduler + <strong>future hoặc kết quả</strong>, tùy giai đoạn) và <code>Trailer</code> (dữ liệu “lạnh”, chứa waker của <code>JoinHandle</code>). <code>JoinHandle</code> chỉ là con trỏ tới ô nhớ này.</p>
+<hr/>
+<h2 id="4-work-stealing-scheduler--cái-nào-đúng-cái-nào-là-mô-hình">4. Work-stealing scheduler — cái nào đúng, cái nào là mô hình<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-work-stealing-scheduler--cái-nào-đúng-cái-nào-là-mô-hình" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="41-bản-cũ-vs-mã-nguồn">4.1 Bản cũ vs mã nguồn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#41-bản-cũ-vs-mã-nguồn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Bản cũ vẽ: “spawn A..F → đẩy vào queue Worker 0 (LIFO), Worker khác steal từ đuôi”. Đối chiếu mã nguồn 1.55.0 [nguồn]:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Ý</th><th>Thực tế</th></tr></thead><tbody><tr><td>Hàng đợi cục bộ mỗi worker</td><td>mảng vòng cỡ <strong>256</strong> (<code>LOCAL_QUEUE_CAPACITY</code>)</td></tr><tr><td>Spawn/wake <strong>từ trong worker</strong></td><td>vào <strong><code>lifo_slot</code></strong> (1 ô); task cũ trong slot bị đẩy xuống cuối local queue. Với <code>yield_now</code> thì đi thẳng cuối queue (<code>is_yield</code>)</td></tr><tr><td>Spawn <strong>từ ngoài runtime</strong> (thread khác, <code>block_on</code>)</td><td>vào <strong>inject queue</strong> (hàng đợi toàn cục)</td></tr><tr><td>Local queue đầy</td><td>đẩy <strong>một nửa</strong> local queue + task mới sang inject queue</td></tr><tr><td>Steal</td><td>lấy <strong>một nửa</strong> hàng đợi nạn nhân (<code>n - n/2</code>)</td></tr><tr><td>Task trong <code>lifo_slot</code></td><td><strong>không</strong> bị steal (chỉ chuyển xuống queue khi worker khác cần)</td></tr></tbody></table></div>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart TD\n    OUT[\&quot;spawn từ ngoài runtime\&quot;] --> INJ[\&quot;Inject queue (toàn cục)\&quot;]\n    IN[\&quot;spawn/wake trong worker\&quot;] --> LIFO[\&quot;lifo_slot (1 task)\&quot;]\n    LIFO -- \&quot;đẩy task cũ\&quot; --> LQ[\&quot;Local run queue (≤256)\&quot;]\n    LQ -- \&quot;đầy: chuyển 1/2\&quot; --> INJ\n    LQ -- \&quot;steal 1/2\&quot; --> OTHER[\&quot;Worker khác (rảnh)\&quot;]\n    INJ -- \&quot;worker rảnh / định kỳ kiểm tra\&quot; --> LQ&quot;">flowchart TD
+    OUT[&quot;spawn từ ngoài runtime&quot;] --> INJ[&quot;Inject queue (toàn cục)&quot;]
+    IN[&quot;spawn/wake trong worker&quot;] --> LIFO[&quot;lifo_slot (1 task)&quot;]
+    LIFO -- &quot;đẩy task cũ&quot; --> LQ[&quot;Local run queue (≤256)&quot;]
+    LQ -- &quot;đầy: chuyển 1/2&quot; --> INJ
+    LQ -- &quot;steal 1/2&quot; --> OTHER[&quot;Worker khác (rảnh)&quot;]
+    INJ -- &quot;worker rảnh / định kỳ kiểm tra&quot; --> LQ
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<p><strong>Vì sao LIFO slot?</strong> Task vừa được wake/spawn thường <em>dùng lại dữ liệu nóng</em> trong cache CPU của chính worker này (ví dụ: A gửi message cho B, B được wake ngay). LIFO slot cho B chạy kế tiếp, ưu tiên cache locality. Đổi lại có thể gây bất công — Tokio có cơ chế giới hạn (xem mã <code>lifo_enabled</code>/ngân sách); chi tiết ngoài phạm vi bài.</p>
+<p>Mô hình đơn giản vẫn đúng cho việc <em>tự cân bằng tải</em>: worker rảnh sẽ lấy việc từ nơi khác, nên bạn không cần cấu hình.</p>
+<blockquote class="callout note" data-callout="note" data-callout-metadata="] Kiểm chứng thực nghiệm [chạy">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>: task spawn trong <code>block_on</code> chạy trên <strong>worker thread</strong>, không phải thread gọi <code>block_on</code> — khớp với nhánh &quot;spawn từ ngoài → inject queue → worker nhận&quot;.</p></div>
+                  
+                </div>
+</blockquote>
+<h3 id="42-cooperative--bạn-phải-nhường">4.2 Cooperative = bạn phải nhường<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#42-cooperative--bạn-phải-nhường" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Task chỉ nhường tại <code>.await</code> trả <code>Pending</code>. Vòng lặp CPU không <code>.await</code> sẽ chiếm worker (xem 9b §1.1). Tokio có <strong>ngân sách cooperative</strong>: mỗi task được phép tối đa <strong>128</strong> thao tác tài nguyên Tokio (nhận channel, đọc socket…) mỗi lần được poll rồi các thao tác đó tự trả <code>Pending</code> để nhường [nguồn: <code>Budget(Some(128))</code>]. Nhưng ngân sách chỉ áp dụng cho <strong>API của Tokio</strong>; vòng <code>for</code> thuần tính toán thì không bị ảnh hưởng — vẫn cần <code>spawn_blocking</code> hoặc <code>consume_budget().await</code> / <code>yield_now().await</code> (xem 9b).</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ❌ chiếm worker</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> bad</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">loop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { i </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; } }</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ✅ nhường thủ công nếu bắt buộc</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()  { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">loop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { i </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> i </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">%</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 10_000</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">yield_now</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; } } }</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ✅ tốt nhất: CPU-bound → spawn_blocking</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> best</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(){ </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn_blocking</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/* nặng */</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> })</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(); }</span></span></code></pre></figure>
+<h3 id="43-spawn_blocking">4.3 <code>spawn_blocking</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#43-spawn_blocking" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Pool <strong>riêng</strong>, không ảnh hưởng worker. <strong>512 là trần</strong> (<code>max_blocking_threads</code>), thread được tạo theo nhu cầu và hết việc thì tự thoát sau một thời gian rảnh — bản cũ viết như thể luôn có 512 thread là không đúng.</p>
+<hr/>
+<h2 id="5-stdmutex-vs-tokiomutex--bản-chất">5. <code>std::Mutex</code> vs <code>tokio::Mutex</code> — bản chất<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-stdmutex-vs-tokiomutex--bản-chất" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Thí nghiệm đầy đủ ở <a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced">Bài 9b §2.1</a> [chạy]. Tóm tắt cơ chế:</p>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;sequenceDiagram\n    participant T as Thread 0 (current_thread)\n    participant A as Task A\n    participant B as Task B\n    Note over A,B: ❌ std::Mutex\n    A->>T: lock() OK (futex, kernel)\n    A->>T: .await (Pending) → thread rảnh\n    T->>B: poll B\n    B->>T: std lock() → CHẶN THREAD (futex wait)\n    Note over T: A không được poll lại → DEADLOCK\n    Note over A,B: ✅ tokio::Mutex\n    A->>T: lock().await OK\n    A->>T: .await (Pending)\n    T->>B: poll B → lock().await → Pending (đăng ký Waker vào hàng chờ)\n    T->>A: poll A tiếp → xong → drop guard → wake B&quot;">sequenceDiagram
+    participant T as Thread 0 (current_thread)
+    participant A as Task A
+    participant B as Task B
+    Note over A,B: ❌ std::Mutex
+    A->>T: lock() OK (futex, kernel)
+    A->>T: .await (Pending) → thread rảnh
+    T->>B: poll B
+    B->>T: std lock() → CHẶN THREAD (futex wait)
+    Note over T: A không được poll lại → DEADLOCK
+    Note over A,B: ✅ tokio::Mutex
+    A->>T: lock().await OK
+    A->>T: .await (Pending)
+    T->>B: poll B → lock().await → Pending (đăng ký Waker vào hàng chờ)
+    T->>A: poll A tiếp → xong → drop guard → wake B
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
 <ul>
-<li><code>std::MutexGuard</code> — giữ OS mutex (futex), blocking</li>
-<li><code>tokio::MutexGuard</code> — giữ atomic flag + Waker list, non-blocking</li>
+<li>Trên <strong>multi-thread</strong> runtime với <code>tokio::spawn</code>, trường hợp này bị compiler từ chối (guard không <code>Send</code>); deadlock thật xảy ra khi future không phải <code>Send</code> được chạy trên <code>current_thread</code>/<code>join!</code>.</li>
+<li><code>tokio::Mutex</code> cấp khóa <strong>theo thứ tự xếp hàng (FIFO)</strong> [chạy: <code>[0,1,2,3]</code>], tạm dừng <em>task</em> chứ không chặn thread.</li>
+<li>Quy tắc thực tế (giữ từ bản cũ): guard không qua <code>.await</code> → <code>std::sync::Mutex</code>; qua <code>.await</code> → <code>tokio::sync::Mutex</code>; không cần chia sẻ → message passing.</li>
+<li>Bản cũ có “7–10 ns overhead” cho <code>std::Mutex</code>: <strong>bỏ</strong>, không đo được ở đây. Nếu cần so sánh, hãy đo bằng <code>criterion</code> trên máy bạn.</li>
 </ul>
-<p><strong>Rule thực tế:</strong></p>
-<pre><code>Guard không qua .await → std::sync::Mutex  (7-10ns overhead)
-Guard qua .await       → tokio::sync::Mutex (bắt buộc)
-State không cần share  → message passing với channel (tốt nhất)
-</code></pre>
 <hr/>
-<h2 id="5-channel-memory-layout">5. Channel Memory Layout<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-channel-memory-layout" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<h3 id="mpsc--ring-buffer-với-backpressure">mpsc — Ring Buffer với Backpressure<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mpsc--ring-buffer-với-backpressure" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
-<pre><code>Arc&lt;Shared> trên heap:
-┌─────────────────────────────────────────────┐
-│ ring_buffer: [&quot;A&quot;, &quot;B&quot;, empty, empty]        │
-│ head: 0 (receiver pop từ đây)                │
-│ tail: 2 (sender push vào đây)                │
-│ receiver_waker: Option&lt;Waker>               │
-│ sender_waiters: VecDeque&lt;Waker>             │
-└─────────────────────────────────────────────┘
-     ↑              ↑
-  Sender (clone)  Receiver (unique)
-  Arc::clone      Arc::clone
-
-Sender.send() khi buffer đầy:
-  → push Waker vào sender_waiters → suspend task
-  → khi receiver pop → wake một sender
-  → backpressure tự nhiên
-</code></pre>
-<h3 id="oneshot--single-slot">oneshot — Single Slot<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#oneshot--single-slot" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<h2 id="6-channel--cấu-trúc-nội-tại">6. Channel — cấu trúc nội tại<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-channel--cấu-trúc-nội-tại" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="61-mpsc--danh-sách-liên-kết-các-block-không-phải-ring-buffer">6.1 <code>mpsc</code> — danh sách liên kết các block (không phải ring buffer)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#61-mpsc--danh-sách-liên-kết-các-block-không-phải-ring-buffer" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Bản cũ vẽ ring buffer có <code>head/tail</code>. Mã nguồn [nguồn: <code>sync/mpsc/block.rs</code>, <code>BLOCK_CAP = 32</code> trên 64-bit (16 trên 32-bit)]: dữ liệu nằm trong <strong>danh sách liên kết các block, mỗi block chứa 32 slot</strong>; khi block đầy, producer cấp block mới và nối vào; receiver đọc xong block thì tái chế. <strong>Giới hạn dung lượng</strong> của <code>channel(N)</code> không đến từ kích thước mảng mà từ <strong>semaphore</strong> (permit) — nên <code>channel(1_000_000)</code> không cấp sẵn 1 triệu slot.</p>
+</div>
+</blockquote>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart LR\n    S1[\&quot;Sender (clone)\&quot;] --> B1\n    S2[\&quot;Sender (clone)\&quot;] --> B1\n    subgraph LIST[\&quot;Danh sách block (mỗi block 32 slot)\&quot;]\n        B1[\&quot;Block 0&lt;br/>[m0 … m31]\&quot;] --> B2[\&quot;Block 1&lt;br/>[m32 …]\&quot;] --> B3[\&quot;Block 2 (mới cấp)\&quot;]\n    end\n    SEM[\&quot;Semaphore: số permit = capacity\&quot;] -. \&quot;send().await xin permit\&quot; .- S1\n    R[\&quot;Receiver (duy nhất)\&quot;] --> B1&quot;">flowchart LR
+    S1[&quot;Sender (clone)&quot;] --> B1
+    S2[&quot;Sender (clone)&quot;] --> B1
+    subgraph LIST[&quot;Danh sách block (mỗi block 32 slot)&quot;]
+        B1[&quot;Block 0&lt;br/>[m0 … m31]&quot;] --> B2[&quot;Block 1&lt;br/>[m32 …]&quot;] --> B3[&quot;Block 2 (mới cấp)&quot;]
+    end
+    SEM[&quot;Semaphore: số permit = capacity&quot;] -. &quot;send().await xin permit&quot; .- S1
+    R[&quot;Receiver (duy nhất)&quot;] --> B1
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<p>Đo [chạy] với <code>channel(4)</code>:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>lúc đầu: capacity() = 4</span></span>
+<span data-line><span>sau 4 send: capacity() = 0, try_send → Err(&quot;no available capacity&quot;)</span></span>
+<span data-line><span>sau 1 recv: capacity() = 1</span></span></code></pre></figure>
+<p>→ Permit trả lại khi receiver lấy phần tử; <code>send().await</code> khi hết permit <strong>tạm dừng task</strong> (đăng ký Waker) = backpressure. Chi tiết “hàng đợi người gửi chờ” là hàng đợi của semaphore.</p>
+<h3 id="62-oneshot--một-ô--trạng-thái-nguyên-tử-nguồn">6.2 <code>oneshot</code> — một ô + trạng thái nguyên tử [nguồn]<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#62-oneshot--một-ô--trạng-thái-nguyên-tử-nguồn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <pre><code>Arc&lt;Inner>:
-┌──────────────────────────────────┐
-│ slot: Option&lt;T> = None           │
-│ is_complete: AtomicBool = false  │
-│ receiver_waker: Option&lt;Waker>    │
-└──────────────────────────────────┘
-    ↑              ↑
-  Sender         Receiver
-  (consumed khi send)  (consumed khi await)
-
-Sender.send(v) → slot = Some(v), is_complete = true, wake receiver
-Receiver.await → poll → Pending (đăng ký waker) → sau đó Ready(v)
+┌────────────────────────────────────────┐
+│ state:   AtomicUsize  (các bit cờ)      │
+│ value:   UnsafeCell&lt;Option&lt;T>>          │
+│ tx_task: Waker  (báo khi receiver drop) │
+│ rx_task: Waker  (báo khi có giá trị)    │
+└────────────────────────────────────────┘
 </code></pre>
-<h3 id="broadcast--ring-buffer-với-per-subscriber-cursor">broadcast — Ring Buffer với Per-Subscriber Cursor<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#broadcast--ring-buffer-với-per-subscriber-cursor" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
-<pre><code>Arc&lt;Shared>:
-┌───────────────────────────────────────────┐
-│ ring: [msg1, msg2, empty, empty]           │
-│ tail: 2 (next write position)             │
-│                                           │
-│ Ref counts per slot (không xoá khi 1 sub đọc)│
-└───────────────────────────────────────────┘
-
-Receiver A: cursor = 0  → chưa đọc msg1
-Receiver B: cursor = 1  → đọc msg1 rồi, chờ msg3
-
-Slot bị overwrite khi ring đầy → Receiver chậm nhận LaggingError
+<p>Khác bản cũ: có <strong>hai</strong> waker (một cho mỗi phía), và <code>state</code> là các bit cờ (<code>RX_TASK_SET</code>, <code>TX_TASK_SET</code>, <code>VALUE_SENT</code>, <code>CLOSED</code>…), không phải một <code>AtomicBool</code>. Sender drop mà không gửi ⇒ receiver nhận <code>Err(RecvError)</code> [chạy: <code>Err(RecvError(()))</code>] — đây là lý do nhánh “cancel” của <code>select!</code> nổ cả khi sender bị drop (9b §8.1).</p>
+<h3 id="63-broadcast--ring-buffer--con-trỏ-riêng-mỗi-receiver">6.3 <code>broadcast</code> — ring buffer + con trỏ riêng mỗi receiver<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#63-broadcast--ring-buffer--con-trỏ-riêng-mỗi-receiver" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<pre><code>ring (dung lượng cố định) : [ m3 | m4 ]      ← ghi đè bản cũ khi đầy
+tail                      : 5
+Receiver A.next = 0 → muốn đọc m0 nhưng đã bị ghi đè → Err(Lagged(3)) rồi nhảy tới m3
 </code></pre>
-<h3 id="watch--single-slot--version">watch — Single Slot + Version<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#watch--single-slot--version" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
-<pre><code>Arc&lt;RwLock&lt;Inner>>:
-┌──────────────────────────────────────────┐
-│ value: Config { timeout: 30 }            │
-│ version: u64 = 7                         │
-│ waiters: Vec&lt;Waker>                      │
-└──────────────────────────────────────────┘
-
-Receiver A: last_seen = 6 → có update mới (7 > 6) → wake
-Receiver B: last_seen = 7 → up to date, tiếp tục chờ
-
-rx.borrow() → read lock (zero-copy access)
-tx.send()   → write lock, version++, wake all waiters
+<p>Đo [chạy]: <code>broadcast::channel(2)</code>, gửi 5 tin (0..4), receiver chưa đọc:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>recv() = Err(Lagged(3))  rồi  Ok(3)  Ok(4)</span></span></code></pre></figure>
+<p>→ receiver chậm <strong>mất</strong> 3 tin và nhận tên lỗi <strong><code>RecvError::Lagged(3)</code></strong> (bản cũ viết “LaggingError” — sai tên). Lagged <strong>không</strong> đóng channel; lần <code>recv</code> kế tiếp tiếp tục từ tin cũ nhất còn trong ring.</p>
+<h3 id="64-watch--một-giá-trị--số-phiên-bản">6.4 <code>watch</code> — một giá trị + số phiên bản<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#64-watch--một-giá-trị--số-phiên-bản" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<pre><code>Shared&lt;T>:
+  value:  RwLock&lt;T>      ← (std RwLock bên trong)
+  state:  AtomicState    ← mang version
+  notify_rx: BigNotify   ← danh sách người chờ (chia mảnh để giảm tranh chấp)
 </code></pre>
-<p><strong>Chọn channel theo access pattern:</strong></p>
+<p>Đo [chạy]: gửi 1, 2, 3 liên tiếp ⇒ receiver <code>changed().await</code> rồi <code>borrow_and_update()</code> chỉ thấy <strong>3</strong>; ngay sau đó <code>has_changed() = false</code>. → <code>watch</code> là <strong>trạng thái mới nhất</strong>, không phải hàng đợi sự kiện; các giá trị trung gian bị “gộp”. Khác bản cũ: nó dùng <code>RwLock&lt;T></code> + <code>AtomicState</code> (version nằm trong state nguyên tử), và phải giữ <code>Ref</code> từ <code>borrow()</code> <strong>ngắn</strong> (đừng giữ qua <code>.await</code> — nó giữ read lock; xem lỗi E0502 ở Bài 9).</p>
+<h3 id="65-chọn-channel-theo-access-pattern">6.5 Chọn channel theo access pattern<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#65-chọn-channel-theo-access-pattern" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 
 
 
@@ -337,107 +530,312 @@ tx.send()   → write lock, version++, wake all waiters
 
 
 
-<div class="table-container"><table><thead><tr><th>Pattern</th><th>Channel</th></tr></thead><tbody><tr><td>Queue có backpressure</td><td><code>mpsc</code></td></tr><tr><td>Request → Response một lần</td><td><code>oneshot</code></td></tr><tr><td>Event → N subscribers (tất cả nhận)</td><td><code>broadcast</code></td></tr><tr><td>State → N subscribers (chỉ cần latest)</td><td><code>watch</code></td></tr></tbody></table></div>
+<div class="table-container"><table><thead><tr><th>Pattern</th><th>Channel</th></tr></thead><tbody><tr><td>Hàng đợi, có backpressure</td><td><code>mpsc</code> (bounded)</td></tr><tr><td>Request → Response một lần</td><td><code>oneshot</code></td></tr><tr><td>Sự kiện → N subscriber, <strong>tất cả</strong> nhận</td><td><code>broadcast</code> (chấp nhận <code>Lagged</code>)</td></tr><tr><td>Trạng thái → N subscriber, chỉ cần <strong>mới nhất</strong></td><td><code>watch</code></td></tr></tbody></table></div>
+<p>Java: <code>BlockingQueue</code> ≈ <code>mpsc</code>; <code>CompletableFuture</code> ≈ <code>oneshot</code>; Reactor <code>Sinks.many().multicast()</code> ≈ <code>broadcast</code>; <code>AtomicReference</code> + listener ≈ <code>watch</code>.</p>
 <hr/>
-<h2 id="6-select--race-trong-memory">6. select! — Race Trong Memory<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-select--race-trong-memory" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h2 id="7-select--đua-trong-bộ-nhớ">7. <code>select!</code> — đua trong bộ nhớ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-select--đua-trong-bộ-nhớ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">select!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    result </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> future_A </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">...</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    result </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> future_B </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">...</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    _ </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> sleep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(timeout) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">...</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    r </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> future_a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/* … */</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    r </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> future_b </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/* … */</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    _ </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> sleep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(timeout) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/* … */</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
-<p>Được compile thành:</p>
-<pre><code>1. Pin cả 3 futures trên stack (không heap — zero alloc!)
-2. Poll future_A → Pending → register Waker A
-3. Poll future_B → Pending → register Waker B
-4. Poll sleep   → Pending → register Waker C
-5. Suspend
-
-Khi bất kỳ Waker nào fire:
-6. Poll lại future tương ứng
-7. Nếu Ready → execute branch đó, DROP các futures còn lại
-   (Drop = cancel tự động — Rust ownership làm điều này free)
-</code></pre>
-<p><strong>Cancellation-safe issue:</strong> Nếu <code>future_A</code> bị drop giữa chừng mà nó đang giữ một lock hay đã gửi một request HTTP — cleanup không xảy ra trừ khi implement <code>Drop</code>. Đây là lý do cần <code>CancellationToken</code> cho complex tasks.</p>
+<p>Mô hình (đúng với implementation hiện tại, chi tiết macro thì khác):</p>
+<ol>
+<li>Các future được <strong>ghim trên stack</strong> của future cha (không cấp phát heap).</li>
+<li>Mỗi lượt poll, <strong>thứ tự nhánh được xáo ngẫu nhiên</strong> (công bằng) trừ khi có <code>biased;</code> [Bài 9: đã đo].</li>
+<li>Khi có nhánh <code>Ready</code> đầu tiên → chạy handler, <strong>drop</strong> các future còn lại (drop = hủy).</li>
+<li>Điều kiện nhánh không khớp mẫu (<code>Some(x) = rx.recv()</code> nhận <code>None</code>) → nhánh bị vô hiệu hóa, <code>select!</code> tiếp tục chờ nhánh khác.</li>
+</ol>
+<p><strong>Cancel-safety:</strong> future bị drop giữa chừng <em>không</em> chạy tiếp phần còn lại ⇒ thao tác nhiều bước (đã gửi nửa bản ghi) có thể dở dang. Chỉ đặt future cancel-safe vào <code>select!</code> (<code>recv</code>, <code>sleep</code>, <code>accept</code>, <code>cancelled</code>), việc nhiều bước chạy ngoài và kiểm tra <code>CancellationToken</code> <em>giữa</em> các bước (9b §9).</p>
 <hr/>
-<h2 id="7-reactor-architecture--toàn-cảnh">7. Reactor Architecture — Toàn Cảnh<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-reactor-architecture--toàn-cảnh" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<pre><code>                    ┌─────────────────────────────────────────┐
-                    │              Tokio Runtime                │
-                    │                                          │
-  tokio::spawn() ──>│  Global Injection Queue                  │
-                    │         │                                │
-                    │   ┌─────▼──────────────────────┐        │
-                    │   │    Work-Stealing Scheduler   │        │
-                    │   └─────┬──────┬──────┬─────────┘        │
-                    │         │      │      │                   │
-                    │      [W0]   [W1]   [W2]   [W3]           │
-                    │   local  local  local  local              │
-                    │   queue  queue  queue  queue              │
-                    │         │                                │
-                    │   ┌─────▼──────────────────────┐        │
-                    │   │        IO Driver (mio)       │        │
-                    │   │  epoll/kqueue/IOCP           │        │
-                    │   │  Waker registry              │        │
-                    │   └─────────────────────────────┘        │
-                    │                                          │
-                    │   ┌─────────────────────────────┐        │
-                    │   │   Blocking Thread Pool       │        │
-                    │   │   (spawn_blocking tasks)     │        │
-                    │   │   default: 512 threads       │        │
-                    │   └─────────────────────────────┘        │
-                    └─────────────────────────────────────────┘
+<h2 id="8-toàn-cảnh-runtime--sửa-lại-cho-đúng">8. Toàn cảnh runtime — sửa lại cho đúng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-toàn-cảnh-runtime--sửa-lại-cho-đúng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart TB\n    subgraph RT[\&quot;Tokio multi-thread runtime\&quot;]\n        INJ[\&quot;Inject queue\&quot;]\n        subgraph W[\&quot;N worker thread (N = số core)\&quot;]\n            W0[\&quot;W0: lifo_slot + local queue(256)\&quot;]\n            W1[\&quot;W1: lifo_slot + local queue(256)\&quot;]\n            W2[\&quot;W2 ...\&quot;]\n        end\n        DRV[\&quot;Driver (mio epoll + timer wheel + signal)&lt;br/>do worker đang PARK nắm giữ (try_lock)\&quot;]\n        BLK[\&quot;Blocking pool (spawn_blocking)&lt;br/>tối đa 512 thread, tạo theo nhu cầu\&quot;]\n    end\n    SP[\&quot;tokio::spawn từ ngoài\&quot;] --> INJ\n    INJ --> W\n    W &lt;--> DRV&quot;">flowchart TB
+    subgraph RT[&quot;Tokio multi-thread runtime&quot;]
+        INJ[&quot;Inject queue&quot;]
+        subgraph W[&quot;N worker thread (N = số core)&quot;]
+            W0[&quot;W0: lifo_slot + local queue(256)&quot;]
+            W1[&quot;W1: lifo_slot + local queue(256)&quot;]
+            W2[&quot;W2 ...&quot;]
+        end
+        DRV[&quot;Driver (mio epoll + timer wheel + signal)&lt;br/>do worker đang PARK nắm giữ (try_lock)&quot;]
+        BLK[&quot;Blocking pool (spawn_blocking)&lt;br/>tối đa 512 thread, tạo theo nhu cầu&quot;]
+    end
+    SP[&quot;tokio::spawn từ ngoài&quot;] --> INJ
+    INJ --> W
+    W &lt;--> DRV
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính: không có &quot;reactor thread&quot; riêng </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Mã nguồn [<code>scheduler/multi_thread/park.rs</code>] cho thấy khi một worker hết việc và <code>park</code>, nó thử <code>try_lock</code> driver dùng chung: ai giành được thì <strong>chính worker đó</strong> gọi <code>epoll_wait</code>/xử lý timer; các worker còn lại ngủ trên condvar. Khi sự kiện đến, worker đó gọi <code>wake</code> cho các task liên quan rồi tiếp tục lập lịch. Không có thread chuyên chờ IO cho multi-thread runtime.</p>
+</div>
+</blockquote>
+<p><strong>So sánh với Spring WebFlux (giữ từ bản cũ):</strong></p>
 
-Java Spring WebFlux analog:
-  Reactor Netty ↔ Tokio + mio
-  EventLoop     ↔ Worker Thread
-  Mono/Flux     ↔ Future/Stream
-  Scheduler     ↔ tokio Runtime
-</code></pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Java</th><th>Rust</th></tr></thead><tbody><tr><td>Reactor Netty (netty event loop)</td><td>Tokio + mio</td></tr><tr><td>EventLoop thread</td><td>Worker thread</td></tr><tr><td><code>Mono</code>/<code>Flux</code></td><td><code>Future</code>/<code>Stream</code></td></tr><tr><td><code>Schedulers.boundedElastic()</code></td><td><code>spawn_blocking</code> pool</td></tr><tr><td><code>Schedulers.parallel()</code></td><td>worker pool</td></tr></tbody></table></div>
+<p>Khác biệt cốt lõi: Netty gắn <em>một kênh</em> vào <em>một event loop</em>; Tokio <strong>work-stealing</strong> nên một task có thể được các worker khác nhau poll ở các lần khác nhau (vì thế future phải <code>Send</code>).</p>
 <hr/>
-<h2 id="8-spawn-vs-await--khi-nào-dùng-gì">8. Spawn vs Await — Khi Nào Dùng Gì<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-spawn-vs-await--khi-nào-dùng-gì" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<pre><code>Situation                          Solution
-─────────────────────────────────────────────────────────
-2 async calls, cần cả 2 kết quả   tokio::join!(a, b)
-2 async calls, lấy cái nào xong   tokio::select!(a, b)
-Fire and forget (không cần kết quả) tokio::spawn(task)
-Cần kết quả nhưng chạy độc lập    let h = tokio::spawn(); h.await
-CPU-bound work (>10µs)             spawn_blocking(|| work)
-Sequential (đơn giản nhất)         let a = f1().await; let b = f2().await
-
-Memory:
-  join!     → poll cả hai futures trên STACK (zero alloc)
-  spawn()   → allocate task trên HEAP, JoinHandle là pointer đến nó
-  select!   → pin futures trên stack, drop losers khi winner ready
+<h2 id="9-spawn-vs-await-vs-join--dùng-gì-khi-nào">9. <code>spawn</code> vs <code>await</code> vs <code>join!</code> — dùng gì khi nào<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-spawn-vs-await-vs-join--dùng-gì-khi-nào" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><code>Tình huống                                    Giải pháp
+────────────────────────────────────────────────────────────────
+2 việc async, cần CẢ HAI kết quả              tokio::join!(a, b)
+2 việc async, lấy cái xong trước              tokio::select!{ .. }
+Fire-and-forget                               tokio::spawn(task)
+Cần kết quả nhưng chạy độc lập                let h = spawn(..); h.await
+CPU-bound (> ~vài chục µs, tùy bạn đo)        spawn_blocking(|| work)
+Tuần tự đơn giản nhất                         let a = f1().await; let b = f2().await;
 </code></pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th></th><th>Bộ nhớ</th><th>Song song thật?</th></tr></thead><tbody><tr><td><code>join!</code></td><td>poll các future trong <strong>cùng task</strong> (stack, không cấp phát)</td><td><strong>Không</strong> — cùng một task, cùng một lúc chỉ một future được poll</td></tr><tr><td><code>spawn</code></td><td>cấp ô nhớ task trên <strong>heap</strong>; <code>JoinHandle</code> trỏ tới</td><td><strong>Có</strong> — nhiều worker</td></tr><tr><td><code>select!</code></td><td>ghim trên stack, drop kẻ thua</td><td>không</td></tr></tbody></table></div>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính ngầm của bản cũ </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>“join! → song song” dễ gây hiểu nhầm: <code>join!</code> cho <strong>đồng thời (concurrency)</strong> trong một task, không cho <strong>song song (parallelism)</strong>. Muốn dùng nhiều core: <code>spawn</code> từng việc.</p>
+</div>
+</blockquote>
 <hr/>
-<h2 id="9-waker--cầu-nối-giữa-io-driver-và-executor">9. Waker — Cầu Nối Giữa IO Driver và Executor<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-waker--cầu-nối-giữa-io-driver-và-executor" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<pre><code>Waker là gì? Một fat pointer:
-  data: *const ()   // context của executor (pointer đến task)
-  vtable: &amp;WakerVTable {
-    wake:       fn(*const ()),  // push task vào run queue
-    wake_by_ref fn(*const ()),
-    clone:      fn(*const ()) -> RawWaker,
-    drop:       fn(*const ()),
-  }
-
-Flow khi register Waker với epoll:
-1. Future gọi cx.waker().clone() → clone Waker (ref count task++)
-2. Gửi Waker xuống mio/epoll interest list (fd → Waker mapping)
-3. Future return Poll::Pending
-
-Flow khi IO event xảy ra:
-1. epoll_wait() return → mio lookup Waker cho fd này
-2. Waker.wake() → executor.push_task(task_ptr)
-3. Worker thread poll task → Poll::Ready
-4. Waker dropped → task ref count--
+<h2 id="10-waker--cầu-nối-reactor--executor">10. Waker — cầu nối Reactor ↔ Executor<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-waker--cầu-nối-reactor--executor" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><code>Waker = { data: *const (), vtable: &amp;RawWakerVTable }
+vtable = { clone, wake, wake_by_ref, drop }
 </code></pre>
-<p>Toàn bộ cơ chế này là <strong>zero syscall</strong> sau khi đã register. epoll wait ở background, không consume CPU.</p>
+<p><strong>Luồng đăng ký:</strong></p>
+<ol>
+<li><code>poll(cx)</code> → Future cần chờ → <code>cx.waker().clone()</code> (tăng refcount của task).</li>
+<li>Lưu Waker vào chỗ chờ sự kiện (mục <code>ScheduledIo</code> của fd, timer entry, hàng chờ của <code>Mutex</code>/channel…).</li>
+<li>Trả <code>Poll::Pending</code>.</li>
+</ol>
+<p><strong>Luồng đánh thức:</strong></p>
+<ol>
+<li>Sự kiện xảy ra (driver nhận epoll event; hoặc <code>tx.send</code>; hoặc guard bị drop).</li>
+<li><code>waker.wake()</code> → <code>schedule_task</code> của runtime: nếu đang ở worker thread của runtime → <code>lifo_slot</code>/local queue; ngược lại → inject queue [nguồn: <code>worker.rs: schedule_task / push_remote_task</code>].</li>
+<li>Worker poll task → <code>Ready</code>. Waker drop → refcount giảm.</li>
+</ol>
+<p><strong>Quy tắc vàng khi tự viết Future:</strong> mỗi lần trả <code>Pending</code>, <strong>phải</strong> đã đăng ký Waker <em>của lần poll hiện tại</em> (hoặc đảm bảo waker cũ vẫn đánh thức đúng task). Quên → task treo vĩnh viễn, không lỗi. Ở mini-executor §1.1, <code>Timer</code> đăng ký waker ở lần poll đầu — đủ vì timer chỉ một lần.</p>
+<p>Sau khi đã đăng ký, <strong>không có syscall</strong> mỗi lần chờ: thread bận <code>epoll_wait</code> ở nền (trên worker đang park), không đốt CPU.</p>
+<hr/>
+<h2 id="11-ví-dụ-pdms-vết-của-một-yêu-cầu-tải-lên-hồ-sơ">11. Ví dụ PDMS: vết của một yêu cầu “tải lên hồ sơ”<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-ví-dụ-pdms-vết-của-một-yêu-cầu-tải-lên-hồ-sơ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;sequenceDiagram\n    participant C as Client\n    participant A as Axum handler (task)\n    participant DB as Pool DB (Semaphore)\n    participant K as Kafka producer\n    C->>A: POST /documents\n    A->>DB: acquire().await  (hết permit → Pending, đăng ký Waker vào semaphore)\n    Note over A: Worker chạy task khác\n    DB-->>A: wake (permit trả về)\n    A->>DB: INSERT … .await (Pending → IO)\n    DB-->>A: wake (socket có dữ liệu)\n    A->>K: send().await (backpressure nếu producer đầy)\n    A-->>C: 201&quot;">sequenceDiagram
+    participant C as Client
+    participant A as Axum handler (task)
+    participant DB as Pool DB (Semaphore)
+    participant K as Kafka producer
+    C->>A: POST /documents
+    A->>DB: acquire().await  (hết permit → Pending, đăng ký Waker vào semaphore)
+    Note over A: Worker chạy task khác
+    DB-->>A: wake (permit trả về)
+    A->>DB: INSERT … .await (Pending → IO)
+    DB-->>A: wake (socket có dữ liệu)
+    A->>K: send().await (backpressure nếu producer đầy)
+    A-->>C: 201
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<p>Mỗi <code>.await</code> ở trên là một điểm “poll → Pending → wake → poll”. Chỉ <strong>một</strong> thứ có thể làm sập mô hình: một lời gọi <strong>chặn</strong> (JDBC kiểu sync, <code>std::fs</code> lớn, mã tính toán nặng, hoặc khóa std giữ qua await) trong handler ⇒ worker bị giữ ⇒ mọi task trên worker đó chậm. Khi nhận thấy độ trễ “răng cưa” mà CPU thấp: tìm lời gọi chặn bằng <code>tokio-console</code> (9b §12) hoặc thử <code>spawn_blocking</code>. <em>(Phân tích dựa trên mô hình; chưa đo trên PDMS thật.)</em></p>
+<hr/>
+<h2 id="12-️-bẫy--sai-lầm-thường-gặp">12. ⚠️ Bẫy &amp; sai lầm thường gặp<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-️-bẫy--sai-lầm-thường-gặp" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Niềm tin sai</th><th>Sự thật</th><th>Cách kiểm</th></tr></thead><tbody><tr><td>1</td><td>”Future chạy ngay khi tạo”</td><td>lazy, phải <code>.await</code>/spawn</td><td>tạo <code>async {}</code> không <code>.await</code>: không in gì</td></tr><tr><td>2</td><td>”async fn nằm trên heap”</td><td>giá trị, stack cho tới khi Box/spawn</td><td>§3</td></tr><tr><td>3</td><td>”Size = biến lớn nhất”</td><td>biến sống đồng thời cộng dồn</td><td>§3.1: 4032 vs 8032</td></tr><tr><td>4</td><td>”<code>join!</code> là song song”</td><td>đồng thời trong 1 task</td><td>dùng <code>spawn</code></td></tr><tr><td>5</td><td>”mpsc là ring buffer”</td><td>block list 32 slot + semaphore</td><td>§6.1</td></tr><tr><td>6</td><td>”broadcast không bao giờ mất tin”</td><td><code>Lagged(n)</code></td><td>§6.3</td></tr><tr><td>7</td><td>”watch là hàng đợi”</td><td>chỉ giá trị mới nhất</td><td>§6.4</td></tr><tr><td>8</td><td>”Có thread riêng chờ IO”</td><td>worker đang park giữ driver</td><td>§8</td></tr><tr><td>9</td><td>”<code>spawn_blocking</code> luôn có 512 thread”</td><td>512 là trần</td><td>§4.3</td></tr><tr><td>10</td><td>”Quên <code>wake</code> cũng chạy”</td><td>task treo, không báo lỗi</td><td>§10</td></tr><tr><td>11</td><td>Gọi <code>.poll()</code> trực tiếp</td><td>E0599, cần <code>Pin&lt;&amp;mut></code></td><td>§3.2</td></tr></tbody></table></div>
+<hr/>
+<h2 id="13-hiệu-năng--lưu-ý-không-có-con-số-bịa">13. Hiệu năng — lưu ý (không có con số bịa)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#13-hiệu-năng--lưu-ý-không-có-con-số-bịa" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Chi phí của một task: một lần cấp phát heap (kích thước = future + header/trailer). Future phình to (mảng lớn qua <code>.await</code>) ⇒ <strong>mỗi spawn tốn bộ nhớ lớn</strong>; kiểm bằng <code>size_of_val(&amp;fut)</code> như §3.1.</li>
+<li>Task “tí hon” thì chi phí lập lịch lấn át: đã đo ở 9b §10.3 (500 000 task ≈ 650 ms vs 500 task chia lô ≈ 2.2 ms — một lần chạy, 2 core).</li>
+<li>LIFO slot tối ưu cache nhưng có thể làm trễ task khác — nếu bạn nghi ngờ, <code>Builder::disable_lifo_slot()</code> có trong mã nguồn (cờ <code>disable_lifo_slot</code>); <strong>chưa thử ảnh hưởng thực tế ở đây</strong>.</li>
+<li>Không đặt <code>std::Mutex</code> quanh cấu trúc lớn rồi giữ qua <code>.await</code>; xem 9b.</li>
+</ul>
+<hr/>
+<h2 id="14-bài-tập">14. Bài tập<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#14-bài-tập" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="mức-1--nhớ">Mức 1 — Nhớ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mức-1--nhớ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li>Kể 4 vai trò (Future, Executor, Waker, Reactor) và mỗi vai làm gì.</li>
+<li><code>Poll::Pending</code> nghĩa là gì? Điều gì <strong>bắt buộc</strong> phải xảy ra trước khi trả <code>Pending</code>?</li>
+<li>Bốn loại channel Tokio và pattern của mỗi loại?</li>
+</ol>
+<h3 id="mức-2--hiểu">Mức 2 — Hiểu<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mức-2--hiểu" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="4">
+<li>Vì sao future của <code>async fn</code> có thể không <code>Unpin</code> và vì sao cần <code>Pin</code>?</li>
+<li>Hai mảng 4000 byte, một async fn có kích thước 4032 và một có 8032 — điều gì khác nhau giữa chúng?</li>
+<li>Giải thích vì sao <code>join!(a, b)</code> không dùng được nhiều core nhưng <code>spawn(a); spawn(b)</code> thì có.</li>
+<li>Vì sao receiver <code>broadcast</code> chậm nhận <code>Lagged</code> thay vì làm sender bị chặn?</li>
+</ol>
+<h3 id="mức-3--áp-dụng">Mức 3 — Áp dụng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mức-3--áp-dụng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="8">
+<li>Mở rộng mini-executor §1.1: thêm <code>spawn</code> từ trong task (task con), và đếm số lần poll của từng task. Cho nhiều <code>Timer</code> song song và quan sát thứ tự.</li>
+<li>Viết <code>Future</code> đếm ngược: <code>Countdown(n)</code> trả <code>Pending</code> n lần (tự <code>wake_by_ref</code> ngay) rồi <code>Ready</code>. Dùng mini-executor để xác nhận số lần poll = n + 1.</li>
+<li>Đo <code>size_of_val</code> của một handler Axum thực tế trong PDMS (dùng <code>std::mem::size_of_val(&amp;handler_future)</code>); tìm biến lớn sống qua <code>.await</code> và thu nhỏ bằng <code>Box</code>.</li>
+</ol>
+<details>
+<summary>💡 Gợi ý</summary>
+<ul>
+<li>(2) Phải đã đăng ký Waker (hoặc đã sắp xếp để ai đó sẽ <code>wake</code>), nếu không task treo.</li>
+<li>(5) Mảng thứ hai sống qua <code>.await</code> cùng lúc với mảng đầu (8032) so với hai mảng trong block riêng, không đồng thời (4032).</li>
+<li>(7) Broadcast ưu tiên không để receiver chậm kéo sender chậm; đổi lại receiver chấp nhận mất tin (<code>Lagged</code>). Nếu không muốn mất: dùng <code>mpsc</code> riêng cho từng subscriber.</li>
+<li>(8) <code>Task</code> giữ <code>Arc&lt;Mutex&lt;VecDeque>></code>; <code>spawn</code> = tạo <code>Arc&lt;Task></code> mới và đẩy vào queue.</li>
+<li>(9) <code>cx.waker().wake_by_ref(); Poll::Pending</code> — chạy lại ngay ở vòng sau.</li>
+</ul>
+</details>
+<h3 id="-tự-kiểm-tra">✅ Tự kiểm tra<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#-tự-kiểm-tra" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi vẽ được sơ đồ poll → Pending → wake → poll và chỉ ra ai gọi <code>wake</code>.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết future không ở heap cho đến khi <code>Box</code>/<code>spawn</code>.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi phân biệt được <code>join!</code> (đồng thời) với <code>spawn</code> (song song).</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi mô tả đúng mpsc (block list + semaphore), broadcast (<code>Lagged</code>), watch (mới nhất).</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết local queue 256, LIFO slot, steal một nửa, ngân sách coop 128 là <strong>chi tiết triển khai</strong> có thể đổi giữa các phiên bản.</li>
+</ul>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Chi tiết triển khai có thể thay đổi </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Các hằng số (256, 128, 32) và cấu trúc nội bộ đọc từ <strong>tokio 1.55.0</strong>. Chúng không phải API ổn định; đừng viết code phụ thuộc vào chúng.</p>
+</div>
+</blockquote>
 <hr/>
 <h2 id="-links">🔗 Links<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#-links" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <ul>
 <li><a href="../Rust-Zero-To-Hero/Bai-9-Async-Tokio" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9-Async-Tokio">Bài 9: Async cơ bản</a></li>
 <li><a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced">Bài 9b: Tokio Advanced — API &amp; Patterns</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Bài 21: Async Internals &amp; Pin</a></li>
 <li><a href="../Rust-Zero-To-Hero/Bai-10-Axum-Core" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-10-Axum-Core">Bài 10: Axum — áp dụng thực tế</a></li>
-</ul></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-463" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams" data-for="bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams">Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams)</a></li><li class="depth-1"><a href="#1-polling-model--future-không-tự-chạy" data-for="1-polling-model--future-không-tự-chạy">1. Polling Model — Future không tự chạy</a></li><li class="depth-1"><a href="#2-async-fn-là-state-machine-trong-memory" data-for="2-async-fn-là-state-machine-trong-memory">2. async fn là State Machine trong Memory</a></li><li class="depth-1"><a href="#3-work-stealing-scheduler" data-for="3-work-stealing-scheduler">3. Work-Stealing Scheduler</a></li><li class="depth-1"><a href="#4-tokio-mutex-vs-std-mutex--bản-chất-deadlock" data-for="4-tokio-mutex-vs-std-mutex--bản-chất-deadlock">4. Tokio Mutex vs std Mutex — Bản Chất Deadlock</a></li><li class="depth-1"><a href="#5-channel-memory-layout" data-for="5-channel-memory-layout">5. Channel Memory Layout</a></li><li class="depth-2"><a href="#mpsc--ring-buffer-với-backpressure" data-for="mpsc--ring-buffer-với-backpressure">mpsc — Ring Buffer với Backpressure</a></li><li class="depth-2"><a href="#oneshot--single-slot" data-for="oneshot--single-slot">oneshot — Single Slot</a></li><li class="depth-2"><a href="#broadcast--ring-buffer-với-per-subscriber-cursor" data-for="broadcast--ring-buffer-với-per-subscriber-cursor">broadcast — Ring Buffer với Per-Subscriber Cursor</a></li><li class="depth-2"><a href="#watch--single-slot--version" data-for="watch--single-slot--version">watch — Single Slot + Version</a></li><li class="depth-1"><a href="#6-select--race-trong-memory" data-for="6-select--race-trong-memory">6. select! — Race Trong Memory</a></li><li class="depth-1"><a href="#7-reactor-architecture--toàn-cảnh" data-for="7-reactor-architecture--toàn-cảnh">7. Reactor Architecture — Toàn Cảnh</a></li><li class="depth-1"><a href="#8-spawn-vs-await--khi-nào-dùng-gì" data-for="8-spawn-vs-await--khi-nào-dùng-gì">8. Spawn vs Await — Khi Nào Dùng Gì</a></li><li class="depth-1"><a href="#9-waker--cầu-nối-giữa-io-driver-và-executor" data-for="9-waker--cầu-nối-giữa-io-driver-và-executor">9. Waker — Cầu Nối Giữa IO Driver và Executor</a></li><li class="depth-1"><a href="#-links" data-for="-links">🔗 Links</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../concepts/io-models-deep-dive" class="internal">io-models-deep-dive</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+<li><a href="../Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive">Bài 61: Rust 1.98→1.100</a></li>
+<li><a href="../_moc/MOC-Rust" class="internal alias" data-slug="_moc/MOC-Rust">MOC Rust</a></li>
+</ul></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-465" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams" data-for="bài-9c-tokio--cơ-chế-nội-tại-mental-models--diagrams">Bài 9c: Tokio — Cơ Chế Nội Tại (Mental Models &amp; Diagrams)</a></li><li class="depth-1"><a href="#1-polling-model--future-không-tự-chạy" data-for="1-polling-model--future-không-tự-chạy">1. Polling model — Future không tự chạy</a></li><li class="depth-2"><a href="#11-thí-nghiệm-chạy-mini-executor-40-dòng" data-for="11-thí-nghiệm-chạy-mini-executor-40-dòng">1.1 Thí nghiệm [chạy]: mini-executor ~40 dòng</a></li><li class="depth-1"><a href="#2-bốn-vai-trò--bản-đồ-khái-niệm" data-for="2-bốn-vai-trò--bản-đồ-khái-niệm">2. Bốn vai trò — bản đồ khái niệm</a></li><li class="depth-1"><a href="#3-async-fn-là-state-machine--và-nó-không-mặc-định-ở-heap" data-for="3-async-fn-là-state-machine--và-nó-không-mặc-định-ở-heap">3. async fn là state machine — và nó không mặc định ở heap</a></li><li class="depth-2"><a href="#31-kích-thước--thí-nghiệm-chạy" data-for="31-kích-thước--thí-nghiệm-chạy">3.1 Kích thước — thí nghiệm [chạy]</a></li><li class="depth-2"><a href="#32-vì-sao-cần-pin" data-for="32-vì-sao-cần-pin">3.2 Vì sao cần Pin</a></li><li class="depth-2"><a href="#33-cấu-trúc-một-task-trong-tokio-nguồn" data-for="33-cấu-trúc-một-task-trong-tokio-nguồn">3.3 Cấu trúc một task trong Tokio [nguồn]</a></li><li class="depth-1"><a href="#4-work-stealing-scheduler--cái-nào-đúng-cái-nào-là-mô-hình" data-for="4-work-stealing-scheduler--cái-nào-đúng-cái-nào-là-mô-hình">4. Work-stealing scheduler — cái nào đúng, cái nào là mô hình</a></li><li class="depth-2"><a href="#41-bản-cũ-vs-mã-nguồn" data-for="41-bản-cũ-vs-mã-nguồn">4.1 Bản cũ vs mã nguồn</a></li><li class="depth-2"><a href="#42-cooperative--bạn-phải-nhường" data-for="42-cooperative--bạn-phải-nhường">4.2 Cooperative = bạn phải nhường</a></li><li class="depth-2"><a href="#43-spawn_blocking" data-for="43-spawn_blocking">4.3 spawn_blocking</a></li><li class="depth-1"><a href="#5-stdmutex-vs-tokiomutex--bản-chất" data-for="5-stdmutex-vs-tokiomutex--bản-chất">5. std::Mutex vs tokio::Mutex — bản chất</a></li><li class="depth-1"><a href="#6-channel--cấu-trúc-nội-tại" data-for="6-channel--cấu-trúc-nội-tại">6. Channel — cấu trúc nội tại</a></li><li class="depth-2"><a href="#61-mpsc--danh-sách-liên-kết-các-block-không-phải-ring-buffer" data-for="61-mpsc--danh-sách-liên-kết-các-block-không-phải-ring-buffer">6.1 mpsc — danh sách liên kết các block (không phải ring buffer)</a></li><li class="depth-2"><a href="#62-oneshot--một-ô--trạng-thái-nguyên-tử-nguồn" data-for="62-oneshot--một-ô--trạng-thái-nguyên-tử-nguồn">6.2 oneshot — một ô + trạng thái nguyên tử [nguồn]</a></li><li class="depth-2"><a href="#63-broadcast--ring-buffer--con-trỏ-riêng-mỗi-receiver" data-for="63-broadcast--ring-buffer--con-trỏ-riêng-mỗi-receiver">6.3 broadcast — ring buffer + con trỏ riêng mỗi receiver</a></li><li class="depth-2"><a href="#64-watch--một-giá-trị--số-phiên-bản" data-for="64-watch--một-giá-trị--số-phiên-bản">6.4 watch — một giá trị + số phiên bản</a></li><li class="depth-2"><a href="#65-chọn-channel-theo-access-pattern" data-for="65-chọn-channel-theo-access-pattern">6.5 Chọn channel theo access pattern</a></li><li class="depth-1"><a href="#7-select--đua-trong-bộ-nhớ" data-for="7-select--đua-trong-bộ-nhớ">7. select! — đua trong bộ nhớ</a></li><li class="depth-1"><a href="#8-toàn-cảnh-runtime--sửa-lại-cho-đúng" data-for="8-toàn-cảnh-runtime--sửa-lại-cho-đúng">8. Toàn cảnh runtime — sửa lại cho đúng</a></li><li class="depth-1"><a href="#9-spawn-vs-await-vs-join--dùng-gì-khi-nào" data-for="9-spawn-vs-await-vs-join--dùng-gì-khi-nào">9. spawn vs await vs join! — dùng gì khi nào</a></li><li class="depth-1"><a href="#10-waker--cầu-nối-reactor--executor" data-for="10-waker--cầu-nối-reactor--executor">10. Waker — cầu nối Reactor ↔ Executor</a></li><li class="depth-1"><a href="#11-ví-dụ-pdms-vết-của-một-yêu-cầu-tải-lên-hồ-sơ" data-for="11-ví-dụ-pdms-vết-của-một-yêu-cầu-tải-lên-hồ-sơ">11. Ví dụ PDMS: vết của một yêu cầu “tải lên hồ sơ”</a></li><li class="depth-1"><a href="#12-️-bẫy--sai-lầm-thường-gặp" data-for="12-️-bẫy--sai-lầm-thường-gặp">12. ⚠️ Bẫy &amp; sai lầm thường gặp</a></li><li class="depth-1"><a href="#13-hiệu-năng--lưu-ý-không-có-con-số-bịa" data-for="13-hiệu-năng--lưu-ý-không-có-con-số-bịa">13. Hiệu năng — lưu ý (không có con số bịa)</a></li><li class="depth-1"><a href="#14-bài-tập" data-for="14-bài-tập">14. Bài tập</a></li><li class="depth-2"><a href="#mức-1--nhớ" data-for="mức-1--nhớ">Mức 1 — Nhớ</a></li><li class="depth-2"><a href="#mức-2--hiểu" data-for="mức-2--hiểu">Mức 2 — Hiểu</a></li><li class="depth-2"><a href="#mức-3--áp-dụng" data-for="mức-3--áp-dụng">Mức 3 — Áp dụng</a></li><li class="depth-2"><a href="#-tự-kiểm-tra" data-for="-tự-kiểm-tra">✅ Tự kiểm tra</a></li><li class="depth-1"><a href="#-links" data-for="-links">🔗 Links</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal">Bai-21-Async-Internals-Pin</a></li><li><a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal">Bai-9b-Tokio-Advanced</a></li><li><a href="../concepts/io-models-deep-dive" class="internal">io-models-deep-dive</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
                 s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
                 c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
                 C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829

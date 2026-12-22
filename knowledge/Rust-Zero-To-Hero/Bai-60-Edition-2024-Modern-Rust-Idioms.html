@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><title>Bai-60-Edition-2024-Modern-Rust-Idioms</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-60-Edition-2024-Modern-Rust-Idioms"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-60-Edition-2024-Modern-Rust-Idioms"/><meta name="twitter:description" content="Bài 60: Edition 2024 &amp; Modern Rust Idioms (Rust 1.85 → 1.100) Version badge Rust ≥ 1.85 (Edition 2024) · let chains cần ≥ 1.88 · toàn bộ ví dụ trong bài đã được cargo run trên toolchain 1.97.0 với edition = &quot;2024&quot;."/><meta property="og:description" content="Bài 60: Edition 2024 &amp; Modern Rust Idioms (Rust 1.85 → 1.100) Version badge Rust ≥ 1.85 (Edition 2024) · let chains cần ≥ 1.88 · toàn bộ ví dụ trong bài đã được cargo run trên toolchain 1.97.0 với edition = &quot;2024&quot;."/><meta property="og:image:alt" content="Bài 60: Edition 2024 &amp; Modern Rust Idioms (Rust 1.85 → 1.100) Version badge Rust ≥ 1.85 (Edition 2024) · let chains cần ≥ 1.88 · toàn bộ ví dụ trong bài đã được cargo run trên toolchain 1.97.0 với edition = &quot;2024&quot;."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 60: Edition 2024 &amp; Modern Rust Idioms (Rust 1.85 → 1.100) Version badge Rust ≥ 1.85 (Edition 2024) · let chains cần ≥ 1.88 · toàn bộ ví dụ trong bài đã được cargo run trên toolchain 1.97.0 với edition = &quot;2024&quot;."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+  position: absolute;
+  display: flex;
+  float: right;
+  padding: 0.4rem;
+  margin: 0.3rem;
+  right: 0;
+  color: var(--gray);
+  border-color: var(--dark);
+  background-color: var(--light);
+  border: 1px solid;
+  border-radius: 5px;
+  opacity: 0;
+  transition: 0.2s;
+}
+.expand-button > svg {
+  fill: var(--light);
+  filter: contrast(0.3);
+}
+.expand-button:hover {
+  cursor: pointer;
+  border-color: var(--secondary);
+}
+.expand-button:focus {
+  outline: 0;
+}
+
+pre:hover > .expand-button {
+  opacity: 1;
+  transition: 0.2s;
+}
+
+#mermaid-container {
+  position: fixed;
+  contain: layout;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+}
+#mermaid-container.active {
+  display: inline-block;
+}
+#mermaid-container > #mermaid-space {
+  border: 1px solid var(--lightgray);
+  background-color: var(--light);
+  border-radius: 5px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 80vh;
+  width: 80vw;
+  overflow: hidden;
+}
+#mermaid-container > #mermaid-space > .mermaid-content {
+  position: relative;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease;
+  overflow: visible;
+  min-height: 200px;
+  min-width: 200px;
+}
+#mermaid-container > #mermaid-space > .mermaid-content pre {
+  margin: 0;
+  border: none;
+}
+#mermaid-container > #mermaid-space > .mermaid-content svg {
+  max-width: none;
+  height: auto;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lightgray);
+  background: var(--light);
+  color: var(--dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--bodyFont);
+  transition: all 0.2s ease;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:hover {
+  background: var(--lightgray);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:active {
+  transform: translateY(1px);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:nth-child(2) {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-1011"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-1011" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 60 Edition 2024 Modern Rust Idioms</a></div></nav><h1 class="article-title">Bai-60-Edition-2024-Modern-Rust-Idioms</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-21T00:00:00.000Z">Dec 21, 2026</time><span>20 min read</span></p><ul class="tags"><li><a href="../tags/rust" class="internal tag-link">rust</a></li><li><a href="../tags/edition-2024" class="internal tag-link">edition-2024</a></li><li><a href="../tags/modern-rust" class="internal tag-link">modern-rust</a></li><li><a href="../tags/depth-pass" class="internal tag-link">depth-pass</a></li></ul></div></div><article class="popover-hint"><h1 id="bài-60-edition-2024--modern-rust-idioms-rust-185--1100">Bài 60: Edition 2024 &amp; Modern Rust Idioms (Rust 1.85 → 1.100)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-60-edition-2024--modern-rust-idioms-rust-185--1100" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+<blockquote class="callout info" data-callout="info">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Version badge </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><strong>Rust ≥ 1.85</strong> (Edition 2024) · let chains cần <strong>≥ 1.88</strong> · toàn bộ ví dụ trong bài đã được <code>cargo run</code> trên <strong>toolchain 1.97.0</strong> với <code>edition = &quot;2024&quot;</code>. Stable mới nhất lúc viết (21/12/2026) là 1.100.1; phần 1.98 → 1.100 nằm ở <a href="../Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive">Bài 61</a>.</p>
+</div>
+</blockquote>
+<blockquote class="callout abstract" data-callout="abstract">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Mục tiêu học </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ol>
+<li>Hiểu <strong>edition là gì</strong> và vì sao crate 2021 với crate 2024 vẫn link được với nhau.</li>
+<li>Nắm 8 thay đổi của Edition 2024 theo kiểu <em>quy tắc cũ → quy tắc mới → hậu quả → cách migrate</em>.</li>
+<li>Biết bộ idiom hiện đại thay thế code “kiểu 2021” (<code>async_trait</code>, <code>once_cell</code>, <code>if let</code> lồng nhau…).</li>
+<li>Tự migrate một workspace Rust sang 2024 bằng <code>cargo fix --edition</code> mà không vỡ build.</li>
+</ol>
+<p><strong>Prerequisite:</strong> Bài 1 (ownership), Bài 3 (trait), Bài 9 (async cơ bản). Nên đọc trước <a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Bài 21</a> nếu muốn hiểu sâu phần async.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="1-bức-tranh-lớn">1. Bức tranh lớn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-bức-tranh-lớn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="11-edition-là-gì--và-không-phải-là-gì">1.1 Edition là gì — và không phải là gì<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-edition-là-gì--và-không-phải-là-gì" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Rust cam kết <strong>tương thích ngược ở mức source</strong>: code viết cho 1.0 vẫn compile trên 1.100. Nhưng đôi khi cải tiến ngôn ngữ <em>cần</em> thay đổi hành vi hoặc thêm keyword — những thay đổi sẽ làm vỡ một ít code cũ. Giải pháp của Rust là <strong>edition</strong>: một công tắc <strong>theo từng crate</strong> trong <code>Cargo.toml</code>.</p>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart LR\n    subgraph T[\&quot;Một toolchain (vd. 1.100.1)\&quot;]\n        C15[\&quot;crate A&lt;br/>edition 2015\&quot;]\n        C18[\&quot;crate B&lt;br/>edition 2018\&quot;]\n        C21[\&quot;crate C&lt;br/>edition 2021\&quot;]\n        C24[\&quot;crate D&lt;br/>edition 2024\&quot;]\n    end\n    C15 --- IR[\&quot;Cùng MIR / cùng ABI nội bộ&lt;br/>(edition chỉ ảnh hưởng front-end)\&quot;]\n    C18 --- IR\n    C21 --- IR\n    C24 --- IR&quot;">flowchart LR
+    subgraph T[&quot;Một toolchain (vd. 1.100.1)&quot;]
+        C15[&quot;crate A&lt;br/>edition 2015&quot;]
+        C18[&quot;crate B&lt;br/>edition 2018&quot;]
+        C21[&quot;crate C&lt;br/>edition 2021&quot;]
+        C24[&quot;crate D&lt;br/>edition 2024&quot;]
+    end
+    C15 --- IR[&quot;Cùng MIR / cùng ABI nội bộ&lt;br/>(edition chỉ ảnh hưởng front-end)&quot;]
+    C18 --- IR
+    C21 --- IR
+    C24 --- IR
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<p>Ba điều cần nhớ:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Câu hỏi</th><th>Trả lời</th></tr></thead><tbody><tr><td>Edition có thay đổi runtime / thư viện chuẩn không?</td><td><strong>Không.</strong> <code>std</code> giống hệt nhau. Chỉ đổi cú pháp, keyword, một số quy tắc front-end (lifetime capture, drop scope, lint mặc định, prelude).</td></tr><tr><td>Dependency 2021 dùng được trong crate 2024?</td><td><strong>Có.</strong> Mỗi crate được compile theo edition riêng của nó rồi link lại. Không có “dependency hell theo edition”.</td></tr><tr><td>Bắt buộc nâng edition?</td><td>Không. Nhưng một số tính năng mới <strong>chỉ có ở edition mới</strong> (ví dụ let chains chỉ có ở 2024) và hệ sinh thái đang dịch dần sang 2024 (Leptos 0.9 rc dùng edition 2024, xem <a href="../_moc/RUST-SERIES-AUDIT-2026-12" class="internal alias" data-slug="_moc/RUST-SERIES-AUDIT-2026-12">audit</a>).</td></tr></tbody></table></div>
+<p>Edition 2024 được ổn định cùng <strong>Rust 1.85</strong> (nguồn: <a href="https://doc.rust-lang.org/edition-guide/rust-2024/index.html" class="external">Edition Guide<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>).</p>
+<h3 id="12-edition-vs-toolchain-vs-msrv--đừng-nhầm">1.2 Edition vs Toolchain vs MSRV — đừng nhầm<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-edition-vs-toolchain-vs-msrv--đừng-nhầm" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>toolchain   = phiên bản compiler bạn cài        (rustc 1.100.1)</span></span>
+<span data-line><span>edition     = dialect của crate                 (edition = &quot;2024&quot;)</span></span>
+<span data-line><span>rust-version= MSRV, phiên bản compiler TỐI THIỂU (rust-version = &quot;1.88&quot;)</span></span>
+<span data-line><span>              mà crate cam kết build được</span></span></code></pre></figure>
+<p>Edition 2024 <em>đòi</em> compiler ≥ 1.85. Nếu dùng let chains thì MSRV thực tế phải ≥ 1.88. Đây là lý do <code>rust-version</code> nên khai báo rõ — và là đầu vào của resolver 3 (mục 2.7).</p>
+<hr/>
+<h2 id="2-internals-8-thay-đổi-của-edition-2024">2. Internals: 8 thay đổi của Edition 2024<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-internals-8-thay-đổi-của-edition-2024" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Cơ chế chung của mọi thay đổi </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Mỗi thay đổi đi kèm một <strong>lint</strong> nằm trong nhóm <code>rust-2024-compatibility</code>. <code>cargo fix --edition</code> chạy các lint này và <strong>tự viết lại code</strong> để giữ nguyên hành vi cũ khi có thể. Bạn có thể bật thủ công từng lint (<code>#![warn(if_let_rescope)]</code>) để tự rà soát trước khi nâng edition.</p>
+</div>
+</blockquote>
+<h3 id="21-rpit-lifetime-capture--impl-trait-ở-vị-trí-trả-về">2.1 RPIT lifetime capture — <code>impl Trait</code> ở vị trí trả về<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#21-rpit-lifetime-capture--impl-trait-ở-vị-trí-trả-về" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Quy tắc cũ (≤ 2021):</strong> <code>impl Trait</code> trả về chỉ capture lifetime nếu bạn ghi rõ (<code>+ '_</code>). Quên là lỗi <code>E0700</code>.
+<strong>Quy tắc mới (2024):</strong> nếu không có <code>use&lt;..></code>, <code>impl Trait</code> <strong>tự động capture mọi generic lifetime đang trong scope</strong>. Type/const parameter thì edition nào cũng capture.</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Edition 2024 — compile; 2021 báo E0700</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> evens</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(v</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> impl</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Iterator</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Item</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    v</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">iter</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">copied</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">filter</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> x </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">%</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 2</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Precise capturing `use&lt;..>` (ổn định từ 1.82): khai báo &quot;KHÔNG capture lifetime nào&quot;</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> label</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;'</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">a</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>(s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">'</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">a</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> impl</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">fmt</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Display</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> +</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> use</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;> {</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">len</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// kết quả không mượn s → trả về được dù s sống ngắn hơn</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<p>Hậu quả thực tế: không còn phải rải <code>+ '_</code> khắp nơi. Chiều ngược lại — capture <em>quá nhiều</em> — có thể làm borrow bị giữ lâu hơn bạn nghĩ; khi đó dùng <code>use&lt;></code> hoặc <code>use&lt;'a, T></code> để liệt kê chính xác. Lint: <code>impl_trait_overcaptures</code>; <code>cargo fix --edition</code> tự thêm <code>use&lt;..></code> để giữ hành vi cũ.</p>
+<h3 id="22-if-let-rescope--temporary-của-scrutinee-drop-sớm-hơn">2.2 <code>if let</code> rescope — temporary của scrutinee drop sớm hơn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#22-if-let-rescope--temporary-của-scrutinee-drop-sớm-hơn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Quy tắc cũ:</strong> temporary tạo trong biểu thức của <code>if let</code> sống đến hết <strong>toàn bộ</strong> <code>if let … else …</code>.
+<strong>Quy tắc mới (2024):</strong> temporary bị drop <strong>trước khi vào nhánh <code>else</code></strong>.</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">RwLock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> read_or_init</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(value</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">RwLock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>>) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(x) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">value</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">read</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        x</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">        // 2024: read lock ĐÃ được nhả → write() an toàn</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">        // 2021: read lock còn sống tới hết else → DEADLOCK</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> w </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> value</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">write</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">w </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
+<span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">        true</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<p>Đây là lỗi kinh điển khi làm cache “đọc trước, thiếu thì ghi” với <code>RwLock</code>/<code>RefCell</code>. Lint: <code>if_let_rescope</code>; công cụ migrate sẽ viết lại <code>if let</code> thành <code>match</code> ở những chỗ hành vi thực sự khác nhau.</p>
+<h3 id="23-tail-expression-temporary-scope--drop-order-của-biểu-thức-cuối-block">2.3 Tail-expression temporary scope — drop order của biểu thức cuối block<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#23-tail-expression-temporary-scope--drop-order-của-biểu-thức-cuối-block" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Quy tắc cũ:</strong> temporary trong biểu thức đuôi (tail expression) của block bị drop <strong>sau</strong> các biến local của block đó.
+<strong>Quy tắc mới (2024):</strong> temporary đuôi bị drop <strong>trước</strong> biến local.</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cell</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">RefCell</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> tail_len</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> usize</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> c </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> RefCell</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">String</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;hello&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">));</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    c</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">borrow</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">len</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">    // 2021: `Ref` (temporary) sống lâu hơn `c` → E0597 &quot;`c` does not live long enough&quot;</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">    // 2024: `Ref` drop trước `c` → compile bình thường</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>Drop order ở cuối block (2024):</span></span>
+<span data-line><span>  1. temporary của tail expression   ← trước (đổi so với 2021)</span></span>
+<span data-line><span>  2. biến local, theo thứ tự ngược khai báo</span></span></code></pre></figure>
+<blockquote class="callout note" data-callout="note">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Nguồn </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Trang Edition Guide của mục này không tải được lúc viết; hành vi ở trên được xác nhận bằng cách compile cùng đoạn code ở edition 2021 (lỗi E0597) và 2024 (OK) trên toolchain 1.97.0. Lint liên quan là <code>tail_expr_drop_order</code> (theo kiến thức nền).</p>
+</div>
+</blockquote>
+<h3 id="24-cụm-unsafe-tường-minh--4-thay-đổi-nhỏ-một-triết-lý">2.4 Cụm “unsafe tường minh” — 4 thay đổi nhỏ, một triết lý<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#24-cụm-unsafe-tường-minh--4-thay-đổi-nhỏ-một-triết-lý" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Edition 2024 muốn <strong>mọi điểm cần lời hứa về an toàn đều phải thấy được bằng chữ <code>unsafe</code></strong>:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Thay đổi</th><th>Trước</th><th>2024</th></tr></thead><tbody><tr><td><code>extern</code> block</td><td><code>extern &quot;C&quot; { … }</code></td><td><code>unsafe extern &quot;C&quot; { … }</code> bắt buộc; item bên trong có thể ghi <code>safe fn</code> / <code>unsafe fn</code> (mặc định <code>unsafe</code>)</td></tr><tr><td>Attribute nguy hiểm</td><td><code>#[no_mangle]</code></td><td><code>#[unsafe(no_mangle)]</code> — áp dụng cho <code>no_mangle</code>, <code>export_name</code>, <code>link_section</code></td></tr><tr><td><code>unsafe fn</code> body</td><td>thao tác unsafe được phép “ngầm”</td><td>lint <code>unsafe_op_in_unsafe_fn</code> mức <strong>warn</strong>: phải bọc <code>unsafe { }</code> tường minh</td></tr><tr><td><code>std::env::set_var</code> / <code>remove_var</code> (và <code>CommandExt::before_exec</code> trên Unix)</td><td>safe fn</td><td><strong>unsafe fn</strong> — vì đổi biến môi trường khi thread khác đang đọc là UB</td></tr><tr><td><code>static mut</code></td><td>tham chiếu được (có warn)</td><td>lint <code>static_mut_refs</code> mức <strong>deny</strong>: không được <code>&amp;COUNTER</code> / <code>&amp;mut COUNTER</code></td></tr></tbody></table></div>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">unsafe</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> extern</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;C&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    pub</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> safe </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> abs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;                       </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// gọi không cần unsafe</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    pub</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> unsafe</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> strlen</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(p</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *const</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">ffi</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">c_char) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> usize</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// vẫn cần unsafe</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">#[</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">unsafe</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(no_mangle)]</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">pub</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> extern</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;C&quot;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> exported_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(a</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/// # Safety</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/// `i` phải nhỏ hơn `x.len()`</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">unsafe</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> get_unchecked</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>(x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">], i</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> usize</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    unsafe</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">get_unchecked</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(i) } </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// 2024: &quot;lời hứa&quot; của hàm và &quot;lời hứa&quot; của từng thao tác tách bạch</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<p>Thay thế <code>static mut</code> (theo thứ tự ưu tiên của Edition Guide): bỏ global mutable → <code>static</code> + interior mutability (<code>AtomicU64</code>, <code>Mutex</code>, <code>OnceLock</code>, <code>LazyLock</code>) → raw pointer <code>&amp;raw const</code> / <code>&amp;raw mut</code> → <code>UnsafeCell</code> bọc trong type <code>Sync</code> → (cuối cùng) tham chiếu ngắn hạn. <strong>Không có auto-fix</strong> cho <code>static_mut_refs</code>.</p>
+<p>Ngoài ra, <code>cargo fix --edition</code> bọc các lời gọi <code>set_var</code> trong <code>unsafe { }</code> kèm TODO — <strong>nó không kiểm tra tính đúng đắn</strong>, bạn phải tự audit: chỉ gọi khi chắc chắn chưa có thread nào chạy (thường là đầu <code>main</code>).</p>
+<h3 id="25-never-type--fallback">2.5 Never type <code>!</code> fallback<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#25-never-type--fallback" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Khi biểu thức kiểu <code>!</code> (never) bị ép sang kiểu chưa xác định, compiler từng <em>fallback</em> về <code>()</code>. Từ 2024 thì fallback về <code>!</code>. Theo Edition Guide hiện tại, <strong>kể từ Rust 1.100 hành vi này áp dụng cho mọi edition</strong> (xem chi tiết ở <a href="../Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive">Bài 61</a>). Hai mẫu code dễ vỡ:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> f</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Default</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>() </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, ()> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">default</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()) }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> outer</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>(x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, ()> {</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">    // f()?;          // T bị suy ra là `!` thay vì `()` → lỗi</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    f</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;()>()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">?</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;       </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// sửa: nêu rõ kiểu</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    Ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(x)</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// run(|| panic!());          // R = ! không impl trait Unit</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// run(|| -> () { panic!() }); // sửa: khai báo kiểu trả về</span></span></code></pre></figure>
+<h3 id="26-bốn-thay-đổi-nhỏ-nhưng-hay-gặp">2.6 Bốn thay đổi nhỏ nhưng hay gặp<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#26-bốn-thay-đổi-nhỏ-nhưng-hay-gặp" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li><strong>Prelude thêm <code>Future</code> và <code>IntoFuture</code>.</strong> Nếu bạn có trait riêng với method trùng tên (<code>poll</code>) thì lời gọi <code>x.poll()</code> có thể trở nên mơ hồ (<code>E0034</code>). Sửa bằng fully-qualified syntax <code>&lt;_ as MyPoller>::poll(&amp;x)</code>. Lint: <code>rust_2024_prelude_collisions</code>.</li>
+<li><strong><code>gen</code> là keyword dành riêng</strong> (cho <code>gen</code> blocks sau này). Biến/hàm/method tên <code>gen</code> phải viết <code>r#gen</code>. Lint: <code>keyword_idents_2024</code>. <em>Ví dụ hay gặp:</em> method <code>gen()</code> của crate <code>rand</code> ở bản cũ.</li>
+<li><strong><code>Box&lt;[T]>::into_iter()</code> trả về <code>T</code></strong> (owned) thay vì <code>&amp;T</code>. <code>for x in boxed_slice</code> (không gọi <code>.into_iter()</code> tường minh) đã yield owned từ 1.80 ở mọi edition; 2024 làm <em>method call</em> cũng nhất quán. Lint <code>boxed_slice_into_iter</code> đổi sang <code>.iter()</code> để giữ hành vi cũ.</li>
+<li><strong>Macro fragment <code>expr</code> khớp thêm <code>const { }</code> và <code>_</code>.</strong> Giữ hành vi cũ bằng <code>expr_2021</code>. Lint: <code>edition_2024_expr_fragment_specifier</code>.</li>
+</ol>
+<h3 id="27-cargo-resolver-3--chọn-version-dependency-theo-msrv">2.7 Cargo: resolver 3 — chọn version dependency theo MSRV<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#27-cargo-resolver-3--chọn-version-dependency-theo-msrv" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>edition = &quot;2024&quot;</code> ngầm bật <strong><code>resolver = &quot;3&quot;</code></strong> (MSRV-aware): khi chọn version dependency, Cargo xem <code>package.rust-version</code> của từng dependency và <strong>ưu tiên bản tương thích với toolchain/MSRV của bạn</strong> (<code>incompatible-rust-versions = &quot;fallback&quot;</code>). Trước đây tính năng này là opt-in từ Cargo 1.84. Lưu ý từ Edition Guide:</p>
+<ul>
+<li>Resolver là cài đặt <strong>cấp workspace</strong>, chỉ <code>resolver</code> của package gốc được dùng.</li>
+<li>Với <strong>virtual workspace</strong> (không có package gốc) bạn phải ghi <code>resolver = &quot;3&quot;</code> tường minh trong <code>[workspace]</code>.</li>
+<li>Không có công cụ tự migrate — cách phòng thủ là chạy CI với dependency mới nhất để bắt sớm lỗi.</li>
+</ul>
+<hr/>
+<h2 id="3-bộ-idiom-hiện-đại-165--1100">3. Bộ idiom hiện đại 1.65 → 1.100<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-bộ-idiom-hiện-đại-165--1100" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Idiom (thay thế cái gì)</th><th>Từ</th><th>Ví dụ ngắn</th></tr></thead><tbody><tr><td><code>let … else</code> (thay <code>match</code> + <code>return</code>)</td><td>1.65</td><td><code>let Some(x) = opt else { return Err(E) };</code></td></tr><tr><td><code>[lints]</code> / <code>[workspace.lints]</code> trong <code>Cargo.toml</code> (thay <code>#![warn]</code> rải rác)</td><td>1.74</td><td><code>[lints.clippy] unwrap_used = &quot;warn&quot;</code></td></tr><tr><td><code>async fn</code> trong trait (thay <code>#[async_trait]</code> khi dùng static dispatch)</td><td>1.75</td><td><code>trait Repo { async fn find(&amp;self) -> … }</code></td></tr><tr><td><code>std::sync::LazyLock</code> / <code>OnceLock</code> (thay <code>once_cell</code>, <code>lazy_static</code>)</td><td>1.80</td><td><code>static CFG: LazyLock&lt;Config> = LazyLock::new(load);</code></td></tr><tr><td><code>#[expect(lint)]</code> (thay <code>#[allow]</code> — cảnh báo nếu lint không còn xảy ra)</td><td>1.81</td><td><code>#[expect(unused_variables)]</code></td></tr><tr><td>Precise capturing <code>use&lt;..></code></td><td>1.82</td><td><code>-> impl Sized + use&lt;></code></td></tr><tr><td><code>&amp;raw const</code> / <code>&amp;raw mut</code> (con trỏ thô không qua reference)</td><td>1.82</td><td><code>let p = &amp;raw const x;</code></td></tr><tr><td><code>unsafe extern</code> + <code>safe fn</code></td><td>1.82</td><td>mục 2.4</td></tr><tr><td><code>Option::is_none_or</code></td><td>1.82</td><td><code>opt.is_none_or(|x| x > 3)</code></td></tr><tr><td>Async closures + <code>AsyncFn*</code></td><td>1.85</td><td><code>async |id| repo.find(id).await</code></td></tr><tr><td><strong>Edition 2024</strong></td><td>1.85</td><td><code>edition = &quot;2024&quot;</code></td></tr><tr><td>Trait upcasting</td><td>1.86</td><td><code>let a: Box&lt;dyn Animal> = dog_box;</code></td></tr><tr><td><code>&lt;[T]>::get_disjoint_mut</code>, <code>Vec::pop_if</code></td><td>1.86</td><td>mượn mutable 2 phần tử cùng lúc</td></tr><tr><td><strong>Let chains</strong> (chỉ edition 2024)</td><td>1.88</td><td><code>if let Some(x) = a &amp;&amp; x > 3 &amp;&amp; let Ok(n) = s.parse() { … }</code></td></tr></tbody></table></div>
+<blockquote class="callout note" data-callout="note">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Độ tin cậy của cột &quot;Từ&quot; </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Đã đối chiếu nguồn chính thức: Edition 2024 = 1.85, let chains = 1.88 (chỉ edition 2024), <code>use&lt;..></code> = 1.82, <code>unsafe extern</code> = 1.82, <code>Box&lt;[T]>: IntoIterator</code> = 1.80. Các mốc còn lại lấy từ kiến thức nền; điều chắc chắn là <strong>tất cả ví dụ đã compile và chạy trên 1.97.0</strong>. Nếu cần ghi vào tài liệu chính thức, kiểm lại ở <a href="https://blog.rust-lang.org/releases/" class="external">Rust releases<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>.</p>
+</div>
+</blockquote>
+<p>Ví dụ đã chạy (trích từ crate thử):</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">future</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Future</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Context</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Poll</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Waker</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Let chains: gom điều kiện + binding vào một `if`</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> parse_small</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(opt</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(s) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> opt</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        &amp;&amp;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(n) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">trim</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">parse</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>()</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        &amp;&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> n </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 100</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    {</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">        Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(n)</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">        None</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Async closure: closure có thể .await và mượn môi trường</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> with_retry</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> op</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> impl</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> AsyncFnMut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    for</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> id </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">in</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">..</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">3</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(v) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> op</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(id)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">return</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(v); }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    None</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// block_on tối giản (Waker::noop() ổn định từ 1.85) — chỉ để chạy demo, production dùng tokio</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> block_on</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">F</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Future</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>(fut</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> F</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> F</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Output</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> fut </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">pin</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">pin!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(fut);</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> cx </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Context</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from_waker</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Waker</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">noop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    loop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Poll</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ready</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(v) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> fut</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">as_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">poll</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> cx) { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">return</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> v; }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<hr/>
+<h2 id="4-mapping-java--go">4. Mapping Java / Go<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-mapping-java--go" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Khái niệm Rust</th><th>Java 21</th><th>Go</th></tr></thead><tbody><tr><td><code>edition</code> theo crate</td><td><code>--release 21</code> / <code>sourceCompatibility</code> theo module</td><td><strong><code>go 1.22</code> trong <code>go.mod</code></strong> — cùng cơ chế: ngôn ngữ đổi hành vi (vd. biến vòng lặp per-iteration từ Go 1.22) và được bật <em>theo module</em>, không theo toolchain</td></tr><tr><td><code>cargo fix --edition</code></td><td>OpenRewrite / IDE migration recipes</td><td><code>go fix</code> / <code>gofmt -r</code></td></tr><tr><td>Let chains <code>if let A = x &amp;&amp; cond &amp;&amp; let B = y</code></td><td><code>if (o instanceof Doc d &amp;&amp; d.pages() > 3)</code> — pattern matching <code>instanceof</code> (Java 16+)</td><td><code>if v, ok := m[k]; ok &amp;&amp; v > 3 {…}</code> (chỉ một init-statement)</td></tr><tr><td><code>async fn</code> trong trait (static dispatch, không allocate)</td><td><code>interface</code> + <code>CompletableFuture</code> (luôn boxed trên heap)</td><td>goroutine — không có “async function” nên không có vấn đề tô màu hàm</td></tr><tr><td><code>if let</code> rescope / tail-expr drop order</td><td>thứ tự đóng resource của <code>try-with-resources</code> (ngược thứ tự khai báo)</td><td><code>defer</code> chạy LIFO cuối hàm</td></tr><tr><td><code>unsafe extern</code> + <code>safe fn</code></td><td>JNI/Panama <code>Linker</code> — người viết binding chịu trách nhiệm chữ ký</td><td><code>cgo</code> — không có đánh dấu safe/unsafe theo hàm</td></tr><tr><td><code>LazyLock</code></td><td><code>static final</code> + holder idiom / <code>Suppliers.memoize</code></td><td><code>sync.OnceValue</code> (Go 1.21)</td></tr></tbody></table></div>
+<p><strong>Điểm tư duy quan trọng:</strong> Java và Go đều có cơ chế “version của ngôn ngữ theo module”, nhưng Rust đẩy xa hơn — <strong>một binary có thể trộn crate ở nhiều edition</strong> mà không cần bất kỳ shim nào, vì edition chỉ tồn tại ở front-end.</p>
+<hr/>
+<h2 id="5-ví-dụ-pdms-validate-metadata-hồ-sơ--repository-async">5. Ví dụ PDMS: validate metadata hồ sơ + repository async<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-ví-dụ-pdms-validate-metadata-hồ-sơ--repository-async" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Đã compile và chạy trên 1.97.0 (edition 2024, <code>rust-version = &quot;1.88&quot;</code>).</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">collections</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">HashMap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">RwLock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">#[derive(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Debug</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Clone</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)]</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> DocMeta</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { code</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> String</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, pages</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, owner</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">#[derive(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Debug</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">PartialEq</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)]</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">enum</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Invalid</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Code</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Pages</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Owner</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Let chains: tiền tố mã hồ sơ + độ dài + binding owner trong một chuỗi điều kiện phẳng</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> validate</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">DocMeta</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;(), </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Invalid</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(prefix) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">code</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">split</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">'-'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">next</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        &amp;&amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> matches!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(prefix, </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;CTR&quot;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> |</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;INV&quot;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> |</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;RPT&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        &amp;&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">code</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">len</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 12</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">pages </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">pages </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">></span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 500</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">return</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Err</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Invalid</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Pages</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">); }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(owner) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">meta</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">owner </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;&amp;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> !</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">owner</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_empty</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(()) } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Err</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Invalid</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Owner</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">        Err</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Invalid</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Code</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// async fn trong trait: static dispatch → không Box::pin mỗi lần gọi (khác #[async_trait])</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">trait</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> DocumentRepo</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> find</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, code</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">DocMeta</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>;</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> InMemory</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">HashMap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">String</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">DocMeta</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>);</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">impl</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> DocumentRepo</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> for</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> InMemory</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> find</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, code</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">DocMeta</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> { </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">get</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(code)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cloned</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> load_all</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">R</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> DocumentRepo</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>(repo</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">R</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, codes</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">DocMeta</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> out </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Vec</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    for</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> c </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">in</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> codes {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(m) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> repo</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">find</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(c)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;&amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> validate</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">m)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { out</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(m); }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    out</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Cache cấu hình &quot;đọc trước, thiếu thì ghi&quot;: an toàn nhờ if-let rescope của 2024</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> ConfigCache</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">RwLock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>>);</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">impl</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> ConfigCache</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> max_pages</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> let</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Some</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(v) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">read</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { v } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> w </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">write</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">w</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">get_or_insert</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">500</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<p>Kết quả chạy: <code>validate(ok) = Ok(())</code>, <code>validate(bad) = Err(Code)</code>; <code>load_all</code> trả 1 hồ sơ hợp lệ trong 3 mã; <code>max_pages() = 500</code>.</p>
+<p><code>Cargo.toml</code> gốc cho workspace PDMS (chưa chạy thật trên repo của bạn — minh họa cấu trúc):</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">workspace</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">resolver = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;3&quot;</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">          # virtual workspace: phải ghi tường minh</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">members = [</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;crates/*&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">workspace</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">package</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">edition = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;2024&quot;</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">rust-version = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;1.88&quot;</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">   # let chains</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">workspace</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lints</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">rust</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">unsafe_op_in_unsafe_fn = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;warn&quot;</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">workspace</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lints</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">clippy</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">unwrap_used = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;warn&quot;</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># mỗi crate con: edition.workspace = true ; rust-version.workspace = true ; [lints] workspace = true</span></span></code></pre></figure>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Khi nào vẫn cần <code>#[async_trait]</code>?</p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>async fn</code> trong trait <strong>không dùng được qua <code>dyn Trait</code></strong> — compiler báo <code>error[E0038]: the trait </code>Repo<code> is not dyn compatible</code>. Nếu service của bạn cần <code>Arc&lt;dyn DocumentRepo></code> (plugin, mock hoán đổi lúc runtime) thì vẫn dùng <code>async_trait</code> (boxed future) hoặc trả <code>Pin&lt;Box&lt;dyn Future>></code> thủ công. Với generic/static dispatch — mặc định nên chọn — dùng <code>async fn</code> gốc.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="6-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa">6. Pitfalls — lỗi compiler → nguyên nhân → cách sửa<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Các thông báo bên dưới lấy từ chạy thật trên 1.97.0.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Lỗi</th><th>Nguyên nhân</th><th>Cách sửa</th></tr></thead><tbody><tr><td><code>error[E0700]: hidden type for impl Iterator&lt;…> captures lifetime that does not appear in bounds</code> (edition 2021)</td><td>RPIT không tự capture lifetime của tham số</td><td>Nâng lên 2024, hoặc ghi <code>+ '_</code></td></tr><tr><td><code>error[E0597]: c does not live long enough</code> ở biểu thức đuôi <code>c.borrow().len()</code> (edition 2021)</td><td>Temporary đuôi sống lâu hơn biến local</td><td>Nâng lên 2024, hoặc tách <code>let n = c.borrow().len(); n</code></td></tr><tr><td><code>error: let chains are only allowed in Rust 2024 or later</code></td><td>Dùng <code>if let … &amp;&amp; …</code> trong crate edition 2021</td><td>Đổi <code>edition = &quot;2024&quot;</code> (và <code>rust-version ≥ 1.88</code>)</td></tr><tr><td><code>error: extern blocks must be unsafe</code></td><td>Thiếu <code>unsafe</code> trước <code>extern</code></td><td><code>unsafe extern &quot;C&quot; { … }</code>; đánh dấu <code>safe fn</code> cho hàm thật sự an toàn</td></tr><tr><td><code>error: unsafe attribute used without unsafe</code></td><td><code>#[no_mangle]</code> trần</td><td><code>#[unsafe(no_mangle)]</code></td></tr><tr><td><code>error[E0133]: call to unsafe function set_var is unsafe and requires unsafe block</code></td><td><code>env::set_var</code> thành unsafe</td><td>Đặt biến môi trường <strong>trước khi spawn thread</strong> (thường đầu <code>main</code>) và bọc <code>unsafe</code>; tốt hơn: truyền config tường minh thay vì env toàn cục</td></tr><tr><td><code>error: expected identifier, found reserved keyword gen</code></td><td>Đặt tên <code>fn gen</code> / biến <code>gen</code></td><td>Đổi tên hoặc <code>r#gen</code></td></tr><tr><td><code>error[E0038]: the trait Repo is not dyn compatible</code></td><td><code>async fn</code> trong trait + <code>Box&lt;dyn Repo></code></td><td>Dùng generic, hoặc <code>#[async_trait]</code> / boxed future cho <code>dyn</code></td></tr><tr><td><code>static_mut_refs</code> (deny)</td><td><code>&amp;COUNTER</code> với <code>static mut COUNTER</code></td><td><code>static COUNTER: AtomicU64</code>, hoặc <code>LazyLock&lt;Mutex&lt;…>></code></td></tr><tr><td><code>E0034 multiple applicable items in scope</code> cho <code>.poll()</code></td><td>Trait riêng trùng tên với <code>Future::poll</code> trong prelude 2024</td><td><code>&lt;_ as MyTrait>::poll(&amp;x)</code></td></tr><tr><td>Deadlock “âm thầm” ở code <code>RwLock</code> sau khi <strong>hạ</strong> edition xuống 2021</td><td><code>if let</code> temporary sống đến hết <code>else</code></td><td>Tách <code>let guard = …; match</code> rõ ràng — viết code đúng ở <em>cả hai</em> edition</td></tr></tbody></table></div>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall tinh vi nhất </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>cargo fix --edition</code> giữ nguyên hành vi cũ <strong>một cách máy móc</strong> (thêm <code>use&lt;..></code>, đổi <code>if let</code> thành <code>match</code>, bọc <code>unsafe</code>). Nó giúp build xanh, <strong>không</strong> làm code tốt hơn hay an toàn hơn. Sau khi migrate, hãy rà các chỗ bị thêm <code>unsafe { }</code> kèm <code>TODO</code> và các <code>use&lt;..></code> — đó là danh sách việc audit có chủ đích.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="7-performance">7. Performance<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-performance" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Edition <strong>không</strong> thay đổi codegen nói chung — đừng kỳ vọng “nâng 2024 → nhanh hơn”. Những chỗ có tác động thật:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Thay đổi</th><th>Tác động</th><th>Cách kiểm chứng</th></tr></thead><tbody><tr><td><code>async fn</code> trong trait thay <code>#[async_trait]</code></td><td>Tránh <code>Box::pin</code> (một heap allocation) <strong>mỗi lần gọi</strong> và cho phép inline qua generic; chi phí còn lại là state machine của future</td><td>Benchmark <code>criterion</code>/<code>divan</code> hai bản repo (generic vs <code>dyn</code> + async_trait) trên cùng workload; đo allocation bằng <code>dhat</code> hoặc <code>heaptrack</code></td></tr><tr><td><code>LazyLock</code> thay <code>once_cell::Lazy</code></td><td>Gần như tương đương; bớt một dependency, bớt thời gian build</td><td><code>cargo build --timings</code></td></tr><tr><td>Resolver 3</td><td>Ảnh hưởng <strong>thời gian build / kích thước dependency tree</strong>, không ảnh hưởng runtime</td><td><code>cargo tree -d</code>, so sánh <code>Cargo.lock</code> trước/sau</td></tr><tr><td>Let chains</td><td>Không đổi runtime; giảm lồng nhau → dễ đọc, ít bug</td><td>—</td></tr></tbody></table></div>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Không có số liệu trong bài này </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Bài chưa chạy benchmark nào nên <strong>không đưa con số tốc độ</strong>. Khi cần số, tự đo trên workload PDMS thật — và đo cả allocation, không chỉ thời gian.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="8-modern-rust-note--playbook-migrate-một-workspace-sang-2024">8. Modern Rust note — Playbook migrate một workspace sang 2024<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-modern-rust-note--playbook-migrate-một-workspace-sang-2024" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>0. Đảm bảo toolchain ≥ 1.85 (khuyến nghị bản stable mới nhất), CI xanh trước khi bắt đầu</span></span>
+<span data-line><span>1. cargo fix --edition --workspace --allow-dirty   # chạy KHI edition vẫn là 2021</span></span>
+<span data-line><span>2. Sửa Cargo.toml:  edition = &quot;2024&quot;  (+ resolver = &quot;3&quot; nếu virtual workspace)</span></span>
+<span data-line><span>3. cargo build &amp;&amp; cargo test                        # xử lý lỗi còn lại bằng tay (static mut, gen, never fallback…)</span></span>
+<span data-line><span>4. cargo fmt --all                                  # tách thành commit riêng: có thể có diff format</span></span>
+<span data-line><span>5. cargo clippy --workspace --all-targets</span></span>
+<span data-line><span>6. Grep audit:  rg &quot;unsafe \{ std::env::set_var&quot;  và  rg &quot;use&lt;>&quot;</span></span>
+<span data-line><span>7. CI: thêm job build với MSRV (rust-version) và job &quot;latest deps&quot;</span></span></code></pre></figure>
+<p>Làm <strong>từng crate một</strong> nếu workspace lớn: có thể để <code>crate-a</code> ở 2024 và <code>crate-b</code> còn 2021 cùng lúc. Nâng theo thứ tự từ <strong>lá</strong> (không phụ thuộc ai) lên gốc để giảm bất ngờ về prelude và lifetime capture ở API công khai.</p>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Cách cũ → cách mới (tóm tắt) </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ul>
+<li><code>#[async_trait]</code> mặc định → <code>async fn</code> trong trait; chỉ giữ <code>async_trait</code> cho <code>dyn</code>.</li>
+<li><code>once_cell::Lazy</code> / <code>lazy_static!</code> → <code>LazyLock</code> / <code>OnceLock</code>.</li>
+<li><code>if let … { if cond { … } }</code> lồng nhau → let chains.</li>
+<li><code>#[allow(lint)]</code> → <code>#[expect(lint)]</code>.</li>
+<li><code>static mut</code> → atomic / <code>LazyLock&lt;Mutex&lt;…>></code>.</li>
+<li><code>#![warn(…)]</code> rải rác → <code>[workspace.lints]</code>.</li>
+</ul>
+</div>
+</blockquote>
+<hr/>
+<h2 id="9-bài-tập">9. Bài tập<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-bài-tập" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="tầng-1--nhớ">Tầng 1 — Nhớ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tầng-1--nhớ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li>Liệt kê 4 thay đổi “unsafe tường minh” của Edition 2024 và lint/lỗi tương ứng.</li>
+<li>Edition 2024 bật resolver nào? Với virtual workspace cần làm gì?</li>
+<li>Let chains cần edition nào và <code>rust-version</code> tối thiểu bao nhiêu?</li>
+</ol>
+<h3 id="tầng-2--hiểu">Tầng 2 — Hiểu<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tầng-2--hiểu" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="4">
+<li>Tạo crate edition <strong>2021</strong>, chép hàm <code>tail_len()</code> và <code>evens()</code> ở mục 2. Đọc hiểu hai lỗi <code>E0597</code>, <code>E0700</code>; đổi sang 2024 và giải thích bằng sơ đồ drop order tại sao hết lỗi.</li>
+<li>Giải thích vì sao <code>async fn</code> trong trait <strong>không</strong> dùng được với <code>Box&lt;dyn Repo></code> nhưng <code>#[async_trait]</code> thì được (gợi ý: kích thước của future không biết lúc compile).</li>
+<li>Vì sao <code>cargo fix --edition</code> bọc <code>set_var</code> trong <code>unsafe</code> mà vẫn ghi <code>TODO</code>? Hành vi nào của chương trình đa luồng khiến <code>set_var</code> là UB?</li>
+</ol>
+<h3 id="tầng-3--áp-dụng">Tầng 3 — Áp dụng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tầng-3--áp-dụng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="7">
+<li>Lấy một crate nhỏ của bạn ở 2021 (hoặc crate <code>Bai-57-DuAn-CLI-Log-Parser</code>), chạy đầy đủ playbook mục 8, ghi lại <strong>mỗi</strong> thay đổi mà <code>cargo fix</code> tạo ra và phân loại: (a) vô hại, (b) cần audit, (c) nên refactor.</li>
+<li>Viết <code>ConfigCache</code> đọc-trước-ghi-sau với <code>RwLock</code> theo 2 cách: dựa vào if-let rescope (2024) và viết sao cho đúng ở <strong>cả</strong> 2021 lẫn 2024. Viết test chứng minh không deadlock (dùng thread + timeout).</li>
+<li>Chuyển <code>trait DocumentRepo</code> ở mục 5 thành bản <code>dyn</code>-compatible bằng <code>async_trait</code>, rồi benchmark hai bản với <code>divan</code> (1 triệu lời gọi <code>find</code>). So sánh thời gian <strong>và</strong> số allocation.</li>
+</ol>
+<details>
+<summary>Gợi ý đáp án</summary>
+<ol>
+<li><code>unsafe extern</code> (<code>missing_unsafe_on_extern</code>), <code>#[unsafe(no_mangle)]</code> (<code>unsafe_attr_outside_unsafe</code>), <code>unsafe_op_in_unsafe_fn</code> (warn), <code>env::set_var</code> unsafe (<code>deprecated_safe_2024</code>); thêm <code>static_mut_refs</code> deny.</li>
+<li>Resolver “3”; virtual workspace phải ghi <code>resolver = &quot;3&quot;</code> trong <code>[workspace]</code>.</li>
+<li>Edition 2024; Rust ≥ 1.88.</li>
+<li>Mỗi <code>async fn</code> trả về một <code>impl Future</code> có kiểu ẩn riêng, kích thước khác nhau → <code>dyn</code> cần boxed future để có kích thước cố định.</li>
+<li>Cách đúng ở cả hai edition: <code>let cached = *self.0.read().unwrap(); match cached { Some(v) => v, None => { … write … } }</code> — guard bị drop ở cuối câu lệnh <code>let</code>.</li>
+</ol>
+</details>
+<h3 id="tự-kiểm-tra">Tự kiểm tra<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tự-kiểm-tra" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi giải thích được vì sao crate 2021 và 2024 link được với nhau.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết đúng 3 thứ <code>cargo fix --edition</code> <strong>không</strong> làm thay tôi (kiểm tra tính đúng của <code>unsafe</code>, <code>static mut</code>, resolver).</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi chọn được khi nào dùng <code>async fn</code> gốc, khi nào vẫn cần <code>async_trait</code>.</li>
+</ul>
+<hr/>
+<h2 id="-liên-quan">🔗 Liên quan<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#-liên-quan" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="../Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive">Bài 61: Rust 1.98 → 1.100 Deep Dive</a> → tiếp theo</li>
+<li><a href="../Rust-Zero-To-Hero/Bai-47-Rust-Changelog-2026-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-47-Rust-Changelog-2026-Deep-Dive">Bài 47: Rust Changelog 2026</a> · <a href="../Rust-Zero-To-Hero/Bai-48-Rust-1.97-Technology-Update" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-48-Rust-1.97-Technology-Update">Bài 48: Rust 1.97</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-19-Unsafe-FFI" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-19-Unsafe-FFI">Bài 19: Unsafe &amp; FFI</a> — áp dụng <code>unsafe extern</code>, <code>#[unsafe(no_mangle)]</code></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Bài 21: Async Internals</a> — state machine phía sau <code>async fn</code></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-23-Workspace-Architecture" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23-Workspace-Architecture">Bài 23: Workspace</a> · <a href="../Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced">Bài 23b: Cargo nâng cao</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update">Bài 51: Axum 0.8.9</a> — Axum 0.8 cũng dùng <code>async fn</code> gốc cho extractor</li>
+</ul>
+<h2 id="nguồn">Nguồn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#nguồn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="https://doc.rust-lang.org/edition-guide/rust-2024/index.html" class="external">Rust 2024 Edition Guide — tổng quan<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/rpit-lifetime-capture.html" class="external">RPIT lifetime capture<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/temporary-if-let-scope.html" class="external">if let rescope<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-extern.html" class="external">unsafe extern<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-attributes.html" class="external">unsafe attributes<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html" class="external">unsafe_op_in_unsafe_fn<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/static-mut-references.html" class="external">static mut references<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/newly-unsafe-functions.html" class="external">newly unsafe functions<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/gen-keyword.html" class="external">gen keyword<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/prelude.html" class="external">prelude<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/intoiterator-box-slice.html" class="external">Box&lt;[T]> IntoIterator<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/macro-fragment-specifiers.html" class="external">macro fragment specifiers<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/cargo-resolver.html" class="external">Cargo resolver<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://doc.rust-lang.org/edition-guide/rust-2024/never-type-fallback.html" class="external">never type fallback<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><a href="https://blog.rust-lang.org/2025/06/26/Rust-1.88.0/" class="external">Rust 1.88.0 — let chains<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+</ul></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-458" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-60-edition-2024--modern-rust-idioms-rust-185--1100" data-for="bài-60-edition-2024--modern-rust-idioms-rust-185--1100">Bài 60: Edition 2024 &amp; Modern Rust Idioms (Rust 1.85 → 1.100)</a></li><li class="depth-1"><a href="#1-bức-tranh-lớn" data-for="1-bức-tranh-lớn">1. Bức tranh lớn</a></li><li class="depth-2"><a href="#11-edition-là-gì--và-không-phải-là-gì" data-for="11-edition-là-gì--và-không-phải-là-gì">1.1 Edition là gì — và không phải là gì</a></li><li class="depth-2"><a href="#12-edition-vs-toolchain-vs-msrv--đừng-nhầm" data-for="12-edition-vs-toolchain-vs-msrv--đừng-nhầm">1.2 Edition vs Toolchain vs MSRV — đừng nhầm</a></li><li class="depth-1"><a href="#2-internals-8-thay-đổi-của-edition-2024" data-for="2-internals-8-thay-đổi-của-edition-2024">2. Internals: 8 thay đổi của Edition 2024</a></li><li class="depth-2"><a href="#21-rpit-lifetime-capture--impl-trait-ở-vị-trí-trả-về" data-for="21-rpit-lifetime-capture--impl-trait-ở-vị-trí-trả-về">2.1 RPIT lifetime capture — impl Trait ở vị trí trả về</a></li><li class="depth-2"><a href="#22-if-let-rescope--temporary-của-scrutinee-drop-sớm-hơn" data-for="22-if-let-rescope--temporary-của-scrutinee-drop-sớm-hơn">2.2 if let rescope — temporary của scrutinee drop sớm hơn</a></li><li class="depth-2"><a href="#23-tail-expression-temporary-scope--drop-order-của-biểu-thức-cuối-block" data-for="23-tail-expression-temporary-scope--drop-order-của-biểu-thức-cuối-block">2.3 Tail-expression temporary scope — drop order của biểu thức cuối block</a></li><li class="depth-2"><a href="#24-cụm-unsafe-tường-minh--4-thay-đổi-nhỏ-một-triết-lý" data-for="24-cụm-unsafe-tường-minh--4-thay-đổi-nhỏ-một-triết-lý">2.4 Cụm “unsafe tường minh” — 4 thay đổi nhỏ, một triết lý</a></li><li class="depth-2"><a href="#25-never-type--fallback" data-for="25-never-type--fallback">2.5 Never type ! fallback</a></li><li class="depth-2"><a href="#26-bốn-thay-đổi-nhỏ-nhưng-hay-gặp" data-for="26-bốn-thay-đổi-nhỏ-nhưng-hay-gặp">2.6 Bốn thay đổi nhỏ nhưng hay gặp</a></li><li class="depth-2"><a href="#27-cargo-resolver-3--chọn-version-dependency-theo-msrv" data-for="27-cargo-resolver-3--chọn-version-dependency-theo-msrv">2.7 Cargo: resolver 3 — chọn version dependency theo MSRV</a></li><li class="depth-1"><a href="#3-bộ-idiom-hiện-đại-165--1100" data-for="3-bộ-idiom-hiện-đại-165--1100">3. Bộ idiom hiện đại 1.65 → 1.100</a></li><li class="depth-1"><a href="#4-mapping-java--go" data-for="4-mapping-java--go">4. Mapping Java / Go</a></li><li class="depth-1"><a href="#5-ví-dụ-pdms-validate-metadata-hồ-sơ--repository-async" data-for="5-ví-dụ-pdms-validate-metadata-hồ-sơ--repository-async">5. Ví dụ PDMS: validate metadata hồ sơ + repository async</a></li><li class="depth-1"><a href="#6-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa" data-for="6-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa">6. Pitfalls — lỗi compiler → nguyên nhân → cách sửa</a></li><li class="depth-1"><a href="#7-performance" data-for="7-performance">7. Performance</a></li><li class="depth-1"><a href="#8-modern-rust-note--playbook-migrate-một-workspace-sang-2024" data-for="8-modern-rust-note--playbook-migrate-một-workspace-sang-2024">8. Modern Rust note — Playbook migrate một workspace sang 2024</a></li><li class="depth-1"><a href="#9-bài-tập" data-for="9-bài-tập">9. Bài tập</a></li><li class="depth-2"><a href="#tầng-1--nhớ" data-for="tầng-1--nhớ">Tầng 1 — Nhớ</a></li><li class="depth-2"><a href="#tầng-2--hiểu" data-for="tầng-2--hiểu">Tầng 2 — Hiểu</a></li><li class="depth-2"><a href="#tầng-3--áp-dụng" data-for="tầng-3--áp-dụng">Tầng 3 — Áp dụng</a></li><li class="depth-2"><a href="#tự-kiểm-tra" data-for="tự-kiểm-tra">Tự kiểm tra</a></li><li class="depth-1"><a href="#-liên-quan" data-for="-liên-quan">🔗 Liên quan</a></li><li class="depth-1"><a href="#nguồn" data-for="nguồn">Nguồn</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Rust-Zero-To-Hero/Bai-10-Axum-Core" class="internal">Bai-10-Axum-Core</a></li><li><a href="../Rust-Zero-To-Hero/Bai-11-Axum-Middleware-Error" class="internal">Bai-11-Axum-Middleware-Error</a></li><li><a href="../Rust-Zero-To-Hero/Bai-12-SQLx-Database" class="internal">Bai-12-SQLx-Database</a></li><li><a href="../Rust-Zero-To-Hero/Bai-13-Serde-Reqwest-JWT" class="internal">Bai-13-Serde-Reqwest-JWT</a></li><li><a href="../Rust-Zero-To-Hero/Bai-14-Kafka-rdkafka" class="internal">Bai-14-Kafka-rdkafka</a></li><li><a href="../Rust-Zero-To-Hero/Bai-15-Config-Tracing-Testing" class="internal">Bai-15-Config-Tracing-Testing</a></li><li><a href="../Rust-Zero-To-Hero/Bai-15b-Testing-Documentation-Deep-Dive" class="internal">Bai-15b-Testing-Documentation-Deep-Dive</a></li><li><a href="../Rust-Zero-To-Hero/Bai-15c-Logging-Ecosystem-Request-Logging" class="internal">Bai-15c-Logging-Ecosystem-Request-Logging</a></li><li><a href="../Rust-Zero-To-Hero/Bai-16-Deployment" class="internal">Bai-16-Deployment</a></li><li><a href="../Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance" class="internal">Bai-17-Zero-Cost-Performance</a></li><li><a href="../Rust-Zero-To-Hero/Bai-18-Type-System-Advanced" class="internal">Bai-18-Type-System-Advanced</a></li><li><a href="../Rust-Zero-To-Hero/Bai-19-Unsafe-FFI" class="internal">Bai-19-Unsafe-FFI</a></li><li><a href="../Rust-Zero-To-Hero/Bai-20-Macro-System" class="internal">Bai-20-Macro-System</a></li><li><a href="../Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced" class="internal">Bai-23b-Cargo-Build-System-Advanced</a></li><li><a href="../Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing" class="internal">Bai-23c-CI-MSRV-Fuzzing</a></li><li><a href="../Rust-Zero-To-Hero/Bai-3b-Pattern-Matching-Advanced" class="internal">Bai-3b-Pattern-Matching-Advanced</a></li><li><a href="../Rust-Zero-To-Hero/Bai-3c-Standard-Traits-Conversions" class="internal">Bai-3c-Standard-Traits-Conversions</a></li><li><a href="../Rust-Zero-To-Hero/Bai-3d-Operator-Overloading" class="internal">Bai-3d-Operator-Overloading</a></li><li><a href="../Rust-Zero-To-Hero/Bai-4-Error-Handling-Collections" class="internal">Bai-4-Error-Handling-Collections</a></li><li><a href="../Rust-Zero-To-Hero/Bai-4b-Collections-Deep-Dive" class="internal">Bai-4b-Collections-Deep-Dive</a></li><li><a href="../Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals" class="internal">Bai-4c-String-Numeric-Internals</a></li><li><a href="../Rust-Zero-To-Hero/Bai-5-Lifetimes" class="internal">Bai-5-Lifetimes</a></li><li><a href="../Rust-Zero-To-Hero/Bai-6-Generics-Traits-Advanced" class="internal">Bai-6-Generics-Traits-Advanced</a></li><li><a href="../Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive" class="internal">Bai-61-Rust-1.98-to-1.100-Deep-Dive</a></li><li><a href="../Rust-Zero-To-Hero/Bai-7-Closures-Iterators" class="internal">Bai-7-Closures-Iterators</a></li><li><a href="../Rust-Zero-To-Hero/Bai-8-Smart-Pointers-Error-Design" class="internal">Bai-8-Smart-Pointers-Error-Design</a></li><li><a href="../Rust-Zero-To-Hero/Bai-8b-Cache-Eviction-Policies" class="internal">Bai-8b-Cache-Eviction-Policies</a></li><li><a href="../Rust-Zero-To-Hero/Bai-9-Async-Tokio" class="internal">Bai-9-Async-Tokio</a></li><li><a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal">Bai-9b-Tokio-Advanced</a></li><li><a href="../_moc/RUST-SERIES-AUDIT-2026-12" class="internal">RUST-SERIES-AUDIT-2026-12</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+                s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
+                c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
+                C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
+                c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91
+                v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4
+                s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665
+                C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2
+                S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4
+                s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2
+                s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"></path></svg></button></div><div class="global-graph-outer"><div class="global-graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:-1,&quot;scale&quot;:0.9,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.2,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:true}"></div></div></div></div><footer class><p>Created with <a href="https://quartz.jzhao.xyz/">Quartz v4.5.2</a> © 2026</p><ul><li><a href="https://dangthobach.github.io/">Back to Portfolio</a></li><li><a href="https://github.com/dangthobach">GitHub</a></li></ul></footer></div></div></body><script type="application/javascript" data-persist="true">function n(){let t=this.parentElement;t.classList.toggle("is-collapsed");let e=t.getElementsByClassName("callout-content")[0];if(!e)return;let l=t.classList.contains("is-collapsed");e.style.gridTemplateRows=l?"0fr":"1fr"}function c(){let t=document.getElementsByClassName("callout is-collapsible");for(let e of t){let l=e.getElementsByClassName("callout-title")[0],s=e.getElementsByClassName("callout-content")[0];if(!l||!s)continue;l.addEventListener("click",n),window.addCleanup(()=>l.removeEventListener("click",n));let o=e.classList.contains("is-collapsed");s.style.gridTemplateRows=o?"0fr":"1fr"}}document.addEventListener("nav",c);
+</script><script type="module" data-persist="true">function E(a,e){if(!a)return;function t(o){o.target===this&&(o.preventDefault(),o.stopPropagation(),e())}function n(o){o.key.startsWith("Esc")&&(o.preventDefault(),e())}a?.addEventListener("click",t),window.addCleanup(()=>a?.removeEventListener("click",t)),document.addEventListener("keydown",n),window.addCleanup(()=>document.removeEventListener("keydown",n))}function f(a){for(;a.firstChild;)a.removeChild(a.firstChild)}var m=class{constructor(e,t){this.container=e;this.content=t;this.setupEventListeners(),this.setupNavigationControls(),this.resetTransform()}isDragging=!1;startPan={x:0,y:0};currentPan={x:0,y:0};scale=1;MIN_SCALE=.5;MAX_SCALE=3;cleanups=[];setupEventListeners(){let e=this.onMouseDown.bind(this),t=this.onMouseMove.bind(this),n=this.onMouseUp.bind(this),o=this.onTouchStart.bind(this),r=this.onTouchMove.bind(this),i=this.onTouchEnd.bind(this),s=this.resetTransform.bind(this);this.container.addEventListener("mousedown",e),document.addEventListener("mousemove",t),document.addEventListener("mouseup",n),this.container.addEventListener("touchstart",o,{passive:!1}),document.addEventListener("touchmove",r,{passive:!1}),document.addEventListener("touchend",i),window.addEventListener("resize",s),this.cleanups.push(()=>this.container.removeEventListener("mousedown",e),()=>document.removeEventListener("mousemove",t),()=>document.removeEventListener("mouseup",n),()=>this.container.removeEventListener("touchstart",o),()=>document.removeEventListener("touchmove",r),()=>document.removeEventListener("touchend",i),()=>window.removeEventListener("resize",s))}cleanup(){for(let e of this.cleanups)e()}setupNavigationControls(){let e=document.createElement("div");e.className="mermaid-controls";let t=this.createButton("+",()=>this.zoom(.1)),n=this.createButton("-",()=>this.zoom(-.1)),o=this.createButton("Reset",()=>this.resetTransform());e.appendChild(n),e.appendChild(o),e.appendChild(t),this.container.appendChild(e)}createButton(e,t){let n=document.createElement("button");return n.textContent=e,n.className="mermaid-control-button",n.addEventListener("click",t),window.addCleanup(()=>n.removeEventListener("click",t)),n}onMouseDown(e){e.button===0&&(this.isDragging=!0,this.startPan={x:e.clientX-this.currentPan.x,y:e.clientY-this.currentPan.y},this.container.style.cursor="grabbing")}onMouseMove(e){this.isDragging&&(e.preventDefault(),this.currentPan={x:e.clientX-this.startPan.x,y:e.clientY-this.startPan.y},this.updateTransform())}onMouseUp(){this.isDragging=!1,this.container.style.cursor="grab"}onTouchStart(e){if(e.touches.length!==1)return;this.isDragging=!0;let t=e.touches[0];this.startPan={x:t.clientX-this.currentPan.x,y:t.clientY-this.currentPan.y}}onTouchMove(e){if(!this.isDragging||e.touches.length!==1)return;e.preventDefault();let t=e.touches[0];this.currentPan={x:t.clientX-this.startPan.x,y:t.clientY-this.startPan.y},this.updateTransform()}onTouchEnd(){this.isDragging=!1}zoom(e){let t=Math.min(Math.max(this.scale+e,this.MIN_SCALE),this.MAX_SCALE),n=this.content.getBoundingClientRect(),o=n.width/2,r=n.height/2,i=t-this.scale;this.currentPan.x-=o*i,this.currentPan.y-=r*i,this.scale=t,this.updateTransform()}updateTransform(){this.content.style.transform=`translate(${this.currentPan.x}px, ${this.currentPan.y}px) scale(${this.scale})`}resetTransform(){let t=this.content.querySelector("svg").getBoundingClientRect(),n=t.width/this.scale,o=t.height/this.scale;this.scale=1,this.currentPan={x:(this.container.clientWidth-n)/2,y:(this.container.clientHeight-o)/2},this.updateTransform()}},T=["--secondary","--tertiary","--gray","--light","--lightgray","--highlight","--dark","--darkgray","--codeFont"],y;document.addEventListener("nav",async()=>{let e=document.querySelector(".center").querySelectorAll("code.mermaid");if(e.length===0)return;y||=await import("https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs");let t=y.default,n=new WeakMap;for(let r of e)n.set(r,r.innerText);async function o(){for(let s of e){s.removeAttribute("data-processed");let c=n.get(s);c&&(s.innerHTML=c)}let r=T.reduce((s,c)=>(s[c]=window.getComputedStyle(document.documentElement).getPropertyValue(c),s),{}),i=document.documentElement.getAttribute("saved-theme")==="dark";t.initialize({startOnLoad:!1,securityLevel:"loose",theme:i?"dark":"base",themeVariables:{fontFamily:r["--codeFont"],primaryColor:r["--light"],primaryTextColor:r["--darkgray"],primaryBorderColor:r["--tertiary"],lineColor:r["--darkgray"],secondaryColor:r["--secondary"],tertiaryColor:r["--tertiary"],clusterBkg:r["--light"],edgeLabelBackground:r["--highlight"]}}),await t.run({nodes:e})}await o(),document.addEventListener("themechange",o),window.addCleanup(()=>document.removeEventListener("themechange",o));for(let r=0;r<e.length;r++){let v=function(){let g=l.querySelector("#mermaid-space"),h=l.querySelector(".mermaid-content");if(!h)return;f(h);let w=i.querySelector("svg").cloneNode(!0);h.appendChild(w),l.classList.add("active"),g.style.cursor="grab",u=new m(g,h)},M=function(){l.classList.remove("active"),u?.cleanup(),u=null},i=e[r],s=i.parentElement,c=s.querySelector(".clipboard-button"),d=s.querySelector(".expand-button"),p=window.getComputedStyle(c),L=c.offsetWidth+parseFloat(p.marginLeft||"0")+parseFloat(p.marginRight||"0");d.style.right=`calc(${L}px + 0.3rem)`,s.prepend(d);let l=s.querySelector("#mermaid-container");if(!l)return;let u=null;d.addEventListener("click",v),E(l,M),window.addCleanup(()=>{u?.cleanup(),d.removeEventListener("click",v)})}});
+</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="../postscript.js" type="module" data-persist="true"></script></html>

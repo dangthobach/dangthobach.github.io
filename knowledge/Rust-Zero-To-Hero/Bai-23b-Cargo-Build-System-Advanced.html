@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr"><head><title>Bai-23b-Cargo-Build-System-Advanced</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-23b-Cargo-Build-System-Advanced"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-23b-Cargo-Build-System-Advanced"/><meta name="twitter:description" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Chào Chuyên gia Java, Bài 23 đã cho bạn workspace &amp; crate design (tương đương multi-module Maven/Gradle)."/><meta property="og:description" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Chào Chuyên gia Java, Bài 23 đã cho bạn workspace &amp; crate design (tương đương multi-module Maven/Gradle)."/><meta property="og:image:alt" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Chào Chuyên gia Java, Bài 23 đã cho bạn workspace &amp; crate design (tương đương multi-module Maven/Gradle)."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Chào Chuyên gia Java, Bài 23 đã cho bạn workspace &amp; crate design (tương đương multi-module Maven/Gradle)."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+<html lang="en" dir="ltr"><head><title>Bai-23b-Cargo-Build-System-Advanced</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-23b-Cargo-Build-System-Advanced"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-23b-Cargo-Build-System-Advanced"/><meta name="twitter:description" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng 22/12/2026 với cargo/rustc 1.97.0, máy 2 core x86-64."/><meta property="og:description" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng 22/12/2026 với cargo/rustc 1.97.0, máy 2 core x86-64."/><meta property="og:image:alt" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng 22/12/2026 với cargo/rustc 1.97.0, máy 2 core x86-64."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng 22/12/2026 với cargo/rustc 1.97.0, máy 2 core x86-64."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
   position: absolute;
   display: flex;
   float: right;
@@ -115,15 +115,170 @@ pre:hover > .expand-button {
   padding: 0 12px;
   font-size: 14px;
 }
-/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-913"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-913" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 23b Cargo Build System Advanced</a></div></nav><h1 class="article-title">Bai-23b-Cargo-Build-System-Advanced</h1><p show-comma="true" class="content-meta"><time datetime="2026-08-22T00:00:00.000Z">Aug 22, 2026</time><span>5 min read</span></p></div></div><article class="popover-hint"><h1 id="bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản">Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua <code>Cargo.toml</code> cơ bản<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
-<p>Chào Chuyên gia Java, Bài 23 đã cho bạn workspace &amp; crate design (tương đương multi-module Maven/Gradle). Phần này lấp nốt các cơ chế Cargo mà bạn sẽ chạm hàng ngày trong dự án production: semver resolution, feature flags, và build profile tuning — tương đương phần “dependency management” và “build optimization” mà Maven/Gradle xử lý khá khác.</p>
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-916"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-916" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 23b Cargo Build System Advanced</a></div></nav><h1 class="article-title">Bai-23b-Cargo-Build-System-Advanced</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-22T00:00:00.000Z">Dec 22, 2026</time><span>17 min read</span></p><ul class="tags"><li><a href="../tags/depth-pass" class="internal tag-link">depth-pass</a></li><li><a href="../tags/rust" class="internal tag-link">rust</a></li><li><a href="../tags/cargo" class="internal tag-link">cargo</a></li><li><a href="../tags/build" class="internal tag-link">build</a></li><li><a href="../tags/semver" class="internal tag-link">semver</a></li><li><a href="../tags/features" class="internal tag-link">features</a></li><li><a href="../tags/profile" class="internal tag-link">profile</a></li><li><a href="../tags/build-rs" class="internal tag-link">build-rs</a></li></ul></div></div><article class="popover-hint"><h1 id="bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản">Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua <code>Cargo.toml</code> cơ bản<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+<blockquote class="callout info" data-callout="info">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Phiên bản &amp; phạm vi kiểm chứng </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Kiểm chứng 22/12/2026 với <strong>cargo/rustc 1.97.0</strong>, máy <strong>2 core x86-64</strong>. Nhãn: <code>[chạy]</code> đã chạy ra kết quả như mô tả, <code>[đo]</code> số đo thật (có nêu nhiễu), <code>[nguồn]</code> lấy từ tài liệu chính thức, <code>[chưa chạy]</code> chưa kiểm chứng. Phiên bản crate (crates.io 22/12/2026): <code>sqlx 0.9.1</code>, <code>prometheus 0.14.0</code>, <code>tonic 0.14.11</code>, <code>tonic-prost-build 0.14.11</code>, <code>cc 1.15.0</code>, <code>regex</code> (bản mới nhất khi <code>cargo add</code>).</p>
+</div>
+</blockquote>
+<p>Chào Chuyên gia Java, Bài 23 đã cho bạn workspace &amp; crate design (tương đương multi-module Maven/Gradle). Phần này lấp nốt các cơ chế Cargo mà bạn sẽ chạm hàng ngày trong dự án production: semver resolution, feature flags, build profile tuning, <code>build.rs</code> — tương đương phần “dependency management” và “build optimization” mà Maven/Gradle xử lý khá khác.</p>
+<p><strong>Mục tiêu:</strong> đọc đúng ký hiệu version; hiểu <em>resolver</em> chọn phiên bản thế nào (kể cả MSRV-aware); biết feature được <strong>hợp nhất</strong> ra sao; chọn profile dựa trên <strong>số đo</strong> thay vì truyền thuyết; viết <code>build.rs</code> đúng cú pháp hiện đại.
+<strong>Điều kiện tiên quyết:</strong> <a href="../Rust-Zero-To-Hero/Bai-23-Workspace-Architecture" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23-Workspace-Architecture">Bài 23</a>.</p>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính so với bản 22/08/2026 </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Nội dung cũ được giữ; các điểm sau đã sửa:</p>
+<ol>
+<li><strong>“Major <code>0.x.y</code> coi <code>y</code> như breaking change” — SAI.</strong> Với <code>0.x.y</code> thì <strong><code>x</code> (minor)</strong> là phần breaking; <code>y</code> là bản vá tương thích. Chỉ <code>0.0.y</code> mới coi <code>y</code> là breaking. Đã chạy bằng crate <code>semver</code> (§1.2).</li>
+<li><strong>“Commit <code>Cargo.lock</code> cho binary, thường KHÔNG commit cho library”</strong> — là lời khuyên cũ. Cargo book (FAQ) hiện <strong>không phân biệt</strong>: <code>cargo new</code> theo dõi <code>Cargo.lock</code> mặc định và việc commit “tuỳ nhu cầu của package”; lock <strong>không ảnh hưởng consumer</strong> của library (chỉ <code>Cargo.toml</code> ảnh hưởng) <code>[nguồn]</code> (§1.3).</li>
+<li><strong>“<code>lto = &quot;fat&quot;</code> + <code>codegen-units = 1</code> build chậm hơn x2-3 lần”</strong> — không có nguồn. Đo thật: build sạch <strong>13.8 s → 22.7 s (~1.65×)</strong>; runtime <strong>không cải thiện đáng kể</strong> trong bài đo này; kích thước nhỏ hơn ~27% (§3.2).</li>
+<li><strong>Ví dụ <code>sqlx = &quot;0.8&quot;</code>, <code>prometheus = &quot;0.13&quot;</code></strong> đã lỗi thời → <code>sqlx 0.9.1</code>, <code>prometheus 0.14.0</code>. <code>tonic_build::compile_protos</code> → từ Tonic 0.14, codegen prost ở crate <strong><code>tonic-prost-build</code></strong> (§4.4).</li>
+<li><strong><code>println!(&quot;cargo:rerun-if-changed=…&quot;)</code> (một dấu hai chấm)</strong> là cú pháp cũ; cú pháp hiện đại là <strong><code>cargo::</code></strong> (hai dấu hai chấm, từ Rust 1.77) và có thêm <code>cargo::rustc-check-cfg</code>. Cả hai vẫn chạy <code>[chạy]</code> (§4).</li>
+<li>Thiếu: <strong>MSRV-aware resolver (<code>resolver = &quot;3&quot;</code>)</strong>, <code>rust-version</code>, <code>cargo update --precise/--ignore-rust-version</code>, ràng buộc <em>edition 2024 ⇒ <code>rust-version ≥ 1.85</code></em>, <code>panic = &quot;abort&quot;</code> bị bỏ qua khi <code>cargo test</code>.</li>
+<li>Câu “feature unification: không có feature riêng cho từng consumer” <strong>đúng cho cùng một build</strong>, nhưng với <code>resolver = &quot;2&quot;/&quot;3&quot;</code> cargo <strong>không</strong> unify feature của <em>build-dependencies/proc-macro</em> và <em>dev-dependencies</em> vào build thường <code>[nguồn]</code> (§2.3).</li>
+</ol>
+</div>
+</blockquote>
+<hr/>
 <h2 id="1-semver-resolution--dấu----nghĩa-là-gì">1. Semver Resolution — dấu <code>^</code>, <code>~</code>, <code>=</code> nghĩa là gì<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-semver-resolution--dấu----nghĩa-là-gì" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart LR\n    T[\&quot;Cargo.toml&lt;br/>yêu cầu (range)\&quot;] --> R{{Resolver}}\n    I[(crates.io index)] --> R\n    M[\&quot;rust-version (MSRV)&lt;br/>nếu resolver = 3\&quot;] --> R\n    L[\&quot;Cargo.lock cũ&lt;br/>(ưu tiên giữ)\&quot;] --> R\n    R --> NL[\&quot;Cargo.lock&lt;br/>phiên bản CHÍNH XÁC\&quot;]\n    NL --> B[cargo build]&quot;">flowchart LR
+    T[&quot;Cargo.toml&lt;br/>yêu cầu (range)&quot;] --> R{{Resolver}}
+    I[(crates.io index)] --> R
+    M[&quot;rust-version (MSRV)&lt;br/>nếu resolver = 3&quot;] --> R
+    L[&quot;Cargo.lock cũ&lt;br/>(ưu tiên giữ)&quot;] --> R
+    R --> NL[&quot;Cargo.lock&lt;br/>phiên bản CHÍNH XÁC&quot;]
+    NL --> B[cargo build]
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">dependencies</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">serde = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;1.0.200&quot;</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">      # ngầm hiểu = &quot;^1.0.200&quot; → cho phép >=1.0.200, &lt;2.0.0</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">tokio = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;~1.38&quot;</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">        # cho phép >=1.38.0, &lt;1.39.0 — chặt hơn, chỉ patch update</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">axum = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;=0.7.5&quot;</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">        # CHÍNH XÁC 0.7.5, không tự update — dùng khi cần pin tuyệt đối</span></span></code></pre></figure>
-<p>Mặc định (không ký hiệu) là <strong>caret requirement</strong> (<code>^</code>) — khác Maven (mặc định version cố định tuyệt đối trừ khi bạn khai báo range). Rust theo semver nghiêm ngặt: major version 0 (<code>0.x.y</code>) coi <code>y</code> như breaking change (vì “chưa ổn định”), còn từ <code>1.0.0</code> trở đi chỉ major version mới breaking.</p>
-<p><code>Cargo.lock</code> ghi lại version <strong>chính xác</strong> đã resolve — commit file này vào git cho binary/application (đảm bảo build reproducible), nhưng thường KHÔNG commit cho library crate (để downstream tự resolve theo constraint của họ).</p>
+<p>Mặc định (không ký hiệu) là <strong>caret requirement</strong> (<code>^</code>) — khác Maven (mặc định version cố định tuyệt đối trừ khi bạn khai báo range). Rust theo semver nghiêm ngặt: <del>major version 0 (<code>0.x.y</code>) coi <code>y</code> như breaking change</del> → <strong>với <code>0.x.y</code>, <code>x</code> là phần được coi là breaking</strong> (xem bảng), còn từ <code>1.0.0</code> trở đi chỉ major version mới breaking.</p>
+<h3 id="11-bảng-ký-hiệu-đã-kiểm-chứng-bằng-crate-semver-chạy">1.1 Bảng ký hiệu (đã kiểm chứng bằng crate <code>semver</code>) <code>[chạy]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-bảng-ký-hiệu-đã-kiểm-chứng-bằng-crate-semver-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Yêu cầu</th><th>Khớp</th><th>Không khớp</th></tr></thead><tbody><tr><td><code>1.0.200</code> (= <code>^1.0.200</code>)</td><td><code>1.9.0</code></td><td><code>2.0.0</code>, <code>1.0.199</code></td></tr><tr><td><code>~1.38</code></td><td><code>1.38.9</code></td><td><code>1.39.0</code></td></tr><tr><td><code>=0.7.5</code></td><td>—</td><td><code>0.7.6</code></td></tr><tr><td><code>0.7.5</code> (= <code>^0.7.5</code>)</td><td><code>0.7.9</code></td><td><strong><code>0.8.0</code></strong></td></tr><tr><td><code>0.0.3</code> (= <code>^0.0.3</code>)</td><td><code>0.0.3</code></td><td><code>0.0.4</code></td></tr><tr><td><code>0.3</code></td><td><code>0.3.9</code></td><td><code>0.4.0</code></td></tr><tr><td><code>1</code></td><td><code>1.99.0</code></td><td>—</td></tr><tr><td><code>*</code></td><td><code>9.0.0</code></td><td>—</td></tr><tr><td><code>>=1.2, &lt;1.5</code></td><td><code>1.4.9</code></td><td>—</td></tr></tbody></table></div>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall (đã sửa lời sai): &quot;0.x thì y là breaking&quot; </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Hệ quả thực tế: <code>axum = &quot;0.7&quot;</code> <strong>không bao giờ</strong> tự lên <code>0.8</code> — nâng cấp luôn là thao tác chủ động (xem <a href="../Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update">Bài 51</a>). Nhưng <code>0.7.5 → 0.7.9</code> thì tự động.</p>
+</div>
+</blockquote>
+<h3 id="12-cargolock-và-cách-nâng-cấp-có-kiểm-soát">1.2 <code>Cargo.lock</code> và cách nâng cấp có kiểm soát<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-cargolock-và-cách-nâng-cấp-có-kiểm-soát" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="bash" data-theme="github-light github-dark"><code data-language="bash" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> update</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">                         # cập nhật tất cả theo range trong Cargo.toml</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> update</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> tokio</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">                # chỉ một crate</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> update</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> tokio</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> --precise</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1.53.4</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">   # hạ/pin về đúng phiên bản (dùng khi 1.55 gây lỗi)</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> tree</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -i</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> tokio</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">                  # ai kéo tokio vào? (inverse)</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> tree</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -d</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">                        # crate bị trùng nhiều phiên bản</span></span></code></pre></figure>
+<h3 id="13-có-commit-cargolock-không">1.3 Có commit <code>Cargo.lock</code> không?<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#13-có-commit-cargolock-không" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Quy tắc cũ (“app có, library không”) đã <strong>lỗi thời</strong>: Cargo FAQ hiện nói quyết định <em>tuỳ package</em>; <code>cargo new</code> mặc định để lock trong version control; lock <strong>chỉ ảnh hưởng build của chính bạn</strong> (CI, test) chứ không ảnh hưởng người dùng library (họ có lock riêng) <code>[nguồn]</code>. Với <strong>application/service như PDMS</strong>: <strong>luôn commit</strong> (build tái lập) và build CI bằng <code>cargo build --locked</code> (lỗi nếu lock cần đổi). Với library: commit để CI ổn định, nhưng <strong>test thêm với bản mới nhất</strong> (<code>cargo update</code> trong một job riêng) để biết trước breakage cho consumer.</p>
+<p><code>Cargo.lock</code> ghi lại version <strong>chính xác</strong> đã resolve — commit file này vào git cho binary/application (đảm bảo build reproducible), nhưng <del>thường KHÔNG commit cho library crate (để downstream tự resolve theo constraint của họ)</del> (giữ câu gốc để đối chiếu; xem đính chính trên).</p>
+<h3 id="14-msrv-aware-resolver--đã-chạy-chạy">1.4 MSRV-aware resolver — đã chạy <code>[chạy]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#14-msrv-aware-resolver--đã-chạy-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>rust-version</code> trong <code>[package]</code> khai báo toolchain tối thiểu. Với <strong><code>resolver = &quot;3&quot;</code></strong> cargo <strong>ưu tiên phiên bản phụ thuộc tương thích với <code>rust-version</code></strong> của bạn; với <code>resolver = &quot;2&quot;</code> thì lấy bản mới nhất bất chấp MSRV.</p>
+<p>Thử trên cùng manifest (<code>edition = &quot;2021&quot;</code>, <code>rust-version = &quot;1.75&quot;</code>, <code>tokio = &quot;1&quot;</code>, <code>clap = &quot;4&quot;</code>):</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Resolver</th><th><code>tokio</code></th><th><code>clap</code></th><th>Thông điệp</th></tr></thead><tbody><tr><td><code>2</code></td><td>1.55.0</td><td><strong>4.6.10</strong></td><td><code>Locking 17 packages to latest compatible versions</code></td></tr><tr><td><code>3</code></td><td><strong>1.53.4</strong></td><td><strong>4.5.61</strong></td><td><code>Locking 17 packages to latest Rust 1.75 compatible versions</code> · <code>Adding clap v4.5.61 (available: v4.6.10, requires Rust 1.85)</code></td></tr></tbody></table></div>
+<p>Muốn bỏ qua có chủ đích: <code>cargo update --ignore-rust-version</code> (→ <code>Updating clap v4.5.61 -> v4.6.10</code>).</p>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall <code>[chạy]</code>: edition 2024 ⇒ <code>rust-version ≥ 1.85</code></p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>edition = &quot;2024&quot;</code> + <code>rust-version = &quot;1.75&quot;</code> → <code>error: rust-version 1.75 is incompatible with the version (1.85.0) required by the specified edition (2024)</code>. Muốn MSRV thấp hơn 1.85 thì phải ở edition ≤ 2021.</p>
+</div>
+</blockquote>
+<p><strong>Java mapping:</strong> <code>&lt;maven.compiler.release></code> chỉ chặn <em>compile</em>; không có thứ gì tự <strong>hạ phiên bản thư viện</strong> theo JDK. Resolver MSRV-aware của Cargo làm điều đó.</p>
+<hr/>
 <h2 id="2-feature-flags--biên-dịch-có-điều-kiện-tối-ưu-binary-size">2. Feature Flags — biên dịch có điều kiện, tối ưu binary size<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-feature-flags--biên-dịch-có-điều-kiện-tối-ưu-binary-size" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p>Đây là cơ chế mạnh hơn Maven profile nhiều — features có thể bật/tắt từng phần code trong CHÍNH crate của bạn lẫn dependency:</p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">features</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
@@ -134,15 +289,32 @@ pre:hover > .expand-button {
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">metrics = [</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;dep:prometheus&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
 <span data-line> </span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">dependencies</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">sqlx = { version = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;0.8&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, optional = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, default-features = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">false</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">prometheus = { version = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;0.13&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, optional = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }</span></span></code></pre></figure>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">sqlx = { version = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;0.8&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, optional = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, default-features = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">false</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }   </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># → 0.9.1 hiện tại</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">prometheus = { version = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;0.13&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, optional = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }                        </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># → 0.14.0 hiện tại</span></span></code></pre></figure>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">#[cfg(feature </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;metrics&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)]</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> record_latency</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(ms</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u64</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) {</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">    // chỉ compile khi feature &quot;metrics&quot; được bật</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="bash" data-theme="github-light github-dark"><code data-language="bash" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> build</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> --features</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> postgres,metrics</span></span>
 <span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> build</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> --no-default-features</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> --features</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> mysql</span></span></code></pre></figure>
+<h3 id="21-feature-unification-hợp-nhất">2.1 Feature unification (hợp nhất)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#21-feature-unification-hợp-nhất" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <p><strong>Feature unification</strong> là điểm dễ gây bug nhất: nếu 2 crate trong cùng dependency tree bật 2 feature set khác nhau của cùng 1 dependency, Cargo <strong>hợp nhất (union)</strong> chúng cho toàn bộ build — không có “feature riêng cho từng consumer”. Đây là lý do design nguyên tắc “features nên additive, không nên loại trừ lẫn nhau” (tránh feature A tắt hành vi mà feature B cần).</p>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart TD\n    A[\&quot;crate A: dep X features=[f1]\&quot;] --> X\n    B[\&quot;crate B: dep X features=[f2]\&quot;] --> X\n    X[\&quot;X được build MỘT lần với f1 ∪ f2\&quot;]&quot;">flowchart TD
+    A[&quot;crate A: dep X features=[f1]&quot;] --> X
+    B[&quot;crate B: dep X features=[f2]&quot;] --> X
+    X[&quot;X được build MỘT lần với f1 ∪ f2&quot;]
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<h3 id="22-đã-kiểm-chứng-ở-workspace-mẫu-xem-bài-23-4-chạy">2.2 Đã kiểm chứng ở workspace mẫu (xem Bài 23 §4) <code>[chạy]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#22-đã-kiểm-chứng-ở-workspace-mẫu-xem-bài-23-4-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><code>dep:serde_json</code> ⇒ <strong>không</strong> còn feature ngầm tên <code>serde_json</code> (<code>--features serde_json</code> → <code>does not have feature serde_json … &quot;dep:&quot; syntax</code>).</li>
+<li><code>#[cfg(feature = &quot;tên-chưa-khai-báo&quot;)]</code> ⇒ <code>warning: unexpected cfg condition value</code> (lint <code>unexpected_cfgs</code> liệt kê các feature hợp lệ).</li>
+<li>Workspace: <code>serde = { workspace = true, default-features = false }</code> khi root không tắt default → <strong>error</strong> <code>default-features = false cannot override workspace's default-features</code>; phải tắt ở entry root.</li>
+</ul>
+<h3 id="23-resolver-23-tách-một-số-feature-nguồn">2.3 Resolver 2/3 tách một số feature <code>[nguồn]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#23-resolver-23-tách-một-số-feature-nguồn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Từ <code>resolver = &quot;2&quot;</code>: feature của <strong>build-dependencies / proc-macros</strong> và <strong>dev-dependencies</strong> (khi không build target dùng chúng) <strong>không</strong> bị unify vào build thường; feature theo target không dùng cũng không bật. Hệ quả: <code>cargo build</code> và <code>cargo test</code> có thể build cùng crate với <strong>hai tập feature khác nhau</strong> (→ build lại). Chỉ mô tả theo tài liệu; chưa dựng ví dụ tái hiện <code>[chưa chạy]</code>.</p>
+<h3 id="24-công-cụ">2.4 Công cụ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#24-công-cụ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>cargo tree -e features</code> xem cây feature; <code>cargo hack --each-feature</code> kiểm tra từng feature biên dịch được <code>[chưa chạy]</code> (không cài). Quy tắc thực hành: <strong>mọi feature phải additive</strong>; không đặt <code>postgres</code> và <code>mysql</code> “loại trừ nhau” bằng <code>compile_error!</code> — hợp nhất có thể bật cả hai.</p>
+<hr/>
 <h2 id="3-build-profile-tuning--kiểm-soát-trade-off-compile-time-vs-runtime-performance">3. Build Profile Tuning — kiểm soát trade-off compile time vs runtime performance<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-build-profile-tuning--kiểm-soát-trade-off-compile-time-vs-runtime-performance" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">profile</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">release</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">opt-level = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">3</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">        # 0-3, hoặc &quot;s&quot;/&quot;z&quot; (tối ưu size). Mặc định release = 3</span></span>
@@ -153,8 +325,140 @@ pre:hover > .expand-button {
 <span data-line> </span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">profile</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">dev</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">opt-level = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">        # tăng nhẹ so với mặc định 0, giúp test nhanh hơn mà debug vẫn ổn</span></span></code></pre></figure>
-<p>Đây là công cụ tương đương “JIT tuning flags” của JVM nhưng ở <strong>compile-time</strong> — vì Rust compile ra native code thẳng, không có runtime JIT để tối ưu về sau. Với service như PDMS chạy trên EKS, <code>lto = &quot;fat&quot;</code> + <code>codegen-units = 1</code> cho binary release chậm build hơn đáng kể (có thể x2-3 lần) đổi lấy runtime nhanh hơn — nên thường chỉ áp dụng cho profile <code>release</code>, không áp cho <code>dev</code>.</p>
-<h2 id="4-buildrs--build-script-cơ-bản">4. <code>build.rs</code> — Build Script cơ bản<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-buildrs--build-script-cơ-bản" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Đây là công cụ tương đương “JIT tuning flags” của JVM nhưng ở <strong>compile-time</strong> — vì Rust compile ra native code thẳng, không có runtime JIT để tối ưu về sau. Với service như PDMS chạy trên EKS, <code>lto = &quot;fat&quot;</code> + <code>codegen-units = 1</code> cho binary release chậm build hơn đáng kể (<del>có thể x2-3 lần</del> → xem số đo) đổi lấy runtime nhanh hơn — nên thường chỉ áp dụng cho profile <code>release</code>, không áp cho <code>dev</code>.</p>
+<h3 id="31-giải-thích-từng-núm">3.1 Giải thích từng núm<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#31-giải-thích-từng-núm" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Núm</th><th>Làm gì</th><th>Cái giá</th></tr></thead><tbody><tr><td><code>opt-level</code> 0–3, <code>s</code>, <code>z</code></td><td>Mức tối ưu LLVM; <code>s/z</code> ưu tiên kích thước</td><td><code>z</code> chậm hơn ở hot loop (đo bên dưới)</td></tr><tr><td><code>lto</code></td><td>Tối ưu <strong>xuyên crate</strong> lúc link. <code>false</code> = chỉ “thin-local” trong crate; <code>&quot;thin&quot;</code> = song song, rẻ; <code>&quot;fat&quot;</code> = toàn chương trình, đắt</td><td>thời gian build, RAM</td></tr><tr><td><code>codegen-units</code></td><td>Số mảnh LLVM chạy song song; <code>1</code> cho phép inline/tối ưu xuyên mảnh</td><td>mất song song hoá</td></tr><tr><td><code>panic = &quot;abort&quot;</code></td><td>Không unwinding: binary nhỏ hơn</td><td>mất <code>catch_unwind</code>; panic = chết process</td></tr><tr><td><code>strip</code></td><td>Bỏ symbol/debuginfo</td><td>mất backtrace có tên</td></tr></tbody></table></div>
+<h3 id="32-số-đo-thật-đo">3.2 Số đo thật <code>[đo]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#32-số-đo-thật-đo" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Ứng dụng đo: <code>regex</code> (200 000 dòng text, <code>captures_iter</code>) + <code>fib(38)</code> đệ quy + sort 5M <code>u32</code>. Mỗi cấu hình build <strong>sạch</strong>, 2 core; runtime lấy <strong>min của 8 lần chạy cho từng phép đo</strong> (máy dùng chung nên dao động ±15%).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Cấu hình</th><th>Build</th><th>Kích thước</th><th>regex</th><th>fib(38)</th><th>sort 5M</th></tr></thead><tbody><tr><td>mặc định release</td><td>13.8 s</td><td>2 789 048 B</td><td>60.0 ms</td><td>90.0 ms</td><td>114.3 ms</td></tr><tr><td><code>codegen-units=1</code></td><td>12.6 s</td><td>2 138 936 B</td><td>59.2</td><td>90.4</td><td>118.5</td></tr><tr><td><code>lto=&quot;thin&quot;</code></td><td>14.5 s</td><td>2 791 144 B</td><td>59.3</td><td>75.5</td><td>112.5</td></tr><tr><td><code>lto=&quot;fat&quot;</code> + cgu=1</td><td><strong>22.7 s</strong></td><td>2 027 336 B</td><td>60.5</td><td>75.7</td><td>117.4</td></tr><tr><td>fat + cgu=1 + <code>panic=abort</code> + <code>strip</code></td><td>23.5 s</td><td><strong>1 748 584 B</strong></td><td>59.5</td><td>90.2</td><td>122.9</td></tr><tr><td><code>opt-level=&quot;z&quot;</code> + <code>strip</code></td><td>10.5 s</td><td>1 953 264 B</td><td><strong>109.5</strong></td><td>113.1</td><td>129.2</td></tr></tbody></table></div>
+<p><strong>Đọc kết quả (thận trọng):</strong></p>
+<ul>
+<li>Fat LTO + cgu=1 tốn <strong>~1.65×</strong> thời gian build (không phải 2–3×), nhỏ hơn <strong>~27%</strong>, <strong>runtime gần như không đổi</strong> ở bài đo này. Hiệu ứng <code>fib</code> (75 vs 90 ms) xuất hiện cả ở <code>thin</code> lẫn <code>fat</code>, nhưng biến mất ở cấu hình <code>abort+strip</code> dù cùng LTO ⇒ nhiều khả năng là <strong>căn chỉnh/inlining</strong> của một hàm đệ quy, <strong>không</strong> phải bằng chứng LTO nhanh hơn — đừng đọc quá mức.</li>
+<li><code>opt-level=&quot;z&quot;</code>: <code>regex</code> <strong>chậm ~1.8×</strong> (109.5 vs 60.0 ms) — chỉ dùng khi kích thước quan trọng hơn tốc độ.</li>
+<li><code>[chưa chạy]</code>: ứng dụng thật nhiều crate (axum + sqlx + tonic) mới là nơi LTO thường có ích; hãy <strong>đo trên chính service của bạn</strong> (<code>cargo build --release --timings</code> + benchmark tải) trước khi bật <code>fat</code> ở CI.</li>
+</ul>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Công thức thực dụng cho service (PDMS trên EKS) </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>[profile.release] lto = &quot;thin&quot;</code>, <code>codegen-units = 16</code> (mặc định) cho CI nhanh; bật <code>fat</code>+<code>cgu=1</code>+<code>strip</code> ở profile riêng <code>[profile.dist]</code> (kế thừa release) chỉ cho bản phát hành cuối:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">profile</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">dist</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">inherits = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;release&quot;</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">lto = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;fat&quot;</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">codegen-units = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">strip = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span></span></code></pre></figure>
+<p><code>cargo build --profile dist</code> <code>[chưa chạy]</code> ở phiên này (cú pháp theo tài liệu).</p>
+</div>
+</blockquote>
+<h3 id="33-panic--abort--bẫy-chạy">3.3 <code>panic = &quot;abort&quot;</code> — bẫy <code>[chạy]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#33-panic--abort--bẫy-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>Với <code>CARGO_PROFILE_DEV_PANIC=abort</code>, <code>catch_unwind</code> <strong>không còn bắt được</strong> panic: chương trình in <code>LINES=…</code> rồi <strong>chết</strong> trước dòng “đã bắt”.</li>
+<li>Nhưng <strong><code>cargo test</code> bỏ qua <code>panic = &quot;abort&quot;</code></strong> trong profile (test harness cần unwinding): với <code>[profile.dev] panic=&quot;abort&quot;</code> thì <code>cargo test</code> vẫn chạy và <code>catch_unwind</code> trong test <strong>vẫn bắt được</strong> (test pass) — nghĩa là test <strong>không phản ánh</strong> hành vi <code>abort</code> ở production. Test hành vi abort bằng integration test chạy binary thật.</li>
+<li>Tokio tự bắt panic trong task (<code>JoinError</code>) <em>chỉ khi có unwinding</em>; với <code>abort</code>, một panic trong <strong>bất kỳ</strong> task nào giết cả process.</li>
+</ul>
+<h3 id="34-java-mapping">3.4 Java mapping<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#34-java-mapping" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>JVM tối ưu <em>lúc chạy</em> (JIT, PGO ngầm), nên “tuning” là cờ <code>-XX</code>. Rust tối ưu <em>lúc build</em>: cùng binary mọi nơi, không warm-up, nhưng muốn PGO phải làm tường minh (<code>-C profile-generate/use</code>, <code>cargo-pgo</code>) <code>[chưa chạy]</code>.</p>
+<hr/>
+<h2 id="4-buildrs--build-script">4. <code>build.rs</code> — Build Script<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-buildrs--build-script" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p>Chạy TRƯỚC khi crate của bạn compile — dùng để generate code, compile C library đi kèm (<code>cc</code> crate), hoặc set biến môi trường/cfg cho compiler:</p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// build.rs (đặt ở root, ngang hàng Cargo.toml)</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
@@ -163,50 +467,237 @@ pre:hover > .expand-button {
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">    // -> sinh code Rust từ file .proto TRƯỚC khi crate chính compile</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
 <p>Đây chính là cơ chế đứng sau Bài 28 (Tonic gRPC) — <code>.proto</code> file được <code>build.rs</code> compile thành Rust struct/trait tự động mỗi lần bạn build, tương tự Maven protobuf-plugin nhưng tích hợp thẳng vào quy trình <code>cargo build</code> không cần plugin riêng.</p>
-<h2 id="5-cheat-sheet">5. Cheat Sheet<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-cheat-sheet" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<div class="table-container"><table><thead><tr><th>Khái niệm</th><th>Maven/Gradle tương đương</th><th>Rust/Cargo</th></tr></thead><tbody><tr><td>Version range</td><td><code>[1.0,2.0)</code></td><td><code>^1.0</code> (mặc định), <code>~1.0</code>, <code>=1.0.0</code></td></tr><tr><td>Lock file</td><td>không chuẩn hóa (hoặc dùng plugin)</td><td><code>Cargo.lock</code></td></tr><tr><td>Conditional compilation</td><td>Maven profile</td><td><code>[features]</code> + <code>#[cfg(feature = &quot;...&quot;)]</code></td></tr><tr><td>Optimize build</td><td>JVM flags (runtime)</td><td><code>[profile.release]</code> (compile-time)</td></tr><tr><td>Code generation trước build</td><td>annotation processor / plugin</td><td><code>build.rs</code></td></tr></tbody></table></div>
+<h3 id="41-cú-pháp-hiện-đại--kết-quả-đã-chạy-chạy">4.1 Cú pháp hiện đại &amp; kết quả đã chạy <code>[chạy]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#41-cú-pháp-hiện-đại--kết-quả-đã-chạy-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// build.rs — cú pháp `cargo::` (hai dấu hai chấm, Rust ≥ 1.77)</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{env, fs, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">path</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">PathBuf</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;cargo::rerun-if-changed=data/in.txt&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);          </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// chỉ chạy lại khi file này đổi</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;cargo::rerun-if-env-changed=BS_MODE&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);          </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// hoặc khi biến môi trường đổi</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;cargo::rustc-check-cfg=cfg(has_data)&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);         </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// khai báo cfg tự đặt → tránh cảnh báo unexpected_cfgs</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> out </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> PathBuf</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">env</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">var</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;OUT_DIR&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());    </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// thư mục ghi file sinh ra</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;cargo::warning=OUT_DIR={}&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, out</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">display</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> data </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> fs</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">read_to_string</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;data/in.txt&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap_or_default</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    fs</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">write</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(out</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">join</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;gen.rs&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">), </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">format!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;pub const LINES: usize = {};</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">\n</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lines</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">count</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()))</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    if</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> !</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_empty</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;cargo::rustc-cfg=has_data&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">); }</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;cargo::rustc-env=BS_GIT=abc123&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);               </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// truy cập bằng env!(&quot;BS_GIT&quot;)</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// src/main.rs</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">include!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">concat!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">env!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;OUT_DIR&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">), </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;/gen.rs&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">));</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> main</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;LINES={} git={} has_data={}&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">LINES</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">env!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;BS_GIT&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">), </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cfg!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(has_data)); }</span></span></code></pre></figure>
+<p>Quan sát:</p>
+<ul>
+<li>Lần 1: <code>warning: bs@0.1.0: OUT_DIR=/…/target/debug/build/bs-&lt;hash>/out</code> → <code>LINES=3 git=abc123 has_data=true</code>.</li>
+<li>Lần 2 (không đổi gì): <code>Finished … in 0.00s</code>; <strong>build.rs không chạy lại</strong> (cảnh báo được cargo phát lại từ cache).</li>
+<li>Sau khi sửa <code>data/in.txt</code> (thêm dòng): <code>LINES=4</code> — <strong>chạy lại đúng nhờ <code>rerun-if-changed</code></strong>.</li>
+<li>Cú pháp cũ <code>cargo:rerun-if-changed</code> (một dấu hai chấm) <strong>vẫn chạy</strong> không cảnh báo; dùng <code>cargo::</code> cho code mới.</li>
+</ul>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall: quên <code>rerun-if-changed</code></p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Nếu build script <strong>không</strong> in bất kỳ <code>rerun-if-*</code> nào, cargo chạy lại build.rs khi <strong>bất kỳ file nào trong package</strong> đổi → build chậm không rõ lý do. Luôn khai báo phạm vi.</p>
+</div>
+</blockquote>
+<h3 id="42-quy-tắc">4.2 Quy tắc<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#42-quy-tắc" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>Ghi file sinh ra <strong>chỉ vào <code>OUT_DIR</code></strong>, không ghi vào <code>src/</code> (làm bẩn git, phá build trên FS read-only).</li>
+<li><code>build.rs</code> chạy trên <strong>máy build</strong> (host), không phải target — khi cross-compile, đừng giả định hệ điều hành đích.</li>
+<li><code>[build-dependencies]</code> (vd. <code>cc</code>, <code>tonic-prost-build</code>) tách khỏi <code>[dependencies]</code> (xem §2.3).</li>
+</ul>
+<h3 id="43-biên-dịch-c-kèm-theo">4.3 Biên dịch C kèm theo<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#43-biên-dịch-c-kèm-theo" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>cc</code> crate (<code>cc 1.15.0</code>) gọi <code>cc::Build::new().file(&quot;mylib.c&quot;).compile(&quot;mylib&quot;)</code> trong build.rs — đã dùng thật ở <a href="../Rust-Zero-To-Hero/Bai-19-Unsafe-FFI" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-19-Unsafe-FFI">Bài 19</a> (build <code>mylib.c</code> rồi liên kết).</p>
+<h3 id="44-protobufgrpc">4.4 Protobuf/gRPC<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#44-protobufgrpc" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Từ Tonic <strong>0.14</strong> (<code>tonic 0.14.11</code>), phần sinh code prost nằm ở crate <strong><code>tonic-prost-build</code></strong> (<code>0.14.11</code>) cùng <code>tonic-prost</code> (runtime); <code>tonic-build</code> vẫn tồn tại. API chính xác của <code>compile_protos</code> ở bản mới: xem <a href="../Rust-Zero-To-Hero/Bai-54-Tonic-0.14-Production-gRPC" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-54-Tonic-0.14-Production-gRPC">Bài 54</a> — <code>[chưa chạy]</code> ở bài này (bài này không build Tonic).</p>
+<h3 id="45-java-mapping">4.5 Java mapping<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#45-java-mapping" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Maven <code>protobuf-maven-plugin</code>/annotation processor ≈ <code>build.rs</code>. Khác biệt: <code>build.rs</code> là <strong>một chương trình Rust bình thường</strong> (có thể dùng bất kỳ crate nào trong <code>[build-dependencies]</code>), không phải plugin cấu hình bằng XML.</p>
 <hr/>
-<p><strong>Bài tập nhỏ:</strong></p>
+<h2 id="5-pdms-example">5. PDMS example<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-pdms-example" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Cho service PDMS trên EKS:</p>
+<ul>
+<li><code>Cargo.lock</code> commit; CI dùng <code>cargo build --locked</code>.</li>
+<li><code>rust-version</code> khai báo ở <code>[workspace.package]</code> (Bài 23) + <code>resolver = &quot;3&quot;</code> để phụ thuộc không đòi toolchain mới hơn image build.</li>
+<li><code>[profile.release] lto = &quot;thin&quot;</code> cho pipeline; <code>[profile.dist]</code> fat+cgu=1+strip cho image production (đo trước).</li>
+<li>Feature <code>metrics</code>/<code>kafka</code> là <em>additive</em>, bật ở <code>apps/server</code> (Bài 23 §4).</li>
+<li>Nếu thêm gRPC nội bộ: <code>build.rs</code> + <code>tonic-prost-build</code>, <code>rerun-if-changed=proto/</code>.</li>
+</ul>
+<hr/>
+<h2 id="6-pitfall-tổng-hợp">6. Pitfall tổng hợp<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-pitfall-tổng-hợp" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Thông báo / triệu chứng</th><th>Nguyên nhân</th><th>Cách sửa</th></tr></thead><tbody><tr><td>1</td><td><code>^0.7</code> không lên <code>0.8</code></td><td><code>0.x</code>: minor là breaking</td><td>Nâng thủ công; đọc changelog</td></tr><tr><td>2</td><td><code>rust-version 1.75 is incompatible with the version (1.85.0) required by the specified edition (2024)</code></td><td>Edition 2024 cần ≥1.85</td><td>Nâng <code>rust-version</code> hoặc giữ edition 2021</td></tr><tr><td>3</td><td>Lock chọn crate đòi toolchain mới hơn</td><td><code>resolver = &quot;2&quot;</code> không MSRV-aware</td><td><code>resolver = &quot;3&quot;</code>; hoặc <code>--precise</code></td></tr><tr><td>4</td><td><code>does not have feature X … &quot;dep:&quot; syntax</code></td><td><code>dep:</code> ẩn feature ngầm</td><td>Dùng tên feature bạn đặt</td></tr><tr><td>5</td><td><code>unexpected cfg condition value</code></td><td>Chưa khai báo feature/cfg</td><td><code>[features]</code> hoặc <code>cargo::rustc-check-cfg</code></td></tr><tr><td>6</td><td>Build chậm sau khi bật fat LTO</td><td>LTO tốn thời gian (đo ~1.65×)</td><td><code>thin</code> cho CI, <code>fat</code> chỉ ở <code>[profile.dist]</code></td></tr><tr><td>7</td><td><code>catch_unwind</code> không bắt được ở production</td><td><code>panic = &quot;abort&quot;</code></td><td>Bỏ <code>abort</code> hoặc không dựa vào unwinding</td></tr><tr><td>8</td><td>Test pass nhưng prod chết khi panic</td><td><code>cargo test</code> bỏ qua <code>panic=&quot;abort&quot;</code></td><td>Test integration chạy binary thật</td></tr><tr><td>9</td><td><code>build.rs</code> chạy lại mỗi lần</td><td>Thiếu <code>rerun-if-changed</code></td><td>Khai báo phạm vi</td></tr><tr><td>10</td><td>Cả <code>postgres</code> và <code>mysql</code> bị bật</td><td>Feature unification</td><td>Thiết kế additive, không loại trừ</td></tr></tbody></table></div>
+<hr/>
+<h2 id="7-cheat-sheet">7. Cheat Sheet<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-cheat-sheet" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Khái niệm</th><th>Maven/Gradle tương đương</th><th>Rust/Cargo</th></tr></thead><tbody><tr><td>Version range</td><td><code>[1.0,2.0)</code></td><td><code>^1.0</code> (mặc định), <code>~1.0</code>, <code>=1.0.0</code></td></tr><tr><td>Lock file</td><td>không chuẩn hóa (hoặc dùng plugin)</td><td><code>Cargo.lock</code> (<code>--locked</code>)</td></tr><tr><td>Conditional compilation</td><td>Maven profile</td><td><code>[features]</code> + <code>#[cfg(feature = &quot;...&quot;)]</code></td></tr><tr><td>Optimize build</td><td>JVM flags (runtime)</td><td><code>[profile.release]</code> (compile-time)</td></tr><tr><td>Code generation trước build</td><td>annotation processor / plugin</td><td><code>build.rs</code></td></tr><tr><td>Toolchain tối thiểu</td><td><code>maven.compiler.release</code></td><td><code>rust-version</code> + <code>resolver = &quot;3&quot;</code></td></tr><tr><td>Profile phát hành riêng</td><td>Maven profile</td><td><code>[profile.dist] inherits = &quot;release&quot;</code></td></tr></tbody></table></div>
+<hr/>
+<h2 id="8-bài-tập-3-mức">8. Bài tập (3 mức)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-bài-tập-3-mức" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Mức 1 — Nhớ</strong></p>
 <ol>
-<li>Thêm feature <code>&quot;debug-logs&quot;</code> vào một crate demo, dùng <code>#[cfg(feature = &quot;debug-logs&quot;)]</code> để bật một <code>println!</code> chỉ khi feature này được bật, build thử với và không có <code>--features debug-logs</code>.</li>
-<li>So sánh thời gian <code>cargo build --release</code> giữa <code>codegen-units = 16</code> (mặc định) và <code>codegen-units = 1</code> trên một project vài trăm dòng, ghi nhận chênh lệch.</li>
-<li>Viết một <code>build.rs</code> tối giản chỉ in ra biến môi trường <code>OUT_DIR</code> để hiểu build script chạy trước và tách biệt với crate chính như thế nào.</li>
-</ol></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-411" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản" data-for="bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản">Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản</a></li><li class="depth-1"><a href="#1-semver-resolution--dấu----nghĩa-là-gì" data-for="1-semver-resolution--dấu----nghĩa-là-gì">1. Semver Resolution — dấu ^, ~, = nghĩa là gì</a></li><li class="depth-1"><a href="#2-feature-flags--biên-dịch-có-điều-kiện-tối-ưu-binary-size" data-for="2-feature-flags--biên-dịch-có-điều-kiện-tối-ưu-binary-size">2. Feature Flags — biên dịch có điều kiện, tối ưu binary size</a></li><li class="depth-1"><a href="#3-build-profile-tuning--kiểm-soát-trade-off-compile-time-vs-runtime-performance" data-for="3-build-profile-tuning--kiểm-soát-trade-off-compile-time-vs-runtime-performance">3. Build Profile Tuning — kiểm soát trade-off compile time vs runtime performance</a></li><li class="depth-1"><a href="#4-buildrs--build-script-cơ-bản" data-for="4-buildrs--build-script-cơ-bản">4. build.rs — Build Script cơ bản</a></li><li class="depth-1"><a href="#5-cheat-sheet" data-for="5-cheat-sheet">5. Cheat Sheet</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Rust-Zero-To-Hero/Lộ-trình-Tổng-quan" class="internal">Lộ-trình-Tổng-quan</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+<li><code>^0.7.5</code>, <code>~1.38</code>, <code>=0.7.5</code> lần lượt cho phép những phiên bản nào?</li>
+<li>Liệt kê 5 núm trong <code>[profile.release]</code> và tác dụng của mỗi núm.</li>
+<li><code>cargo::rerun-if-changed</code> dùng để làm gì?</li>
+</ol>
+<p><strong>Mức 2 — Hiểu</strong>
+4. Giải thích vì sao <code>resolver = &quot;3&quot;</code> có thể hạ <code>clap</code> từ 4.6.10 xuống 4.5.61 và làm sao ép lên bản mới.
+5. Vì sao <code>cargo test</code> pass nhưng service vẫn chết khi panic nếu <code>panic = &quot;abort&quot;</code>?
+6. Vì sao fat LTO có thể không làm runtime nhanh hơn dù build chậm hơn? (gợi ý: chương trình ít cross-crate hot path; nhiễu đo.)</p>
+<p><strong>Mức 3 — Áp dụng (3 bài gốc + mở rộng)</strong>
+7. Thêm feature <code>&quot;debug-logs&quot;</code> vào crate demo, dùng <code>#[cfg(feature = &quot;debug-logs&quot;)]</code> để bật một <code>println!</code> chỉ khi bật feature; build với và không <code>--features debug-logs</code>; dùng <code>cargo tree -e features</code> chứng minh khác biệt.
+8. So sánh thời gian <code>cargo build --release</code> giữa <code>codegen-units = 16</code> và <code>= 1</code> <strong>trên service của bạn</strong>; ghi thời gian build sạch, kích thước binary, và một benchmark runtime (min của ≥5 lần). Kết luận có bật <code>fat</code> hay không?
+9. Viết <code>build.rs</code> tối giản in <code>OUT_DIR</code>; thêm <code>cargo::rerun-if-changed</code>; chứng minh build thứ hai không chạy lại script và build sau khi sửa file thì chạy lại.
+10. (Thêm) Tạo manifest <code>rust-version = &quot;1.75&quot;</code> (edition 2021) với <code>clap = &quot;4&quot;</code>; so <code>Cargo.lock</code> giữa <code>resolver = &quot;2&quot;</code> và <code>&quot;3&quot;</code>.</p>
+<blockquote class="callout tip is-collapsible is-collapsed" data-callout="tip" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Gợi ý (mở khi bị kẹt) </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<ul>
+<li>(4) <code>cargo update --ignore-rust-version</code> hoặc <code>cargo update -p clap --precise 4.6.10</code> (sẽ báo MSRV không đủ nếu toolchain thấp).</li>
+<li>(8) Dùng <code>CARGO_TARGET_DIR</code> riêng cho mỗi cấu hình và <code>CARGO_PROFILE_RELEASE_*</code> để đổi núm không sửa file.</li>
+<li>(9) Quan sát dòng <code>Finished … 0.00s</code> và việc cảnh báo <code>cargo::warning</code> có/không in lại.</li>
+</ul>
+</div>
+</blockquote>
+<p><strong>Tự kiểm tra:</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi giải thích đúng <code>0.x.y</code> và đọc được bảng ký hiệu version.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết <code>resolver = &quot;3&quot;</code> làm gì và cách bỏ qua khi cần.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi chọn profile dựa trên số đo của chính ứng dụng, không dựa vào “x2-3 lần”.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết <code>panic = &quot;abort&quot;</code> ảnh hưởng <code>catch_unwind</code>, tokio task và test thế nào.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi viết được <code>build.rs</code> với <code>cargo::rerun-if-changed</code>, <code>OUT_DIR</code>, <code>rustc-check-cfg</code>.</li>
+</ul>
+<hr/>
+<h2 id="-links">🔗 Links<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#-links" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="../Rust-Zero-To-Hero/Bai-23-Workspace-Architecture" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23-Workspace-Architecture">Bài 23: Workspace</a> ← trước</li>
+<li><a href="../Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing">Bài 23c: CI, MSRV, fuzzing</a> → tiếp theo</li>
+<li><a href="../Rust-Zero-To-Hero/Bai-19-Unsafe-FFI" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-19-Unsafe-FFI">Bài 19: build.rs + cc</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance">Bài 17: đo performance</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-28-Tonic-GRPC" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-28-Tonic-GRPC">Bài 28: Tonic gRPC</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-54-Tonic-0.14-Production-gRPC" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-54-Tonic-0.14-Production-gRPC">Bài 54: Tonic 0.14</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-51-Axum-0.8.9-Production-Update">Bài 51: Axum 0.8.9</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms">Bài 60: Edition 2024</a></li>
+</ul>
+<hr/>
+<p><em>Nhãn xác minh: <code>[chạy]</code> đã chạy; <code>[đo]</code> số đo (máy 2 core, nhiễu ±15%); <code>[nguồn]</code> tài liệu Cargo; <code>[chưa chạy]</code> chưa kiểm chứng (cargo-hack, PGO, <code>--profile dist</code>, Tonic build).</em></p></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-411" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản" data-for="bài-23b-cargo--build-system-nâng-cao--vượt-qua-cargotoml-cơ-bản">Bài 23b: Cargo &amp; Build System nâng cao — Vượt qua Cargo.toml cơ bản</a></li><li class="depth-1"><a href="#1-semver-resolution--dấu----nghĩa-là-gì" data-for="1-semver-resolution--dấu----nghĩa-là-gì">1. Semver Resolution — dấu ^, ~, = nghĩa là gì</a></li><li class="depth-2"><a href="#11-bảng-ký-hiệu-đã-kiểm-chứng-bằng-crate-semver-chạy" data-for="11-bảng-ký-hiệu-đã-kiểm-chứng-bằng-crate-semver-chạy">1.1 Bảng ký hiệu (đã kiểm chứng bằng crate semver) [chạy]</a></li><li class="depth-2"><a href="#12-cargolock-và-cách-nâng-cấp-có-kiểm-soát" data-for="12-cargolock-và-cách-nâng-cấp-có-kiểm-soát">1.2 Cargo.lock và cách nâng cấp có kiểm soát</a></li><li class="depth-2"><a href="#13-có-commit-cargolock-không" data-for="13-có-commit-cargolock-không">1.3 Có commit Cargo.lock không?</a></li><li class="depth-2"><a href="#14-msrv-aware-resolver--đã-chạy-chạy" data-for="14-msrv-aware-resolver--đã-chạy-chạy">1.4 MSRV-aware resolver — đã chạy [chạy]</a></li><li class="depth-1"><a href="#2-feature-flags--biên-dịch-có-điều-kiện-tối-ưu-binary-size" data-for="2-feature-flags--biên-dịch-có-điều-kiện-tối-ưu-binary-size">2. Feature Flags — biên dịch có điều kiện, tối ưu binary size</a></li><li class="depth-2"><a href="#21-feature-unification-hợp-nhất" data-for="21-feature-unification-hợp-nhất">2.1 Feature unification (hợp nhất)</a></li><li class="depth-2"><a href="#22-đã-kiểm-chứng-ở-workspace-mẫu-xem-bài-23-4-chạy" data-for="22-đã-kiểm-chứng-ở-workspace-mẫu-xem-bài-23-4-chạy">2.2 Đã kiểm chứng ở workspace mẫu (xem Bài 23 §4) [chạy]</a></li><li class="depth-2"><a href="#23-resolver-23-tách-một-số-feature-nguồn" data-for="23-resolver-23-tách-một-số-feature-nguồn">2.3 Resolver 2/3 tách một số feature [nguồn]</a></li><li class="depth-2"><a href="#24-công-cụ" data-for="24-công-cụ">2.4 Công cụ</a></li><li class="depth-1"><a href="#3-build-profile-tuning--kiểm-soát-trade-off-compile-time-vs-runtime-performance" data-for="3-build-profile-tuning--kiểm-soát-trade-off-compile-time-vs-runtime-performance">3. Build Profile Tuning — kiểm soát trade-off compile time vs runtime performance</a></li><li class="depth-2"><a href="#31-giải-thích-từng-núm" data-for="31-giải-thích-từng-núm">3.1 Giải thích từng núm</a></li><li class="depth-2"><a href="#32-số-đo-thật-đo" data-for="32-số-đo-thật-đo">3.2 Số đo thật [đo]</a></li><li class="depth-2"><a href="#33-panic--abort--bẫy-chạy" data-for="33-panic--abort--bẫy-chạy">3.3 panic = &quot;abort&quot; — bẫy [chạy]</a></li><li class="depth-2"><a href="#34-java-mapping" data-for="34-java-mapping">3.4 Java mapping</a></li><li class="depth-1"><a href="#4-buildrs--build-script" data-for="4-buildrs--build-script">4. build.rs — Build Script</a></li><li class="depth-2"><a href="#41-cú-pháp-hiện-đại--kết-quả-đã-chạy-chạy" data-for="41-cú-pháp-hiện-đại--kết-quả-đã-chạy-chạy">4.1 Cú pháp hiện đại &amp; kết quả đã chạy [chạy]</a></li><li class="depth-2"><a href="#42-quy-tắc" data-for="42-quy-tắc">4.2 Quy tắc</a></li><li class="depth-2"><a href="#43-biên-dịch-c-kèm-theo" data-for="43-biên-dịch-c-kèm-theo">4.3 Biên dịch C kèm theo</a></li><li class="depth-2"><a href="#44-protobufgrpc" data-for="44-protobufgrpc">4.4 Protobuf/gRPC</a></li><li class="depth-2"><a href="#45-java-mapping" data-for="45-java-mapping">4.5 Java mapping</a></li><li class="depth-1"><a href="#5-pdms-example" data-for="5-pdms-example">5. PDMS example</a></li><li class="depth-1"><a href="#6-pitfall-tổng-hợp" data-for="6-pitfall-tổng-hợp">6. Pitfall tổng hợp</a></li><li class="depth-1"><a href="#7-cheat-sheet" data-for="7-cheat-sheet">7. Cheat Sheet</a></li><li class="depth-1"><a href="#8-bài-tập-3-mức" data-for="8-bài-tập-3-mức">8. Bài tập (3 mức)</a></li><li class="depth-1"><a href="#-links" data-for="-links">🔗 Links</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Rust-Zero-To-Hero/Bai-23-Workspace-Architecture" class="internal">Bai-23-Workspace-Architecture</a></li><li><a href="../Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing" class="internal">Bai-23c-CI-MSRV-Fuzzing</a></li><li><a href="../Rust-Zero-To-Hero/Bai-3d-Operator-Overloading" class="internal">Bai-3d-Operator-Overloading</a></li><li><a href="../Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals" class="internal">Bai-4c-String-Numeric-Internals</a></li><li><a href="../Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms" class="internal">Bai-60-Edition-2024-Modern-Rust-Idioms</a></li><li><a href="../Rust-Zero-To-Hero/Lộ-trình-Tổng-quan" class="internal">Lộ-trình-Tổng-quan</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
                 s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
                 c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
                 C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr"><head><title>Bai-4c-String-Numeric-Internals</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-4c-String-Numeric-Internals"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-4c-String-Numeric-Internals"/><meta name="twitter:description" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Chào Chuyên gia Java, String trong Java là UTF-16, index bằng charAt(i) luôn O(1) và không bao giờ panic."/><meta property="og:description" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Chào Chuyên gia Java, String trong Java là UTF-16, index bằng charAt(i) luôn O(1) và không bao giờ panic."/><meta property="og:image:alt" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Chào Chuyên gia Java, String trong Java là UTF-16, index bằng charAt(i) luôn O(1) và không bao giờ panic."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Chào Chuyên gia Java, String trong Java là UTF-16, index bằng charAt(i) luôn O(1) và không bao giờ panic."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+<html lang="en" dir="ltr"><head><title>Bai-4c-String-Numeric-Internals</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-4c-String-Numeric-Internals"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-4c-String-Numeric-Internals"/><meta name="twitter:description" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Version badge Ví dụ trong bài đã chạy thật trên Rust 1.97.0, Edition 2024, ở cả build debug và release khi bàn về tràn số."/><meta property="og:description" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Version badge Ví dụ trong bài đã chạy thật trên Rust 1.97.0, Edition 2024, ở cả build debug và release khi bàn về tràn số."/><meta property="og:image:alt" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Version badge Ví dụ trong bài đã chạy thật trên Rust 1.97.0, Edition 2024, ở cả build debug và release khi bàn về tràn số."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic Version badge Ví dụ trong bài đã chạy thật trên Rust 1.97.0, Edition 2024, ở cả build debug và release khi bàn về tràn số."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
   position: absolute;
   display: flex;
   float: right;
@@ -115,9 +115,79 @@ pre:hover > .expand-button {
   padding: 0 12px;
   font-size: 14px;
 }
-/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-983"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-983" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 4c String Numeric Internals</a></div></nav><h1 class="article-title">Bai-4c-String-Numeric-Internals</h1><p show-comma="true" class="content-meta"><time datetime="2026-08-22T00:00:00.000Z">Aug 22, 2026</time><span>6 min read</span></p></div></div><article class="popover-hint"><h1 id="bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic">Bài 4c: String &amp; Numeric Internals — Vì sao <code>s[0]</code> không compile và <code>i32 + 1</code> có thể panic<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-4c-String-Numeric-Internals"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-985"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-985" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 4c String Numeric Internals</a></div></nav><h1 class="article-title">Bai-4c-String-Numeric-Internals</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-22T00:00:00.000Z">Dec 22, 2026</time><span>20 min read</span></p><ul class="tags"><li><a href="../tags/rust" class="internal tag-link">rust</a></li><li><a href="../tags/string" class="internal tag-link">string</a></li><li><a href="../tags/utf-8" class="internal tag-link">utf-8</a></li><li><a href="../tags/integer-overflow" class="internal tag-link">integer-overflow</a></li><li><a href="../tags/cast" class="internal tag-link">cast</a></li><li><a href="../tags/cow" class="internal tag-link">cow</a></li><li><a href="../tags/depth-pass" class="internal tag-link">depth-pass</a></li></ul></div></div><article class="popover-hint"><h1 id="bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic">Bài 4c: String &amp; Numeric Internals — Vì sao <code>s[0]</code> không compile và <code>i32 + 1</code> có thể panic<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+<blockquote class="callout info" data-callout="info">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Version badge </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Ví dụ trong bài đã <strong>chạy thật trên Rust 1.97.0, Edition 2024</strong>, ở cả build <strong>debug</strong> và <strong>release</strong> khi bàn về tràn số. Nội dung ổn định, không phụ thuộc edition. Mốc version của từng hàm nhỏ (<code>abs_diff</code>, <code>rem_euclid</code>, <code>is_none_or</code>…) chưa tra release notes.</p>
+</div>
+</blockquote>
+<blockquote class="callout abstract" data-callout="abstract">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Mục tiêu học </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ol>
+<li>Hiểu <code>String</code>/<code>&amp;str</code> là <strong>UTF-8 byte</strong> và phân biệt ba đơn vị: <strong>byte</strong>, <strong><code>char</code> (Unicode scalar)</strong>, <strong>grapheme</strong> (ký tự người nhìn thấy).</li>
+<li>Dùng <code>Cow&lt;str></code> để tránh cấp phát ở “happy path”; biết khi nào cần <code>OsStr</code>/<code>CString</code> thay cho <code>String</code>.</li>
+<li>Nắm <strong>tràn số</strong>: debug panic, release wrap; chọn đúng <code>checked_/wrapping_/saturating_/overflowing_</code>.</li>
+<li>Dùng <code>as</code> có ý thức, ưu tiên <code>TryFrom</code>; hiểu cạm bẫy của <code>f64</code> (đặc biệt với tiền).</li>
+</ol>
+<p><strong>Điều kiện tiên quyết:</strong> <a href="../Rust-Zero-To-Hero/Bai-4-Error-Handling-Collections" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-4-Error-Handling-Collections">Bài 4</a> (String vs &amp;str, panic) và <a href="../Rust-Zero-To-Hero/Bai-3c-Standard-Traits-Conversions" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-3c-Standard-Traits-Conversions">Bài 3c</a> (<code>TryFrom</code>, <code>as</code>).</p>
+</div>
+</blockquote>
 <p>Chào Chuyên gia Java, <code>String</code> trong Java là UTF-16, index bằng <code>charAt(i)</code> luôn O(1) và không bao giờ panic. Số nguyên Java overflow âm thầm (<code>Integer.MAX_VALUE + 1</code> = số âm, không lỗi, không cảnh báo). Rust ngược lại hoàn toàn ở cả hai điểm — và hiểu tại sao sẽ cứu bạn khỏi rất nhiều giờ debug sau này.</p>
-<h2 id="1-utf-8-internals--tại-sao-s0-không-compile">1. UTF-8 Internals — tại sao <code>s[0]</code> không compile<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-utf-8-internals--tại-sao-s0-không-compile" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<hr/>
+<h2 id="1-bức-tranh-lớn">1. Bức tranh lớn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-bức-tranh-lớn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart TD\n    subgraph Chuoi[\&quot;Chuỗi: 3 'đơn vị' khác nhau\&quot;]\n        B[\&quot;byte (u8)&lt;br/>len() đếm cái này\&quot;] --> C[\&quot;char&lt;br/>(Unicode scalar, 4 byte trong bộ nhớ)&lt;br/>chars().count()\&quot;] --> G[\&quot;grapheme cluster&lt;br/>(ký tự người nhìn thấy)&lt;br/>cần crate unicode-segmentation\&quot;]\n    end\n    subgraph So[\&quot;Số nguyên: hành vi tràn\&quot;]\n        D[\&quot;debug: panic\&quot;] \n        R[\&quot;release: wrap (mặc định)\&quot;]\n        T[\&quot;tường minh: checked / wrapping / saturating / overflowing\&quot;]\n    end&quot;">flowchart TD
+    subgraph Chuoi[&quot;Chuỗi: 3 'đơn vị' khác nhau&quot;]
+        B[&quot;byte (u8)&lt;br/>len() đếm cái này&quot;] --> C[&quot;char&lt;br/>(Unicode scalar, 4 byte trong bộ nhớ)&lt;br/>chars().count()&quot;] --> G[&quot;grapheme cluster&lt;br/>(ký tự người nhìn thấy)&lt;br/>cần crate unicode-segmentation&quot;]
+    end
+    subgraph So[&quot;Số nguyên: hành vi tràn&quot;]
+        D[&quot;debug: panic&quot;] 
+        R[&quot;release: wrap (mặc định)&quot;]
+        T[&quot;tường minh: checked / wrapping / saturating / overflowing&quot;]
+    end
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th></th><th>Java</th><th>Rust</th></tr></thead><tbody><tr><td>Chuỗi</td><td>UTF-16, <code>length()</code> = số code unit</td><td>UTF-8, <code>len()</code> = <strong>số byte</strong>; <code>chars().count()</code> = số <code>char</code></td></tr><tr><td>Index theo vị trí</td><td><code>charAt(i)</code> O(1)</td><td><strong>không có</strong> <code>s[i]</code>; <code>chars().nth(i)</code> O(n)</td></tr><tr><td>Tràn số <code>int</code></td><td>luôn wrap</td><td>debug panic / release wrap</td></tr><tr><td>Cast số</td><td>ép kiểu, mất dữ liệu âm thầm</td><td><code>as</code> (âm thầm) / <code>TryFrom</code> (có <code>Result</code>)</td></tr></tbody></table></div>
+<hr/>
+<h2 id="2-utf-8-internals--tại-sao-s0-không-compile">2. UTF-8 Internals — tại sao <code>s[0]</code> không compile<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-utf-8-internals--tại-sao-s0-không-compile" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p><code>String</code>/<code>&amp;str</code> trong Rust là UTF-8 <strong>byte sequence</strong>, không phải mảng ký tự cố định độ rộng. Một ký tự Unicode có thể chiếm 1-4 byte, nên “ký tự thứ i” không map 1-1 với “byte thứ i”:</p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> s </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> String</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;chào&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// s[0] // LỖI COMPILE: `String` không implement `Index&lt;usize>` — cố tình cấm!</span></span>
@@ -127,12 +197,118 @@ pre:hover > .expand-button {
 <span data-line> </span>
 <span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;byte len: {}&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">len</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());        </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// 5 (byte), không phải 4</span></span>
 <span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">println!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;char count: {}&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">chars</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">count</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()); </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// 4</span></span></code></pre></figure>
-<p>Rust <strong>cố tình không cho</strong> <code>s[i]</code> compile vì phép đó dễ ngộ nhận là O(1) trong khi thực chất phải duyệt byte để tìm char boundary, hoặc tệ hơn — cắt giữa 1 ký tự multi-byte gây UB/panic. Muốn lấy substring theo byte range, dùng slice — nhưng <strong>phải cắt đúng char boundary</strong>:</p>
+<p>Kết quả thật: <code>bytes = [99, 104, 195, 160, 111]</code> — chú ý <code>à</code> là hai byte <code>195, 160</code>. <code>char_indices()</code> cho <code>[(0,'c'), (1,'h'), (2,'à'), (4,'o')]</code>: vị trí byte nhảy từ 2 sang <strong>4</strong> vì <code>à</code> chiếm byte 2 và 3.</p>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart LR\n    subgraph \&quot;chào (5 byte)\&quot;\n    b0[\&quot;c&lt;br/>byte 0\&quot;] --- b1[\&quot;h&lt;br/>byte 1\&quot;] --- b2[\&quot;à&lt;br/>byte 2..3\&quot;] --- b4[\&quot;o&lt;br/>byte 4\&quot;]\n    end&quot;">flowchart LR
+    subgraph &quot;chào (5 byte)&quot;
+    b0[&quot;c&lt;br/>byte 0&quot;] --- b1[&quot;h&lt;br/>byte 1&quot;] --- b2[&quot;à&lt;br/>byte 2..3&quot;] --- b4[&quot;o&lt;br/>byte 4&quot;]
+    end
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<p>Rust <strong>cố tình không cho</strong> <code>s[i]</code> compile vì phép đó dễ ngộ nhận là O(1) trong khi thực chất phải duyệt byte để tìm char boundary. Muốn substring theo byte range, dùng slice — nhưng <strong>phải cắt đúng char boundary</strong>:</p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> s </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;chào bạn&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> slice </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">s[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">..</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">4</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]; </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// OK: &quot;chào&quot; kết thúc đúng byte 4? cẩn thận, &quot;chào&quot; có 'à' 2 byte</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// nếu cắt giữa byte của 'à' -> panic runtime: &quot;byte index is not a char boundary&quot;</span></span></code></pre></figure>
-<p><strong>Quy tắc an toàn:</strong> dùng <code>.chars()</code>, <code>.char_indices()</code>, hoặc crate <code>unicode-segmentation</code> (cho grapheme cluster — 1 “ký tự nhìn thấy” có thể là nhiều <code>char</code> ghép, ví dụ emoji ghép) thay vì tự tính byte index.</p>
-<h2 id="2-cowstr--clone-on-write-tránh-alloc-thừa">2. <code>Cow&lt;str></code> — Clone-on-Write, tránh alloc thừa<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-cowstr--clone-on-write-tránh-alloc-thừa" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính (22/12/2026) </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Hai chỗ ở bản gốc <strong>chưa đúng</strong>, đã kiểm bằng chạy thật:</p>
+<ol>
+<li><strong>Cắt giữa ký tự là <em>panic</em>, không phải UB.</strong> Rust an toàn không bao giờ có UB ở đây; phép cắt luôn được kiểm tra biên ký tự.</li>
+<li><strong><code>&amp;&quot;chào bạn&quot;[0..4]</code> không phải <code>&quot;chào&quot;</code></strong> mà là <strong><code>&quot;chà&quot;</code></strong>: <code>c</code>(1) + <code>h</code>(1) + <code>à</code>(2) = 4 byte; <code>&quot;chào&quot;</code> dài <strong>5</strong> byte nên phải là <code>[0..5]</code>. Còn <code>[0..3]</code> rơi <strong>giữa</strong> <code>à</code> ⇒ panic (<code>t.get(0..3)</code> trả <code>None</code>; <code>t.is_char_boundary(3) == false</code>).</li>
+</ol>
+</div>
+</blockquote>
+<p>Công cụ an toàn:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Mục đích</th><th>Cách làm</th><th>Ghi chú</th></tr></thead><tbody><tr><td>Cắt theo byte, không panic</td><td><code>s.get(a..b)</code> → <code>Option&lt;&amp;str></code></td><td><code>None</code> nếu không ở ranh giới ký tự hoặc vượt biên</td></tr><tr><td>Kiểm ranh giới</td><td><code>s.is_char_boundary(i)</code></td><td></td></tr><tr><td>Lấy ký tự thứ n</td><td><code>s.chars().nth(n)</code></td><td><strong>O(n)</strong></td></tr><tr><td>Vị trí byte + ký tự</td><td><code>s.char_indices()</code></td><td>dùng để cắt đúng chỗ</td></tr><tr><td>Duyệt byte</td><td><code>s.bytes()</code> / <code>as_bytes()</code></td><td>khi xử lý giao thức ASCII</td></tr></tbody></table></div>
+<h3 id="21-ba-đơn-vị-byte--char--grapheme">2.1 Ba đơn vị: byte ≠ <code>char</code> ≠ grapheme<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#21-ba-đơn-vị-byte--char--grapheme" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Chạy thật:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Chuỗi</th><th><code>len()</code> (byte)</th><th><code>chars().count()</code></th><th>Ghi chú</th></tr></thead><tbody><tr><td><code>&quot;\u{e0}&quot;</code> (<code>à</code> dựng sẵn, <strong>NFC</strong>)</td><td>2</td><td>1</td><td>một code point</td></tr><tr><td><code>&quot;a\u{0300}&quot;</code> (<code>a</code> + dấu huyền ghép, <strong>NFD</strong>)</td><td>3</td><td>2</td><td><strong>hiển thị giống hệt</strong> <code>à</code></td></tr><tr><td><code>&quot;👨‍👩‍👧&quot;</code> (emoji gia đình = 3 emoji nối bằng ZWJ)</td><td>18</td><td>5</td><td>1 grapheme nhìn thấy, 5 <code>char</code></td></tr></tbody></table></div>
+<p>Và <code>&quot;\u{e0}&quot; == &quot;a\u{0300}&quot;</code> là <strong><code>false</code></strong> — hai chuỗi trông giống nhau nhưng <strong>khác nhau theo byte</strong>. Với tiếng Việt: chữ có dấu có thể được lưu <strong>dựng sẵn (NFC)</strong> hoặc <strong>tách dấu (NFD)</strong> tùy nguồn nhập (bàn phím, hệ điều hành, file import). So sánh/tìm kiếm/băm chuỗi người dùng phải <strong>chuẩn hóa về một dạng</strong> (thường NFC) trước — dùng crate như <code>unicode-normalization</code> (phiên bản chưa tra), và <code>unicode-segmentation</code> cho grapheme.</p>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Khi nào đủ dùng <code>chars()</code>?</p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>chars()</code> đúng cho phần lớn xử lý “theo ký tự” <strong>sau khi chuẩn hóa NFC</strong> với tiếng Việt. Chỉ khi cần “ký tự nhìn thấy” (đếm để cắt hiển thị, emoji, chữ tổ hợp) mới cần grapheme.</p>
+</div>
+</blockquote>
+<h3 id="22-đổi-hoathường-theo-unicode-không-phải-theo-byte">2.2 Đổi hoa/thường theo Unicode, không phải theo byte<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#22-đổi-hoathường-theo-unicode-không-phải-theo-byte" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>&quot;ß&quot;.to_uppercase()</code> ra <strong><code>&quot;SS&quot;</code></strong> (độ dài đổi!), <code>&quot;ǅ&quot;.to_lowercase()</code> ra <code>&quot;ǆ&quot;</code>. Vì vậy <code>to_uppercase</code>/<code>to_lowercase</code> <strong>trả <code>String</code> mới</strong> (cấp phát) chứ không đổi tại chỗ; chỉ ASCII mới có <code>to_ascii_uppercase</code> rẻ hơn (và <code>make_ascii_uppercase</code> đổi tại chỗ). So sánh không phân biệt hoa/thường cho ASCII: <code>eq_ignore_ascii_case</code>; cho Unicode đầy đủ cần xử lý case-folding (crate chuyên dụng).</p>
+<h3 id="23-tạo-string-từ-byte-có-thể-thất-bại">2.3 Tạo <code>String</code> từ byte: có thể thất bại<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#23-tạo-string-từ-byte-có-thể-thất-bại" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">String</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from_utf8</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">vec!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0xff</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0xfe</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">])          </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Err(FromUtf8Error)  — byte không hợp lệ</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">String</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from_utf8_lossy</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">b'a'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0xff</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">])       </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// &quot;a�&quot;  — thay byte hỏng bằng U+FFFD</span></span></code></pre></figure>
+<p><code>from_utf8_lossy</code> trả <strong><code>Cow&lt;str></code></strong>: nếu input <strong>đã hợp lệ</strong> thì <code>Borrowed</code> (không cấp phát — chạy thật: <code>from_utf8_lossy(b&quot;abc&quot;)</code> là <code>Borrowed</code>), nếu có byte hỏng thì <code>Owned</code> (<code>&quot;a\xff&quot;</code> là <code>Owned</code>). Đó là ví dụ thực tế đầu tiên của <code>Cow</code> ngay trong std → mục tiếp theo.</p>
+<hr/>
+<h2 id="3-cowstr--clone-on-write-tránh-alloc-thừa">3. <code>Cow&lt;str></code> — Clone-on-Write, tránh alloc thừa<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-cowstr--clone-on-write-tránh-alloc-thừa" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p><code>Cow&lt;'a, str></code> (Clone on Write) là enum <code>Borrowed(&amp;'a str)</code> hoặc <code>Owned(String)</code> — cho phép một hàm trả về <strong>hoặc</strong> borrow (không alloc) <strong>hoặc</strong> owned string (khi thực sự cần sửa), tùy runtime:</p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">borrow</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Cow</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line> </span>
@@ -144,14 +320,116 @@ pre:hover > .expand-button {
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
 <p>Dùng khi viết hàm xử lý string mà <strong>đa số trường hợp không cần sửa gì</strong> — tránh alloc <code>String</code> mới một cách lãng phí ở “happy path”.</p>
-<h2 id="3-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19">3. <code>OsString</code> / <code>CString</code> — khi chạm biên giới OS/FFI (liên hệ Bài 19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Kết quả thật: <code>normalize(&quot;a b&quot;)</code> → <code>Owned(&quot;a_b&quot;)</code>; <code>normalize(&quot;ab&quot;)</code> → <code>Borrowed</code>. Các thao tác thường dùng:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Thao tác</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><code>cow.to_mut()</code></td><td>Lấy <code>&amp;mut String</code>; <strong>nếu đang <code>Borrowed</code> thì clone ra <code>Owned</code> lúc đó</strong> (clone-on-write). Ví dụ: <code>c.to_mut().push('!')</code> → <code>&quot;ab!&quot;</code>, kiểu thành <code>Owned</code></td></tr><tr><td><code>cow.into_owned()</code></td><td>Biến thành <code>String</code> (clone nếu đang <code>Borrowed</code>)</td></tr><tr><td><code>&amp;*cow</code> / <code>cow.as_ref()</code></td><td>Dùng như <code>&amp;str</code> (Deref) — hầu hết code <strong>không cần quan tâm</strong> biến thể nào</td></tr></tbody></table></div>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p> <code>Cow</code> không phải phép màu</p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>Cow::Borrowed(&amp;s)</code> với <code>s</code> là biến cục bộ bị <code>E0515: cannot return value referencing local variable</code> (đã chạy thật) — <code>Borrowed</code> vẫn tuân thủ lifetime. <code>Cow</code> mua được <strong>không cấp phát khi không cần sửa</strong>, đổi lại là chữ ký có lifetime và một nhánh <code>match</code> ngầm.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="4-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19">4. <code>OsString</code> / <code>CString</code> — khi chạm biên giới OS/FFI (liên hệ Bài 19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p><code>String</code> của Rust luôn valid UTF-8 — nhưng đường dẫn file trên Linux, hay tham số dòng lệnh, không đảm bảo là UTF-8 hợp lệ. Đó là lý do có <code>OsString</code>/<code>OsStr</code> (path, env var, args) và <code>CString</code>/<code>CStr</code> (chuỗi C, kết thúc bằng byte <code>\0</code>, dùng khi gọi FFI). Bài 19 (Unsafe/FFI) sẽ dùng <code>CString</code> khi truyền string qua <code>extern &quot;C&quot;</code> — ở đây chỉ cần nhớ: <strong>không phải mọi “chuỗi” trong hệ thống đều là <code>String</code> Rust chuẩn</strong>, có 3-4 kiểu string khác nhau cho 3-4 ngữ cảnh khác nhau.</p>
-<h2 id="4-integer-overflow--khác-biệt-sống-còn-với-java">4. Integer Overflow — khác biệt sống còn với Java<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-integer-overflow--khác-biệt-sống-còn-với-java" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Kiểu</th><th>Dùng cho</th><th>Chuyển sang <code>String</code></th></tr></thead><tbody><tr><td><code>String</code> / <code>&amp;str</code></td><td>Văn bản UTF-8</td><td>—</td></tr><tr><td><code>OsString</code> / <code>&amp;OsStr</code></td><td>Path, env, args</td><td><code>to_str() -> Option&lt;&amp;str></code> hoặc <code>to_string_lossy() -> Cow&lt;str></code></td></tr><tr><td><code>PathBuf</code> / <code>&amp;Path</code></td><td>Đường dẫn</td><td><code>path.to_str()</code> (<code>Some(&quot;/tmp/x&quot;)</code> thật)</td></tr><tr><td><code>CString</code> / <code>&amp;CStr</code></td><td>Chuỗi kết thúc <code>\0</code> cho C</td><td><code>CString::new(s)</code> <strong>thất bại</strong> nếu <code>s</code> chứa <code>\0</code> (<code>NulError</code> — kiểm thật: <code>CString::new(&quot;a\0b&quot;)</code> là <code>Err</code>)</td></tr><tr><td><code>Vec&lt;u8></code> / <code>&amp;[u8]</code></td><td>Dữ liệu nhị phân</td><td><code>String::from_utf8(..)</code></td></tr></tbody></table></div>
+<p>Quy tắc: <strong>đừng ép mọi path thành <code>String</code></strong> (<code>to_str().unwrap()</code> panic với tên file không UTF-8). Nhận <code>impl AsRef&lt;Path></code> cho hàm API (xem Bài 3c).</p>
+<hr/>
+<h2 id="5-integer-overflow--khác-biệt-sống-còn-với-java">5. Integer Overflow — khác biệt sống còn với Java<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-integer-overflow--khác-biệt-sống-còn-với-java" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p>Java: <code>Integer.MAX_VALUE + 1</code> luôn = <code>Integer.MIN_VALUE</code>, im lặng, mọi lúc. Rust: hành vi <strong>khác nhau giữa debug và release build</strong> — đây là điểm gây bất ngờ lớn nhất cho người mới:</p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u8</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 255</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> y </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> x </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// debug build: PANIC &quot;attempt to add with overflow&quot;</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// release build (--release): wrap về 0, KHÔNG panic, KHÔNG cảnh báo</span></span></code></pre></figure>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính (22/12/2026): ví dụ trên <strong>không biên dịch được</strong></p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Khi giá trị <strong>biết lúc biên dịch</strong>, compiler từ chối bằng lint <strong>deny-by-default</strong> <code>arithmetic_overflow</code>: <em>error: this arithmetic operation will overflow</em>. (Tương tự, <code>let n: u8 = 256;</code> bị <code>overflowing_literals</code>: <em>literal out of range for u8</em>; <code>let n: u32 = -1;</code> bị <code>E0600: cannot apply unary operator - to type u32</code>.) Để thấy hành vi <strong>lúc chạy</strong>, giá trị phải đến từ nơi compiler không biết trước — đầu vào, hoặc <code>std::hint::black_box</code> khi thử nghiệm.</p>
+</div>
+</blockquote>
+<p>Chạy thật với <code>black_box(255u8) + black_box(1u8)</code> trong <code>catch_unwind</code>:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Build</th><th>Kết quả</th></tr></thead><tbody><tr><td>debug (<code>cargo run</code>)</td><td>panic: <code>attempt to add with overflow</code></td></tr><tr><td>release (<code>cargo run --release</code>)</td><td><code>Ok(0)</code> — <strong>wrap im lặng</strong></td></tr></tbody></table></div>
+<p>Cũng chạy thật: <code>Vec::&lt;i32>::new().len() - 1</code> (kiểu <code>usize</code>) ⇒ debug panic <code>attempt to subtract with overflow</code>, <strong>release trả <code>18446744073709551615</code></strong>. Đây là bug kinh điển: <code>len() - 1</code> khi rỗng. Dùng <code>v.len().checked_sub(1)</code> hoặc <code>saturating_sub</code>, hoặc <code>v.last()</code>.</p>
 <p>Vì hành vi implicit này nguy hiểm (đúng ở debug, sai âm thầm ở release), Rust cung cấp 4 họ method tường minh — <strong>nên dùng chúng thay vì <code>+</code> trần trong code liên quan tới tiền, index, hay input từ bên ngoài:</strong></p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u8</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 250</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line> </span>
@@ -159,8 +437,62 @@ pre:hover > .expand-button {
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">checked_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">10</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);     </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// None nếu overflow, Some(x) nếu không — dùng với `?` hoặc match</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">saturating_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">10</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);  </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ghim ở biên: = 255 (u8::MAX), không wrap, không panic</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">overflowing_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">10</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">); </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// (4, true) — trả cả giá trị wrap VÀ cờ báo có overflow không</span></span></code></pre></figure>
+<p>Kết quả thật: <code>4</code>, <code>None</code>, <code>255</code>, <code>(4, true)</code>.</p>
 <p><strong>Quy tắc thực dụng:</strong> dùng <code>checked_*</code> khi bạn cần biết và xử lý lỗi (ví dụ cộng tiền), <code>saturating_*</code> khi muốn “ghim ở giới hạn hợp lý” (ví dụ tuổi, phần trăm), <code>wrapping_*</code> chỉ khi bạn CHỦ ĐỘNG muốn hành vi vòng (hash function, checksum).</p>
-<h2 id="5-cast-as--con-dao-hai-lưỡi">5. Cast <code>as</code> — con dao hai lưỡi<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-cast-as--con-dao-hai-lưỡi" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="51-các-góc-khuất-khác">5.1 Các góc khuất khác<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#51-các-góc-khuất-khác" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Biểu thức (đã chạy thật)</th><th>Kết quả</th><th>Bài học</th></tr></thead><tbody><tr><td><code>i32::MIN.checked_abs()</code></td><td><code>None</code></td><td><code>abs(MIN)</code> tràn (không có <code>+2147483648</code>); <code>wrapping_abs()</code> = <code>-2147483648</code></td></tr><tr><td><code>i32::MIN.checked_div(-1)</code></td><td><code>None</code></td><td><code>MIN / -1</code> tràn; <strong>luôn panic</strong> nếu viết trần</td></tr><tr><td><code>-7 % 3</code></td><td><code>-1</code></td><td><code>%</code> là <strong>phần dư theo dấu số bị chia</strong> (giống Java); khác <code>rem_euclid</code></td></tr><tr><td><code>(-7i32).rem_euclid(3)</code> / <code>div_euclid(3)</code></td><td><code>2</code> / <code>-3</code></td><td>dùng khi cần modulo không âm (chỉ số vòng, băm bucket)</td></tr><tr><td><code>7u32.abs_diff(10)</code></td><td><code>3</code></td><td>hiệu tuyệt đối <strong>không tràn</strong> cho số không dấu</td></tr><tr><td><code>10i32.checked_pow(10)</code></td><td><code>None</code></td><td><code>pow</code> cũng tràn</td></tr><tr><td>chia số nguyên cho <code>0</code></td><td>luôn panic (mọi build)</td><td><code>checked_div</code></td></tr></tbody></table></div>
+<h3 id="52-bật-kiểm-tra-tràn-ở-release">5.2 Bật kiểm tra tràn ở release<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#52-bật-kiểm-tra-tràn-ở-release" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>overflow-checks</code> có thể bật trong profile <code>Cargo.toml</code> (ví dụ cho dịch vụ tài chính chấp nhận chi phí nhỏ để <strong>không bao giờ wrap im lặng</strong>):</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">profile</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">release</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">overflow-checks = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">true</span></span></code></pre></figure>
+<p>Đánh đổi: thêm nhánh kiểm tra ở mỗi phép số học (chi phí <strong>phải tự đo</strong>). Chi tiết profile: <a href="../Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23b-Cargo-Build-System-Advanced">Bài 23b</a>. Với kiểu tiền, hãy dùng newtype với phép cộng <code>checked</code> (Bài 3d).</p>
+<hr/>
+<h2 id="6-cast-as--con-dao-hai-lưỡi">6. Cast <code>as</code> — con dao hai lưỡi<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-cast-as--con-dao-hai-lưỡi" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> big</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 300</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> small </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> big </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">as</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u8</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">; </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// = 44 (300 % 256), KHÔNG panic, KHÔNG cảnh báo — truncation âm thầm!</span></span>
 <span data-line> </span>
@@ -173,7 +505,7 @@ pre:hover > .expand-button {
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">convert</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">TryFrom</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> big</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 300</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> small</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u8</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, _> </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u8</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">try_from</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(big); </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Err — báo lỗi thay vì âm thầm sai</span></span></code></pre></figure>
-<h2 id="6-cheat-sheet">6. Cheat Sheet<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-cheat-sheet" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Thêm kết quả thật:</p>
 
 
 
@@ -204,14 +536,428 @@ pre:hover > .expand-button {
 
 
 
-<div class="table-container"><table><thead><tr><th>Vấn đề</th><th>Java</th><th>Rust</th></tr></thead><tbody><tr><td>Index string theo “ký tự”</td><td><code>charAt(i)</code>, luôn O(1)</td><td>Không cho phép trực tiếp; dùng <code>.chars()</code></td></tr><tr><td>Overflow số nguyên</td><td>luôn wrap âm thầm</td><td>panic (debug) / wrap (release) — dùng <code>checked_*</code> để an toàn</td></tr><tr><td>Cast kiểu số</td><td>tự động hoặc ép kiểu, có thể mất dữ liệu âm thầm</td><td><code>as</code> (âm thầm) hoặc <code>TryFrom</code> (an toàn, có Result)</td></tr><tr><td>Tránh alloc thừa khi return string</td><td>khó, thường alloc bừa</td><td><code>Cow&lt;str></code></td></tr></tbody></table></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Biểu thức</th><th>Giá trị</th><th>Ghi chú</th></tr></thead><tbody><tr><td><code>300i64 as u8</code></td><td><code>44</code></td><td>cắt bit</td></tr><tr><td><code>u8::try_from(300i64)</code> / <code>u8::try_from(200i64)</code></td><td><code>Err(TryFromIntError(PosOverflow))</code> / <code>Ok(200)</code></td><td></td></tr><tr><td><code>-1i32 as u32</code></td><td><code>4294967295</code></td><td></td></tr><tr><td><code>3.99f64 as i32</code> / <code>-3.99f64 as i32</code></td><td><code>3</code> / <code>-3</code></td><td>cắt về <strong>0</strong>, không làm tròn</td></tr><tr><td><code>200u8 as i8</code></td><td><code>-56</code></td><td>diễn giải lại bit</td></tr><tr><td><code>65u8 as char</code></td><td><code>'A'</code></td><td>chỉ <code>u8 → char</code> được dùng <code>as</code></td></tr><tr><td><code>char::from_u32(0x1F600)</code></td><td><code>Some('😀')</code></td><td><code>u32 → char</code> phải qua hàm kiểm tra</td></tr><tr><td><code>char::from_digit(7, 10)</code></td><td><code>Some('7')</code></td><td></td></tr></tbody></table></div>
+<p>Float → int bằng <code>as</code> <strong>bão hòa</strong> (và <code>NaN → 0</code>) — xem Bài 3c mục 5.1.</p>
 <hr/>
-<p><strong>Bài tập nhỏ:</strong></p>
+<h2 id="7-số-thực-f64-không-phải-để-tính-tiền">7. Số thực: <code>f64</code> không phải để tính tiền<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-số-thực-f64-không-phải-để-tính-tiền" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Chạy thật:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0.1</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> +</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0.2</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">                               // 0.30000000000000004</span></span>
+<span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0.1</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> +</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0.2</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ==</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0.3</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">                        // false</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0.1</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">f64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> +</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0.2</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> -</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 0.3</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">abs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() &lt; </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">f64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">EPSILON</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">   // true  (so sánh theo ngưỡng)</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">f64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">NAN</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ==</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> f64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">NAN</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">                    // false   (NaN không bằng chính nó)</span></span></code></pre></figure>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Compiler cảnh báo <code>NaN == NaN</code></p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Viết trần <code>f64::NAN == f64::NAN</code> bị lint <code>invalid_nan_comparisons</code> cảnh báo (nên dùng <code>.is_nan()</code>). Đây là lý do <code>f64</code> <strong>không</strong> <code>Eq</code>/<code>Ord</code>/<code>Hash</code> (Bài 3c, Bài 4b): <code>sort</code> cần <code>sort_by(f64::total_cmp)</code> — chạy thật: <code>[2.5, -1.0, 9.0]</code> → <code>[-1.0, 2.5, 9.0]</code>.</p>
+</div>
+</blockquote>
+<p><strong>Với tiền/số lượng nghiệp vụ:</strong> dùng <strong>số nguyên đơn vị nhỏ nhất</strong> (<code>i64</code> đồng/xu) hoặc kiểu decimal chuyên dụng; so sánh float chỉ theo ngưỡng. Chia/làm tròn tiền cần quy tắc làm tròn nghiệp vụ tường minh (không <code>as</code>).</p>
+<hr/>
+<h2 id="8-parse--format-số-những-điều-bất-ngờ">8. Parse &amp; format số: những điều bất ngờ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-parse--format-số-những-điều-bất-ngờ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Chạy thật:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Biểu thức</th><th>Kết quả</th><th>Nhận xét</th></tr></thead><tbody><tr><td><code>&quot;  42 &quot;.parse::&lt;i32>()</code></td><td><code>Err</code></td><td><strong>không tự trim</strong> — <code>.trim().parse()</code></td></tr><tr><td><code>&quot;+5&quot;.parse::&lt;i32>()</code></td><td><code>Ok(5)</code></td><td>dấu <code>+</code> được chấp nhận</td></tr><tr><td><code>&quot;1_000&quot;.parse::&lt;i32>()</code></td><td><code>Err</code></td><td>dấu gạch dưới chỉ hợp lệ trong <strong>literal</strong> source code</td></tr><tr><td><code>i64::from_str_radix(&quot;ff&quot;, 16)</code></td><td><code>Ok(255)</code></td><td>cơ số khác</td></tr><tr><td><code>format!(&quot;{:>8.2}&quot;, 3.14159)</code></td><td><code>&quot;    3.14&quot;</code></td><td>căn phải, 2 chữ số thập phân</td></tr><tr><td><code>format!(&quot;{:08b}&quot;, 5u8)</code> / <code>{:#x}</code> / <code>{:+}</code></td><td><code>00000101</code> / <code>0xff</code> / <code>+7</code></td><td>nhị phân đệm 0 / hex có tiền tố / luôn kèm dấu</td></tr></tbody></table></div>
+<hr/>
+<h2 id="9-thực-chiến-pdms-tên-hồ-sơ-độ-dài-cột-số-trang-số-tiền">9. Thực chiến PDMS: tên hồ sơ, độ dài cột, số trang, số tiền<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-thực-chiến-pdms-tên-hồ-sơ-độ-dài-cột-số-trang-số-tiền" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// 1) Giới hạn độ dài tên hồ sơ theo KÝ TỰ (cột VARCHAR(255) của PostgreSQL đếm ký tự, không phải byte)</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> title_ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(t</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { t</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">chars</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">count</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&lt;=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 255</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> }     </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// KHÔNG dùng t.len()</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// 2) Chuẩn hóa số tiền nhập &quot;1,234,567&quot; → &quot;1234567&quot; mà không cấp phát khi không cần</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> normalize_currency</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Cow</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;'</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">_</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">str</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    if</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">contains</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">','</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Cow</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Owned</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">replace</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">','</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)) } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">else</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Cow</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Borrowed</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(s) }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// normalize_currency(&quot;1,234,567&quot;) == &quot;1234567&quot;;  normalize_currency(&quot;1234&quot;) là Borrowed  (đã chạy thật)</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// 3) Cộng số trang tổng của lô hồ sơ, không để wrap im lặng ở release</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> safe_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(a</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> { a</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">checked_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(b) }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> clamp_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(a</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> u32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { a</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">saturating_add</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(b) }</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// safe_add(u32::MAX, 1) == None ;  clamp_add(u32::MAX, 1) == 4294967295   (đã chạy thật)</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// 4) So khớp tên file tiếng Việt từ nhiều nguồn: chuẩn hóa NFC trước khi so sánh/băm</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">//    (crate `unicode-normalization` — chưa tra phiên bản; mục 2.1 giải thích vì sao)</span></span></code></pre></figure>
+<p>Ba nguyên tắc rút ra: <strong>đếm theo ký tự (hoặc grapheme) khi liên quan giới hạn hiển thị/cột DB</strong>; <strong>chuẩn hóa Unicode trước khi so sánh khóa văn bản</strong>; <strong>không bao giờ để <code>+</code> trần quyết định tính đúng của số liệu tài chính/đối soát</strong>.</p>
+<hr/>
+<h2 id="10-java--go-mapping">10. Java / Go mapping<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-java--go-mapping" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Khái niệm</th><th>Java</th><th>Go</th><th>Rust</th></tr></thead><tbody><tr><td>Biểu diễn chuỗi</td><td>UTF-16 (<code>char</code> 16-bit)</td><td>UTF-8 <code>string</code> (byte), <code>rune</code> = code point</td><td>UTF-8 <code>String</code>, <code>char</code> = code point (4 byte)</td></tr><tr><td>“Độ dài”</td><td><code>length()</code> = code unit</td><td><code>len(s)</code> = byte; <code>utf8.RuneCountInString</code></td><td><code>len()</code> = byte; <code>chars().count()</code></td></tr><tr><td>Index</td><td><code>charAt(i)</code> O(1) (có thể cắt đôi surrogate)</td><td><code>s[i]</code> = <strong>byte</strong> (không panic, có thể cắt đôi rune)</td><td>cấm <code>s[i]</code>; slice kiểm ranh giới → panic</td></tr><tr><td>Chuỗi tùy biến sửa</td><td><code>StringBuilder</code></td><td><code>strings.Builder</code></td><td><code>String</code> (đã là buffer có thể sửa)</td></tr><tr><td>Tránh alloc khi không sửa</td><td>khó</td><td>slice string dùng chung</td><td><code>Cow&lt;str></code></td></tr><tr><td>Tràn <code>int</code></td><td>wrap im lặng</td><td>wrap im lặng</td><td>debug panic / release wrap; <code>checked_*</code> tường minh</td></tr><tr><td>Cast số</td><td>tự động/ép kiểu</td><td>chuyển kiểu tường minh (wrap)</td><td><code>as</code> (wrap/bão hòa) hoặc <code>TryFrom</code></td></tr><tr><td>Chuẩn hóa Unicode</td><td><code>java.text.Normalizer</code> (có sẵn)</td><td><code>golang.org/x/text/unicode/norm</code></td><td>crate ngoài (<code>unicode-normalization</code>)</td></tr></tbody></table></div>
+<blockquote class="callout info" data-callout="info">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Go: <code>s[i]</code> không panic như Rust</p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Go cho <code>s[i]</code> ra <strong>byte</strong>; nên <code>s[0:2]</code> trên chuỗi tiếng Việt có thể cắt đôi ký tự mà không báo gì. Rust chọn panic/<code>Option</code> để bắt lỗi sớm.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="11-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa">11. Pitfalls — lỗi compiler → nguyên nhân → cách sửa<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>(Thông báo lấy từ lần chạy thật trên 1.97.0.)</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Lỗi / hiện tượng</th><th>Nguyên nhân</th><th>Cách sửa</th></tr></thead><tbody><tr><td><code>E0277: the type str cannot be indexed by {integer}</code> (gợi ý <em>use .chars().nth()</em>)</td><td><code>s[0]</code></td><td><code>s.chars().nth(0)</code>, <code>s.get(0..1)</code>, <code>s.as_bytes()[0]</code> (nếu chắc ASCII)</td></tr><tr><td><code>E0308</code> + gợi ý <em>use single quotes</em> (<code>s.chars().next() == Some(&quot;a&quot;)</code>)</td><td>So <code>char</code> với <code>&amp;str</code></td><td><code>Some('a')</code></td></tr><tr><td><code>error: this arithmetic operation will overflow</code> (<code>arithmetic_overflow</code>)</td><td>Tràn số <strong>biết lúc biên dịch</strong></td><td>Sửa logic/kiểu; để test runtime dùng <code>black_box</code>/đầu vào thật</td></tr><tr><td><code>error: literal out of range for u8</code> (<code>overflowing_literals</code>)</td><td><code>let n: u8 = 256;</code></td><td>Dùng kiểu rộng hơn</td></tr><tr><td><code>E0600: cannot apply unary operator - to type u32</code></td><td><code>let n: u32 = -1;</code></td><td>Kiểu có dấu, hoặc <code>u32::MAX</code> nếu muốn “tất cả bit 1”</td></tr><tr><td><code>E0277: cannot add u32 to u8</code> (và <code>E0308</code>)</td><td>Không tự ép kiểu số</td><td><code>u32::from(a) + b</code> (mở rộng không mất dữ liệu)</td></tr><tr><td><code>E0308: mismatched types</code> + <em>consider borrowing here</em> (<code>String + String</code>)</td><td><code>+</code> cần <code>String + &amp;str</code></td><td><code>a + &amp;b</code> hoặc <code>format!(&quot;{a}{b}&quot;)</code></td></tr><tr><td><code>E0369: cannot add &amp;str to &amp;str</code> (<em>string concatenation requires an owned String on the left</em>)</td><td>Cộng hai <code>&amp;str</code></td><td><code>a.to_string() + b</code> / <code>format!</code></td></tr><tr><td><code>E0308</code> (<code>a == 1</code> với <code>a: f64</code>)</td><td>Không so <code>f64</code> với số nguyên</td><td><code>a == 1.0</code> (hoặc so theo ngưỡng)</td></tr><tr><td><code>E0515: cannot return value referencing local variable</code> (<code>Cow::Borrowed(&amp;s)</code>)</td><td>Mượn biến cục bộ rồi trả ra</td><td><code>Cow::Owned(s)</code> hoặc nhận <code>&amp;str</code> từ ngoài</td></tr><tr><td>panic: <code>byte index N is not a char boundary</code> / <code>end byte index 2 is not a char boundary; it is inside 'é'</code></td><td>Cắt giữa ký tự</td><td><code>get(a..b)</code>, <code>char_indices()</code></td></tr><tr><td><strong>Không lỗi, sai âm thầm ở release:</strong> <code>v.len() - 1</code> khi rỗng = <code>18446744073709551615</code></td><td>Tràn <code>usize</code> wrap ở release</td><td><code>checked_sub</code>/<code>saturating_sub</code>/<code>last()</code>; hoặc bật <code>overflow-checks</code></td></tr><tr><td><strong>Không lỗi:</strong> <code>&quot;à&quot; != &quot;à&quot;</code> (NFC vs NFD)</td><td>Hai dạng Unicode khác byte</td><td>Chuẩn hóa NFC trước khi so/băm</td></tr></tbody></table></div>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Cạm bẫy &quot;chỉ kiểm tra ở debug&quot; </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>CI thường chạy test ở <strong>debug</strong> (panic khi tràn) và triển khai <strong>release</strong> (wrap). Hành vi khác nhau hai môi trường = bug chỉ lộ ở production. Hoặc bật <code>overflow-checks</code> cho release, hoặc dùng <code>checked_*</code> ở mọi nơi dữ liệu có thể vượt biên.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="12-performance">12. Performance<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-performance" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Không có benchmark ở bài này; mô hình chi phí:</p>
+<ul>
+<li><code>s.len()</code> <strong>O(1)</strong>; <code>s.chars().count()</code> <strong>O(n)</strong>; <code>s.chars().nth(i)</code> <strong>O(i)</strong>; <code>s.get(a..b)</code> O(1) (chỉ kiểm hai ranh giới).</li>
+<li>UTF-8 ít tốn bộ nhớ cho ASCII (1 byte/ký tự), nhưng tiếng Việt có dấu thường 2–3 byte/ký tự.</li>
+<li><code>String::from_utf8</code> phải <strong>kiểm tra hợp lệ O(n)</strong>; <code>from_utf8_unchecked</code> bỏ kiểm tra nhưng là <code>unsafe</code> — chỉ dùng khi chứng minh được.</li>
+<li><code>to_uppercase</code>/<code>to_lowercase</code>/<code>replace</code> <strong>cấp phát</strong> <code>String</code> mới; <code>Cow</code> giúp tránh khi không đổi gì (xem mục 3). <code>push_str</code> amortized O(1); <code>String::with_capacity</code> giảm tái cấp phát; <code>format!</code> cấp phát mỗi lần — trong vòng nóng dùng <code>write!</code> vào buffer dùng lại.</li>
+<li>Số học số nguyên: ở release, <code>+</code> trần là một lệnh CPU; <code>checked_add</code> thêm một nhánh/cờ — chi phí nhỏ, <strong>phải đo</strong> cho từng vòng nóng; <code>overflow-checks = true</code> thêm kiểm tra cho <strong>mọi</strong> phép toán.</li>
+<li><code>as</code> giữa các số nguyên thường gần như miễn phí; <code>try_from</code> thêm một phép so sánh.</li>
+</ul>
+<p>Đo bằng <code>criterion</code>/<code>divan</code> ở build release trên dữ liệu thật.</p>
+<hr/>
+<h2 id="13-modern-rust-note">13. Modern Rust note<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#13-modern-rust-note" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Cách cũ</th><th>Cách mới</th><th>Ghi chú</th></tr></thead><tbody><tr><td><code>s.chars().nth(i).unwrap()</code> rải rác</td><td><code>s.get(a..b)</code> / <code>char_indices</code> / chuẩn hóa dữ liệu trước</td><td>Tránh O(n) lặp và <code>unwrap</code></td></tr><tr><td><code>x as u8</code> trong logic nghiệp vụ</td><td><code>u8::try_from(x)?</code></td><td>Xem Bài 3c</td></tr><tr><td>Tự viết kiểm tra tràn thủ công</td><td><code>checked_*</code> / <code>overflowing_*</code></td><td>Lâu đời</td></tr><tr><td><code>match a.checked_sub(b) { Some(v) => v, None => return … }</code></td><td><code>let Some(v) = a.checked_sub(b) else { return … };</code></td><td><code>let-else</code> (1.65) — Bài 3b</td></tr><tr><td>Giữ <code>x.map_or(true, …)</code> cho Option số</td><td><code>is_none_or</code></td><td>1.82 (kiến thức nền)</td></tr></tbody></table></div>
+<blockquote class="callout info" data-callout="info">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Rust 1.98 và <code>NumBuffer</code></p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Từ 1.98, <code>core::fmt::NumBuffer</code> + <code>format_into</code> cho phép định dạng số nguyên <strong>không cấp phát</strong> — liên quan trực tiếp đến mục 8 (<a href="../Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive">Bài 61</a>). Chưa compile ở bài này. Cũng ở 1.98: các phương thức <code>algebraic_*</code> cho float — <strong>không</strong> dùng cho tiền (Bài 61 mục 2.1).</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="14-cheat-sheet">14. Cheat Sheet<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#14-cheat-sheet" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Vấn đề</th><th>Java</th><th>Rust</th></tr></thead><tbody><tr><td>Index string theo “ký tự”</td><td><code>charAt(i)</code>, luôn O(1)</td><td>Không cho phép trực tiếp; dùng <code>.chars()</code></td></tr><tr><td>Overflow số nguyên</td><td>luôn wrap âm thầm</td><td>panic (debug) / wrap (release) — dùng <code>checked_*</code> để an toàn</td></tr><tr><td>Cast kiểu số</td><td>tự động hoặc ép kiểu, có thể mất dữ liệu âm thầm</td><td><code>as</code> (âm thầm) hoặc <code>TryFrom</code> (an toàn, có Result)</td></tr><tr><td>Tránh alloc thừa khi return string</td><td>khó, thường alloc bừa</td><td><code>Cow&lt;str></code></td></tr><tr><td>Độ dài theo ký tự</td><td><code>codePointCount</code></td><td><code>s.chars().count()</code></td></tr><tr><td>So sánh chuỗi Unicode</td><td><code>Normalizer</code> rồi <code>equals</code></td><td>chuẩn hóa NFC (crate) rồi <code>==</code></td></tr></tbody></table></div>
+<hr/>
+<h2 id="15-bài-tập">15. Bài tập<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#15-bài-tập" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="tầng-1--nhớ">Tầng 1 — Nhớ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tầng-1--nhớ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <ol>
-<li>Viết hàm <code>fn safe_add(a: u32, b: u32) -> Option&lt;u32></code> dùng <code>checked_add</code>, rồi viết bản <code>fn clamp_add(a: u32, b: u32) -> u32</code> dùng <code>saturating_add</code>.</li>
-<li>Thử cắt slice một chuỗi tiếng Việt có dấu ở vị trí byte lẻ (giữa 1 ký tự) và quan sát panic “not a char boundary” để hiểu rõ UTF-8 boundary.</li>
-<li>Viết hàm <code>normalize_currency</code> trả về <code>Cow&lt;str></code> — chỉ alloc <code>Owned</code> khi input chứa dấu phẩy ngăn cách hàng nghìn cần loại bỏ.</li>
-</ol></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-445" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic" data-for="bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic">Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic</a></li><li class="depth-1"><a href="#1-utf-8-internals--tại-sao-s0-không-compile" data-for="1-utf-8-internals--tại-sao-s0-không-compile">1. UTF-8 Internals — tại sao s[0] không compile</a></li><li class="depth-1"><a href="#2-cowstr--clone-on-write-tránh-alloc-thừa" data-for="2-cowstr--clone-on-write-tránh-alloc-thừa">2. Cow&lt;str> — Clone-on-Write, tránh alloc thừa</a></li><li class="depth-1"><a href="#3-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19" data-for="3-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19">3. OsString / CString — khi chạm biên giới OS/FFI (liên hệ Bài 19)</a></li><li class="depth-1"><a href="#4-integer-overflow--khác-biệt-sống-còn-với-java" data-for="4-integer-overflow--khác-biệt-sống-còn-với-java">4. Integer Overflow — khác biệt sống còn với Java</a></li><li class="depth-1"><a href="#5-cast-as--con-dao-hai-lưỡi" data-for="5-cast-as--con-dao-hai-lưỡi">5. Cast as — con dao hai lưỡi</a></li><li class="depth-1"><a href="#6-cheat-sheet" data-for="6-cheat-sheet">6. Cheat Sheet</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Rust-Zero-To-Hero/Lộ-trình-Tổng-quan" class="internal">Lộ-trình-Tổng-quan</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+<li><code>&quot;héllo&quot;.len()</code> và <code>&quot;héllo&quot;.chars().count()</code> bằng bao nhiêu? Vì sao khác?</li>
+<li>Kể tên 4 họ method xử lý tràn số và hành vi mỗi họ.</li>
+<li><code>as</code> có bao giờ panic không?</li>
+</ol>
+<h3 id="tầng-2--hiểu">Tầng 2 — Hiểu<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tầng-2--hiểu" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="4">
+<li>Giải thích vì sao <code>let x: u8 = 255; let y = x + 1;</code> <strong>không biên dịch</strong> (khác với kỳ vọng “panic lúc chạy”). Làm thế nào để quan sát panic thật?</li>
+<li><code>&quot;\u{e0}&quot; == &quot;a\u{0300}&quot;</code> là <code>true</code> hay <code>false</code>? Hệ quả khi dùng chuỗi này làm key <code>HashMap</code>?</li>
+<li>Vì sao <code>v.len() - 1</code> trên Vec rỗng nguy hiểm hơn ở release? Nêu 2 cách sửa.</li>
+</ol>
+<h3 id="tầng-3--áp-dụng">Tầng 3 — Áp dụng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tầng-3--áp-dụng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="7">
+<li><em>(bài tập gốc)</em> Viết hàm <code>fn safe_add(a: u32, b: u32) -> Option&lt;u32></code> dùng <code>checked_add</code>, rồi viết bản <code>fn clamp_add(a: u32, b: u32) -> u32</code> dùng <code>saturating_add</code>.</li>
+<li><em>(bài tập gốc)</em> Thử cắt slice một chuỗi tiếng Việt có dấu ở vị trí byte lẻ (giữa 1 ký tự) và quan sát panic “not a char boundary” để hiểu rõ UTF-8 boundary.</li>
+<li><em>(bài tập gốc)</em> Viết hàm <code>normalize_currency</code> trả về <code>Cow&lt;str></code> — chỉ alloc <code>Owned</code> khi input chứa dấu phẩy ngăn cách hàng nghìn cần loại bỏ.</li>
+<li>Viết <code>fn truncate_chars(s: &amp;str, n: usize) -> &amp;str</code> cắt tối đa <code>n</code> <strong>ký tự</strong> (không panic, không cắt giữa ký tự) bằng <code>char_indices().nth(n)</code>.</li>
+<li>Viết test chứng minh <code>&quot;à&quot;</code> NFC ≠ NFD, rồi (nếu dùng crate chuẩn hóa) chứng minh bằng nhau sau chuẩn hóa. Ghi chú phiên bản crate bạn dùng.</li>
+<li>Chạy cùng một hàm tính tổng <code>u8</code> trên mảng lớn ở <code>cargo test</code> (debug) và <code>cargo test --release</code>; ghi lại sự khác biệt; sau đó bật <code>overflow-checks = true</code> ở release và chạy lại.</li>
+</ol>
+<details>
+<summary>Gợi ý đáp án</summary>
+<ol>
+<li><code>6</code> và <code>5</code> — <code>é</code> chiếm 2 byte.</li>
+<li><code>wrapping_</code> (vòng), <code>checked_</code> (<code>None</code> khi tràn), <code>saturating_</code> (ghim ở biên), <code>overflowing_</code> (giá trị wrap + cờ).</li>
+<li>Không — <code>as</code> luôn “thành công” theo quy tắc bit/bão hòa.</li>
+<li>Compiler biết trước giá trị ⇒ lint <code>arithmetic_overflow</code> (deny). Dùng giá trị chạy lúc runtime (đầu vào) hoặc <code>black_box</code>.</li>
+<li><code>false</code>; hai khóa trông giống nhau nhưng khác nhau trong map ⇒ tra không ra; chuẩn hóa NFC trước.</li>
+<li><code>usize</code> wrap thành <code>usize::MAX</code> ở release. Sửa: <code>checked_sub(1)</code>, <code>saturating_sub(1)</code>, <code>last()</code>, hoặc bật <code>overflow-checks</code>.</li>
+<li><code>a.checked_add(b)</code>; <code>a.saturating_add(b)</code>.</li>
+<li><code>let s = &quot;chào bạn&quot;; &amp;s[0..3]</code> → panic; <code>s.get(0..3)</code> → <code>None</code>.</li>
+<li>Xem mục 9 (đã chạy thật).</li>
+<li><code>match s.char_indices().nth(n) { Some((i, _)) => &amp;s[..i], None => s }</code>.</li>
+<li>Xem mục 2.1; crate chưa tra phiên bản.</li>
+<li>Debug: panic; release mặc định: không panic (wrap); <code>overflow-checks = true</code>: panic trở lại.</li>
+</ol>
+</details>
+<h3 id="tự-kiểm-tra">Tự kiểm tra<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tự-kiểm-tra" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi phân biệt được byte / <code>char</code> / grapheme và biết <code>len()</code> đếm cái nào.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi giải thích được vì sao <code>s[i]</code> bị cấm và chọn đúng <code>get</code>/<code>chars()</code>/<code>char_indices()</code>.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết debug panic, release wrap, và chọn đúng <code>checked_/saturating_/wrapping_</code>.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi dùng <code>TryFrom</code> thay <code>as</code> trong logic nghiệp vụ và không dùng <code>f64</code> cho tiền.</li>
+</ul>
+<hr/>
+<h2 id="-liên-quan">🔗 Liên quan<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#-liên-quan" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>← <a href="../Rust-Zero-To-Hero/Bai-4b-Collections-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-4b-Collections-Deep-Dive">Bài 4b</a> · → <a href="../Rust-Zero-To-Hero/Bai-5-Lifetimes" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-5-Lifetimes">Bài 5: Lifetimes</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-3c-Standard-Traits-Conversions" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-3c-Standard-Traits-Conversions">Bài 3c</a> — <code>TryFrom</code>, <code>as</code> · <a href="../Rust-Zero-To-Hero/Bai-3d-Operator-Overloading" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-3d-Operator-Overloading">Bài 3d</a> — newtype tiền, <code>checked_add</code></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-19-Unsafe-FFI" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-19-Unsafe-FFI">Bài 19: Unsafe &amp; FFI</a> — <code>CString</code>, <code>from_utf8_unchecked</code></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-60-Edition-2024-Modern-Rust-Idioms">Bài 60</a> · <a href="../Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-61-Rust-1.98-to-1.100-Deep-Dive">Bài 61</a></li>
+</ul></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-445" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic" data-for="bài-4c-string--numeric-internals--vì-sao-s0-không-compile-và-i32--1-có-thể-panic">Bài 4c: String &amp; Numeric Internals — Vì sao s[0] không compile và i32 + 1 có thể panic</a></li><li class="depth-1"><a href="#1-bức-tranh-lớn" data-for="1-bức-tranh-lớn">1. Bức tranh lớn</a></li><li class="depth-1"><a href="#2-utf-8-internals--tại-sao-s0-không-compile" data-for="2-utf-8-internals--tại-sao-s0-không-compile">2. UTF-8 Internals — tại sao s[0] không compile</a></li><li class="depth-2"><a href="#21-ba-đơn-vị-byte--char--grapheme" data-for="21-ba-đơn-vị-byte--char--grapheme">2.1 Ba đơn vị: byte ≠ char ≠ grapheme</a></li><li class="depth-2"><a href="#22-đổi-hoathường-theo-unicode-không-phải-theo-byte" data-for="22-đổi-hoathường-theo-unicode-không-phải-theo-byte">2.2 Đổi hoa/thường theo Unicode, không phải theo byte</a></li><li class="depth-2"><a href="#23-tạo-string-từ-byte-có-thể-thất-bại" data-for="23-tạo-string-từ-byte-có-thể-thất-bại">2.3 Tạo String từ byte: có thể thất bại</a></li><li class="depth-1"><a href="#3-cowstr--clone-on-write-tránh-alloc-thừa" data-for="3-cowstr--clone-on-write-tránh-alloc-thừa">3. Cow&lt;str> — Clone-on-Write, tránh alloc thừa</a></li><li class="depth-1"><a href="#4-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19" data-for="4-osstring--cstring--khi-chạm-biên-giới-osffi-liên-hệ-bài-19">4. OsString / CString — khi chạm biên giới OS/FFI (liên hệ Bài 19)</a></li><li class="depth-1"><a href="#5-integer-overflow--khác-biệt-sống-còn-với-java" data-for="5-integer-overflow--khác-biệt-sống-còn-với-java">5. Integer Overflow — khác biệt sống còn với Java</a></li><li class="depth-2"><a href="#51-các-góc-khuất-khác" data-for="51-các-góc-khuất-khác">5.1 Các góc khuất khác</a></li><li class="depth-2"><a href="#52-bật-kiểm-tra-tràn-ở-release" data-for="52-bật-kiểm-tra-tràn-ở-release">5.2 Bật kiểm tra tràn ở release</a></li><li class="depth-1"><a href="#6-cast-as--con-dao-hai-lưỡi" data-for="6-cast-as--con-dao-hai-lưỡi">6. Cast as — con dao hai lưỡi</a></li><li class="depth-1"><a href="#7-số-thực-f64-không-phải-để-tính-tiền" data-for="7-số-thực-f64-không-phải-để-tính-tiền">7. Số thực: f64 không phải để tính tiền</a></li><li class="depth-1"><a href="#8-parse--format-số-những-điều-bất-ngờ" data-for="8-parse--format-số-những-điều-bất-ngờ">8. Parse &amp; format số: những điều bất ngờ</a></li><li class="depth-1"><a href="#9-thực-chiến-pdms-tên-hồ-sơ-độ-dài-cột-số-trang-số-tiền" data-for="9-thực-chiến-pdms-tên-hồ-sơ-độ-dài-cột-số-trang-số-tiền">9. Thực chiến PDMS: tên hồ sơ, độ dài cột, số trang, số tiền</a></li><li class="depth-1"><a href="#10-java--go-mapping" data-for="10-java--go-mapping">10. Java / Go mapping</a></li><li class="depth-1"><a href="#11-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa" data-for="11-pitfalls--lỗi-compiler--nguyên-nhân--cách-sửa">11. Pitfalls — lỗi compiler → nguyên nhân → cách sửa</a></li><li class="depth-1"><a href="#12-performance" data-for="12-performance">12. Performance</a></li><li class="depth-1"><a href="#13-modern-rust-note" data-for="13-modern-rust-note">13. Modern Rust note</a></li><li class="depth-1"><a href="#14-cheat-sheet" data-for="14-cheat-sheet">14. Cheat Sheet</a></li><li class="depth-1"><a href="#15-bài-tập" data-for="15-bài-tập">15. Bài tập</a></li><li class="depth-2"><a href="#tầng-1--nhớ" data-for="tầng-1--nhớ">Tầng 1 — Nhớ</a></li><li class="depth-2"><a href="#tầng-2--hiểu" data-for="tầng-2--hiểu">Tầng 2 — Hiểu</a></li><li class="depth-2"><a href="#tầng-3--áp-dụng" data-for="tầng-3--áp-dụng">Tầng 3 — Áp dụng</a></li><li class="depth-2"><a href="#tự-kiểm-tra" data-for="tự-kiểm-tra">Tự kiểm tra</a></li><li class="depth-1"><a href="#-liên-quan" data-for="-liên-quan">🔗 Liên quan</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance" class="internal">Bai-17-Zero-Cost-Performance</a></li><li><a href="../Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing" class="internal">Bai-23c-CI-MSRV-Fuzzing</a></li><li><a href="../Rust-Zero-To-Hero/Bai-4-Error-Handling-Collections" class="internal">Bai-4-Error-Handling-Collections</a></li><li><a href="../Rust-Zero-To-Hero/Bai-4b-Collections-Deep-Dive" class="internal">Bai-4b-Collections-Deep-Dive</a></li><li><a href="../Rust-Zero-To-Hero/Bai-5-Lifetimes" class="internal">Bai-5-Lifetimes</a></li><li><a href="../Rust-Zero-To-Hero/Bai-7-Closures-Iterators" class="internal">Bai-7-Closures-Iterators</a></li><li><a href="../Rust-Zero-To-Hero/Lộ-trình-Tổng-quan" class="internal">Lộ-trình-Tổng-quan</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
                 s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
                 c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
                 C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829

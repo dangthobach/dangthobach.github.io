@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr"><head><title>Bai-22-Advanced-Concurrency</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-22-Advanced-Concurrency"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-22-Advanced-Concurrency"/><meta name="twitter:description" content="Bài 22: Advanced Concurrency — Atomics, Lock-free &amp; Rayon Java dev context: Java concurrent package có AtomicLong, ConcurrentHashMap, ForkJoinPool."/><meta property="og:description" content="Bài 22: Advanced Concurrency — Atomics, Lock-free &amp; Rayon Java dev context: Java concurrent package có AtomicLong, ConcurrentHashMap, ForkJoinPool."/><meta property="og:image:alt" content="Bài 22: Advanced Concurrency — Atomics, Lock-free &amp; Rayon Java dev context: Java concurrent package có AtomicLong, ConcurrentHashMap, ForkJoinPool."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 22: Advanced Concurrency — Atomics, Lock-free &amp; Rayon Java dev context: Java concurrent package có AtomicLong, ConcurrentHashMap, ForkJoinPool."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+<html lang="en" dir="ltr"><head><title>Bai-22-Advanced-Concurrency</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM Plex Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="Bai-22-Advanced-Concurrency"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Bai-22-Advanced-Concurrency"/><meta name="twitter:description" content="Bài 22: Advanced Concurrency — Atomics, Lock-free, Rayon &amp; Actor Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng ngày 22/12/2026 với rustc/cargo 1.97.0 (Edition 2024), rayon 1.12.0, crossbeam 0.8.5, parking_lot 0.13.0, tokio 1.55.0."/><meta property="og:description" content="Bài 22: Advanced Concurrency — Atomics, Lock-free, Rayon &amp; Actor Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng ngày 22/12/2026 với rustc/cargo 1.97.0 (Edition 2024), rayon 1.12.0, crossbeam 0.8.5, parking_lot 0.13.0, tokio 1.55.0."/><meta property="og:image:alt" content="Bài 22: Advanced Concurrency — Atomics, Lock-free, Rayon &amp; Actor Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng ngày 22/12/2026 với rustc/cargo 1.97.0 (Edition 2024), rayon 1.12.0, crossbeam 0.8.5, parking_lot 0.13.0, tokio 1.55.0."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency"/><link rel="icon" href="../static/icon.png"/><meta name="description" content="Bài 22: Advanced Concurrency — Atomics, Lock-free, Rayon &amp; Actor Phiên bản &amp; phạm vi kiểm chứng Kiểm chứng ngày 22/12/2026 với rustc/cargo 1.97.0 (Edition 2024), rayon 1.12.0, crossbeam 0.8.5, parking_lot 0.13.0, tokio 1.55.0."/><meta name="generator" content="Quartz"/><link href="../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
   position: absolute;
   display: flex;
   float: right;
@@ -115,29 +115,115 @@ pre:hover > .expand-button {
   padding: 0 12px;
   font-size: 14px;
 }
-/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-909"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-909" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 22 Advanced Concurrency</a></div></nav><h1 class="article-title">Bai-22-Advanced-Concurrency</h1><p show-comma="true" class="content-meta"><time datetime="2026-04-12T00:00:00.000Z">Apr 12, 2026</time><span>6 min read</span></p></div></div><article class="popover-hint"><h1 id="bài-22-advanced-concurrency--atomics-lock-free--rayon">Bài 22: Advanced Concurrency — Atomics, Lock-free &amp; Rayon<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-22-advanced-concurrency--atomics-lock-free--rayon" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgb3BhY2l0eTogMDtcbiAgdHJhbnNpdGlvbjogMC4ycztcblxuICAmID4gc3ZnIHtcbiAgICBmaWxsOiB2YXIoLS1saWdodCk7XG4gICAgZmlsdGVyOiBjb250cmFzdCgwLjMpO1xuICB9XG5cbiAgJjpob3ZlciB7XG4gICAgY3Vyc29yOiBwb2ludGVyO1xuICAgIGJvcmRlci1jb2xvcjogdmFyKC0tc2Vjb25kYXJ5KTtcbiAgfVxuXG4gICY6Zm9jdXMge1xuICAgIG91dGxpbmU6IDA7XG4gIH1cbn1cblxucHJlIHtcbiAgJjpob3ZlciA+IC5leHBhbmQtYnV0dG9uIHtcbiAgICBvcGFjaXR5OiAxO1xuICAgIHRyYW5zaXRpb246IDAuMnM7XG4gIH1cbn1cblxuI21lcm1haWQtY29udGFpbmVyIHtcbiAgcG9zaXRpb246IGZpeGVkO1xuICBjb250YWluOiBsYXlvdXQ7XG4gIHotaW5kZXg6IDk5OTtcbiAgbGVmdDogMDtcbiAgdG9wOiAwO1xuICB3aWR0aDogMTAwdnc7XG4gIGhlaWdodDogMTAwdmg7XG4gIG92ZXJmbG93OiBoaWRkZW47XG4gIGRpc3BsYXk6IG5vbmU7XG4gIGJhY2tkcm9wLWZpbHRlcjogYmx1cig0cHgpO1xuICBiYWNrZ3JvdW5kOiByZ2JhKDAsIDAsIDAsIDAuNSk7XG5cbiAgJi5hY3RpdmUge1xuICAgIGRpc3BsYXk6IGlubGluZS1ibG9jaztcbiAgfVxuXG4gICYgPiAjbWVybWFpZC1zcGFjZSB7XG4gICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gICAgYm9yZGVyLXJhZGl1czogNXB4O1xuICAgIHBvc2l0aW9uOiBmaXhlZDtcbiAgICB0b3A6IDUwJTtcbiAgICBsZWZ0OiA1MCU7XG4gICAgdHJhbnNmb3JtOiB0cmFuc2xhdGUoLTUwJSwgLTUwJSk7XG4gICAgaGVpZ2h0OiA4MHZoO1xuICAgIHdpZHRoOiA4MHZ3O1xuICAgIG92ZXJmbG93OiBoaWRkZW47XG5cbiAgICAmID4gLm1lcm1haWQtY29udGVudCB7XG4gICAgICBwb3NpdGlvbjogcmVsYXRpdmU7XG4gICAgICB0cmFuc2Zvcm0tb3JpZ2luOiAwIDA7XG4gICAgICB0cmFuc2l0aW9uOiB0cmFuc2Zvcm0gMC4xcyBlYXNlO1xuICAgICAgb3ZlcmZsb3c6IHZpc2libGU7XG4gICAgICBtaW4taGVpZ2h0OiAyMDBweDtcbiAgICAgIG1pbi13aWR0aDogMjAwcHg7XG5cbiAgICAgIHByZSB7XG4gICAgICAgIG1hcmdpbjogMDtcbiAgICAgICAgYm9yZGVyOiBub25lO1xuICAgICAgfVxuXG4gICAgICBzdmcge1xuICAgICAgICBtYXgtd2lkdGg6IG5vbmU7XG4gICAgICAgIGhlaWdodDogYXV0bztcbiAgICAgIH1cbiAgICB9XG5cbiAgICAmID4gLm1lcm1haWQtY29udHJvbHMge1xuICAgICAgcG9zaXRpb246IGFic29sdXRlO1xuICAgICAgYm90dG9tOiAyMHB4O1xuICAgICAgcmlnaHQ6IDIwcHg7XG4gICAgICBkaXNwbGF5OiBmbGV4O1xuICAgICAgZ2FwOiA4cHg7XG4gICAgICBwYWRkaW5nOiA4cHg7XG4gICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgYm9yZGVyLXJhZGl1czogNnB4O1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiA0cHg7XG4gICAgICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICAgICAgZm9udC1zaXplOiAxNnB4O1xuICAgICAgICBmb250LWZhbWlseTogdmFyKC0tYm9keUZvbnQpO1xuICAgICAgICB0cmFuc2l0aW9uOiBhbGwgMC4ycyBlYXNlO1xuXG4gICAgICAgICY6aG92ZXIge1xuICAgICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIH1cblxuICAgICAgICAmOmFjdGl2ZSB7XG4gICAgICAgICAgdHJhbnNmb3JtOiB0cmFuc2xhdGVZKDFweCk7XG4gICAgICAgIH1cblxuICAgICAgICAvLyBTdHlsZSB0aGUgcmVzZXQgYnV0dG9uIGRpZmZlcmVudGx5XG4gICAgICAgICY6bnRoLWNoaWxkKDIpIHtcbiAgICAgICAgICB3aWR0aDogYXV0bztcbiAgICAgICAgICBwYWRkaW5nOiAwIDEycHg7XG4gICAgICAgICAgZm9udC1zaXplOiAxNHB4O1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuICB9XG59XG4iXX0= */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Rust-Zero-To-Hero/Bai-22-Advanced-Concurrency"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href=".." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Focus</strong><small>Dashboard &amp; current work</small></span></a><a href="../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../JVM-Frameworks-2026" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Study tracks</strong><small>Structured learning paths</small></span></a><a href="../_inbox" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z"></path><path d="M4 14h4l2 3h4l2-3h4"></path></svg></span><span class="research-nav-copy"><strong>Research inbox</strong><small>Capture &amp; distillation queue</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-912"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-912" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../Rust-Zero-To-Hero/">Rust Zero To Hero</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Bai 22 Advanced Concurrency</a></div></nav><h1 class="article-title">Bai-22-Advanced-Concurrency</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-22T00:00:00.000Z">Dec 22, 2026</time><span>24 min read</span></p><ul class="tags"><li><a href="../tags/depth-pass" class="internal tag-link">depth-pass</a></li><li><a href="../tags/rust" class="internal tag-link">rust</a></li><li><a href="../tags/concurrency" class="internal tag-link">concurrency</a></li><li><a href="../tags/atomics" class="internal tag-link">atomics</a></li><li><a href="../tags/rayon" class="internal tag-link">rayon</a></li><li><a href="../tags/actor" class="internal tag-link">actor</a></li></ul></div></div><article class="popover-hint"><h1 id="bài-22-advanced-concurrency--atomics-lock-free-rayon--actor">Bài 22: Advanced Concurrency — Atomics, Lock-free, Rayon &amp; Actor<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bài-22-advanced-concurrency--atomics-lock-free-rayon--actor" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+<blockquote class="callout info" data-callout="info">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Phiên bản &amp; phạm vi kiểm chứng </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Kiểm chứng ngày 22/12/2026 với <strong>rustc/cargo 1.97.0 (Edition 2024)</strong>, <code>rayon 1.12.0</code>, <code>crossbeam 0.8.5</code>, <code>parking_lot 0.13.0</code>, <code>tokio 1.55.0</code>. Máy đo: <strong>x86-64, 2 core, không GPU</strong>. Mọi con số trong bài là <strong>đo thật trên máy này</strong> (nhãn <code>[đo]</code>); con số nào không đo được sẽ ghi <code>[chưa chạy]</code> hoặc <code>[mô hình]</code>. <strong>Miri và loom chưa chạy</strong> — xem §8.</p>
+</div>
+</blockquote>
 <blockquote>
-<p><strong>Java dev context:</strong> Java concurrent package có <code>AtomicLong</code>, <code>ConcurrentHashMap</code>, <code>ForkJoinPool</code>. Rust có equivalents nhưng với ownership model rõ ràng hơn và không có GC interference. Bài này cover: memory ordering, lock-free patterns, và CPU-bound parallelism với rayon.</p>
+<p><strong>Java dev context:</strong> <code>AtomicLong</code>, <code>ConcurrentHashMap</code>, <code>ForkJoinPool</code>/<code>parallelStream()</code> có tương đương trong Rust, nhưng Rust bắt bạn <strong>nói rõ</strong> memory ordering và dùng type system (<code>Send</code>/<code>Sync</code>) để chặn data race lúc compile. Bài này: memory ordering, lock-free, rayon (CPU-bound), actor, thread-local.</p>
+</blockquote>
+<p><strong>Mục tiêu sau bài:</strong></p>
+<ul>
+<li>Chọn đúng <code>Ordering</code> và <strong>giải thích được</strong> vì sao, thay vì “cứ SeqCst cho chắc”.</li>
+<li>Đọc assembly để biết <code>Ordering</code> tốn gì thật trên x86-64.</li>
+<li>Viết (và biết giới hạn của) một lock-free stack đúng <code>Send/Sync</code>, có <code>Drop</code>.</li>
+<li>Dùng rayon đúng chỗ, không chặn tokio worker.</li>
+<li>Dùng actor và <code>thread_local!</code> mà không dẫm bẫy <code>.await</code>.</li>
+</ul>
+<p><strong>Điều kiện tiên quyết:</strong> <a href="../Rust-Zero-To-Hero/Bai-9-Async-Tokio" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9-Async-Tokio">Bài 9</a>, <a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced">Bài 9b</a>, <a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Bài 21</a> (Waker, scheduler), <a href="../Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance">Bài 17</a> (cách đo performance).</p>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính so với bản 12/04/2026 </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Bản cũ có các điểm sai/thiếu — bản này giữ nội dung gốc nhưng sửa:</p>
+<ol>
+<li><strong>“Java <code>volatile</code>/<code>synchronized</code> = Sequential Consistency”</strong> — chỉ gần đúng cho <code>volatile</code>. <code>synchronized</code> đảm bảo <em>mutual exclusion + happens-before</em>, không phải “SC của từng biến”. Java 9+ còn có <code>VarHandle</code> với chế độ acquire/release/opaque giống Rust (§1.4).</li>
+<li><strong>“Acquire: thấy mọi write xảy ra trước Release ở thread khác”</strong> — thiếu điều kiện: chỉ khi Acquire <strong>đọc đúng giá trị mà Release đó đã ghi</strong> (hoặc một giá trị trong <em>release sequence</em> của nó).</li>
+<li><strong>“SeqCst chậm hơn Relaxed ~3–5×”</strong> — <strong>sai là quy luật chung</strong>. Đo trên x86-64: <code>fetch_add</code> Relaxed/AcqRel/SeqCst biên dịch ra <strong>cùng một lệnh</strong> <code>lock xadd</code>; load Acquire = load SeqCst = <code>mov</code>. Chỉ <strong>store SeqCst</strong> đắt (<code>xchg</code>): đo được <strong>14×</strong> so với Release (§2).</li>
+<li><strong>“MPSC queue đơn giản”</strong> — thực ra là một <em>push-only Treiber stack</em>: không phải queue, không MPSC, <strong>không có <code>pop</code>, không có <code>Drop</code> (rò rỉ), và chấp nhận <code>Send</code>/<code>Sync</code> cho <code>Rc&lt;i32></code> (UNSOUND)</strong> (§3).</li>
+<li><strong>Rayon <code>1.10</code> và “~50ms vs ~8ms, 6–7× trên 8-core”</strong> — không có nguồn. Rayon hiện là <strong>1.12.0</strong>; trên máy 2 core này speedup thật là <strong>~2.1×</strong> (§4).</li>
+<li>Thiếu: <code>std::thread::scope</code>, mutex poisoning, false sharing, <code>loom</code>/Miri, giới hạn của x86 (TSO che giấu lỗi ordering).</li>
+<li>Thiếu cảnh báo: spinlock <strong>tệ đi</strong> khi số thread > số core (§3.3); <code>thread_local!</code> + <code>.await</code> có thể <strong>mất giá trị</strong> (§6).</li>
+</ol>
+</div>
 </blockquote>
 <hr/>
-<h2 id="1-memory-ordering--điều-java-ẩn-khỏi-bạn">1. Memory Ordering — Điều Java Ẩn Khỏi Bạn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-memory-ordering--điều-java-ẩn-khỏi-bạn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<p><strong>Java <code>volatile</code> và <code>synchronized</code> ẩn đi memory ordering complexity. Rust buộc bạn explicit.</strong></p>
-<pre><code>CPU modern không execute instructions theo thứ tự bạn viết.
-Cả compiler và CPU reorder instructions để optimize.
-Memory ordering constraints tell compiler/CPU: &quot;đừng reorder qua đây&quot;
+<h2 id="1-bức-tranh-lớn-memory-ordering">1. Bức tranh lớn: Memory Ordering<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-bức-tranh-lớn-memory-ordering" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="11-vì-sao-cần-ordering">1.1 Vì sao cần ordering?<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-vì-sao-cần-ordering" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>CPU và compiler <strong>sắp xếp lại</strong> lệnh để chạy nhanh hơn; mỗi core có store buffer/cache riêng nên thread khác có thể thấy các write <strong>theo thứ tự khác</strong> thứ tự bạn viết. <code>Ordering</code> là hợp đồng: “ở điểm này, đừng reorder và hãy làm write của tôi visible”.</p>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart LR\n    subgraph T1[Thread 1 - producer]\n      A[\&quot;data = 42  (non-atomic)\&quot;] --> B[\&quot;READY.store(true, Release)\&quot;]\n    end\n    subgraph T2[Thread 2 - consumer]\n      C[\&quot;while !READY.load(Acquire)\&quot;] --> D[\&quot;đọc data == 42 ✅\&quot;]\n    end\n    B -- \&quot;synchronizes-with&lt;br/>(Acquire đọc đúng giá trị Release ghi)\&quot; --> C&quot;">flowchart LR
+    subgraph T1[Thread 1 - producer]
+      A[&quot;data = 42  (non-atomic)&quot;] --> B[&quot;READY.store(true, Release)&quot;]
+    end
+    subgraph T2[Thread 2 - consumer]
+      C[&quot;while !READY.load(Acquire)&quot;] --> D[&quot;đọc data == 42 ✅&quot;]
+    end
+    B -- &quot;synchronizes-with&lt;br/>(Acquire đọc đúng giá trị Release ghi)&quot; --> C
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<p>Quy tắc vàng: <strong>Release store + Acquire load trên cùng một atomic, đọc đúng giá trị đó ⇒ mọi write trước Release đều visible sau Acquire</strong> (quan hệ <em>happens-before</em>).</p>
+<h3 id="12-các-ordering-giữ-nguyên-bảng-cũ-đã-chỉnh">1.2 Các Ordering (giữ nguyên bảng cũ, đã chỉnh)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-các-ordering-giữ-nguyên-bảng-cũ-đã-chỉnh" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 
-Java:
-  volatile    → Sequential Consistency (strong, mọi thread thấy cùng order)
-  synchronized → Sequential Consistency
-  Java hide complexity phía sau
 
-Rust Ordering enum:
-  Relaxed    → Không constraint, chỉ atomic operation
-  Acquire    → Load: thấy mọi write xảy ra trước Release ở thread khác
-  Release    → Store: mọi write trước đây visible cho Acquire sau này
-  AcqRel     → Acquire + Release (cho read-modify-write: compare_exchange)
-  SeqCst     → Strongest: global total order — giống Java volatile
-</code></pre>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Ordering</th><th>Áp dụng cho</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><code>Relaxed</code></td><td>load/store/RMW</td><td>Chỉ atomicity; <strong>không</strong> ràng buộc với dữ liệu khác</td></tr><tr><td><code>Acquire</code></td><td><strong>load</strong> (và phần load của RMW)</td><td>Sau nó thấy mọi write trước <strong>Release mà nó đọc từ</strong></td></tr><tr><td><code>Release</code></td><td><strong>store</strong> (và phần store của RMW)</td><td>Mọi write trước nó visible cho Acquire tương ứng</td></tr><tr><td><code>AcqRel</code></td><td><strong>RMW</strong> (<code>fetch_*</code>, <code>compare_exchange</code>, <code>swap</code>)</td><td>Acquire + Release</td></tr><tr><td><code>SeqCst</code></td><td>mọi loại</td><td>Acquire/Release <strong>+</strong> một thứ tự toàn cục duy nhất cho mọi thao tác SeqCst</td></tr></tbody></table></div>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall: ordering sai chỗ → lỗi biên dịch/panic (đã chạy) </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ul>
+<li><code>x.load(Ordering::Release)</code> → lint lỗi <code>atomic loads cannot have Release or AcqRel ordering</code>.</li>
+<li><code>x.store(v, Ordering::Acquire)</code> → <code>atomic stores cannot have Acquire or AcqRel ordering</code>.</li>
+<li><code>compare_exchange(.., SeqCst, AcqRel)</code> → <code>failure ordering may not be Release or AcqRel, since a failed compare_exchange does not result in a write</code>.</li>
+<li>Nếu ordering <strong>không phải hằng</strong> (đi qua <code>black_box</code>) thì lint không bắt được, lúc chạy <strong>panic</strong>: <code>there is no such thing as a release load</code>. Đây là lý do nên truyền <code>Ordering</code> bằng hằng.</li>
+</ul>
+</div>
+</blockquote>
+<h3 id="13-counter--spinlock-code-cũ-giữ-nguyên">1.3 Counter &amp; spinlock (code cũ, giữ nguyên)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#13-counter--spinlock-code-cũ-giữ-nguyên" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">atomic</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">AtomicBool</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">AtomicI64</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">AtomicUsize</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
 <span data-line> </span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Counter thread-safe KHÔNG dùng Mutex</span></span>
@@ -174,32 +260,207 @@ Rust Ordering enum:
 <span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">        self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">locked</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">store</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">false</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Release</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">); </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// release — visible to next acquirer</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
-<hr/>
-<h2 id="2-ordering-decision-guide">2. Ordering Decision Guide<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-ordering-decision-guide" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<pre><code>Chọn Ordering theo use case:
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Bổ sung: <code>SpinLock</code> ở trên chưa bọc dữ liệu</p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Đây là <em>lock thô</em> (không giữ <code>T</code>, không RAII guard) — chỉ để minh hoạ Acquire/Release. Production: dùng <code>std::sync::Mutex</code> hoặc <code>parking_lot::Mutex</code> (§3.3 đo lý do).</p>
+</div>
+</blockquote>
+<h3 id="14-so-sánh-với-java">1.4 So sánh với Java<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#14-so-sánh-với-java" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 
-INCREMENT COUNTER (không cần sync với other data):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Khái niệm</th><th>Java</th><th>Rust</th></tr></thead><tbody><tr><td>Biến atomic</td><td><code>AtomicLong</code>, <code>AtomicReference</code></td><td><code>AtomicI64</code>, <code>AtomicPtr&lt;T></code></td></tr><tr><td>Truy cập “SC”</td><td><code>volatile</code>, <code>Atomic*.get/set</code> (SC)</td><td><code>Ordering::SeqCst</code></td></tr><tr><td>Acquire/Release</td><td><code>VarHandle.getAcquire / setRelease</code> (Java 9+)</td><td><code>Ordering::Acquire / Release</code></td></tr><tr><td>Relaxed</td><td><code>VarHandle.getOpaque / setOpaque</code> (gần đúng)</td><td><code>Ordering::Relaxed</code></td></tr><tr><td>Khoá</td><td><code>synchronized</code>, <code>ReentrantLock</code> (mutex + happens-before)</td><td><code>Mutex&lt;T></code> (<strong>khoá gắn với dữ liệu</strong>)</td></tr><tr><td>Chống data race</td><td>Quy ước + code review</td><td><strong>Compiler</strong> (<code>Send</code>/<code>Sync</code>, borrow checker)</td></tr></tbody></table></div>
+<blockquote class="callout note" data-callout="note">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Điểm khác lớn </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Java <strong>cho phép</strong> data race nhưng định nghĩa hành vi (JMM). Rust: data race trên non-atomic là <strong>UB</strong>, nên compiler chặn từ trước. Đổi lại Rust bắt bạn nghĩ về ordering ở atomic.</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="2-hướng-dẫn-chọn-ordering-giữ--sửa-có-số-đo">2. Hướng dẫn chọn Ordering (giữ + sửa, có số đo)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-hướng-dẫn-chọn-ordering-giữ--sửa-có-số-đo" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><code>INCREMENT COUNTER (không cần sync với dữ liệu khác):
   fetch_add(1, Relaxed) ✅
 
-FLAG để signal thread khác đã ready data:
-  Sender:   data_ptr.store(ptr, Release)     // &quot;data is ready&quot;
-  Receiver: while data_ptr.load(Acquire) == null {} // &quot;wait for data&quot;
+FLAG báo &quot;data đã sẵn sàng&quot;:
+  Sender:   ready.store(true, Release)       // &quot;data is ready&quot;
+  Receiver: while !ready.load(Acquire) {}    // &quot;wait for data&quot;
 
 COMPARE-AND-SWAP (CAS loop):
-  compare_exchange(old, new, AcqRel, Acquire)
+  compare_exchange(old, new, AcqRel, Acquire)   // hoặc (Acquire, Relaxed) cho lock
 
-SEQUENTIAL CONSISTENCY (expensive, cần global order):
-  SeqCst — chỉ khi multiple atomics cần coordinated order
-  Giống Java volatile, ~3-5x chậm hơn Relaxed
+SEQUENTIAL CONSISTENCY:
+  SeqCst — khi nhiều atomic cần một thứ tự toàn cục chung
+  (xem đo dưới đây: KHÔNG phải lúc nào cũng &quot;3-5x chậm hơn&quot;)
 
 Rule of thumb:
-  Relaxed → single counter/flag với no dependencies
-  Acquire/Release → producer-consumer, flag → data dependency
-  SeqCst → khi bạn không chắc (safe default, rồi optimize sau)
+  Relaxed → counter/flag đơn lẻ, không phụ thuộc dữ liệu khác
+  Acquire/Release → producer-consumer, flag → data
+  SeqCst → khi chưa chắc (default an toàn), rồi tối ưu sau khi đo
 </code></pre>
+<h3 id="21-đọc-assembly-ordering-thực-sự-tốn-gì-trên-x86-64-đo">2.1 Đọc assembly: <code>Ordering</code> thực sự tốn gì trên x86-64 <code>[đo]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#21-đọc-assembly-ordering-thực-sự-tốn-gì-trên-x86-64-đo" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Biên dịch <code>--release</code>, xem asm:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Thao tác</th><th>Relaxed</th><th>Acquire/Release/AcqRel</th><th>SeqCst</th></tr></thead><tbody><tr><td><code>fetch_add</code></td><td><code>lock xadd</code></td><td><code>lock xadd</code></td><td><code>lock xadd</code></td></tr><tr><td><code>load</code></td><td><code>mov</code></td><td><code>mov</code> (Acquire)</td><td><code>mov</code></td></tr><tr><td><code>store</code></td><td><code>mov</code></td><td><code>mov</code> (Release)</td><td><strong><code>xchg</code></strong> (có rào bộ nhớ đầy đủ)</td></tr></tbody></table></div>
+<p>x86 có mô hình <strong>TSO</strong> rất mạnh: RMW luôn có <code>lock</code> (đã là full barrier), load/store thường đã có ngữ nghĩa acquire/release “miễn phí”. Chỉ <strong>SeqCst store</strong> cần <code>xchg</code>.</p>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart TD\n    Q{Thao tác nào?} -->|fetch_add / CAS| R1[\&quot;x86: lock xadd / lock cmpxchg&lt;br/>mọi Ordering cùng chi phí\&quot;]\n    Q -->|load| R2[\&quot;x86: mov&lt;br/>Acquire = SeqCst\&quot;]\n    Q -->|store| R3{Ordering?}\n    R3 -->|Relaxed / Release| R4[\&quot;mov (rẻ)\&quot;]\n    R3 -->|SeqCst| R5[\&quot;xchg (đắt)\&quot;]&quot;">flowchart TD
+    Q{Thao tác nào?} -->|fetch_add / CAS| R1[&quot;x86: lock xadd / lock cmpxchg&lt;br/>mọi Ordering cùng chi phí&quot;]
+    Q -->|load| R2[&quot;x86: mov&lt;br/>Acquire = SeqCst&quot;]
+    Q -->|store| R3{Ordering?}
+    R3 -->|Relaxed / Release| R4[&quot;mov (rẻ)&quot;]
+    R3 -->|SeqCst| R5[&quot;xchg (đắt)&quot;]
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<h3 id="22-đo-thật-đo-release-2-core-best-of-5">2.2 Đo thật <code>[đo]</code> (release, 2 core, best-of-5)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#22-đo-thật-đo-release-2-core-best-of-5" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>100 triệu thao tác (dùng <code>black_box</code> để loop không bị gập):</strong></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Thao tác</th><th>Thời gian</th></tr></thead><tbody><tr><td>store <code>Release</code></td><td>52.74 ms</td></tr><tr><td>store <code>SeqCst</code></td><td>745.07 ms (<strong>14.1×</strong> chậm hơn)</td></tr><tr><td>load <code>Acquire</code></td><td>28.04 ms</td></tr><tr><td>load <code>SeqCst</code></td><td>27.99 ms (như nhau)</td></tr></tbody></table></div>
+<p><strong>Counter 1M tăng/thread:</strong></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Số thread</th><th><code>Relaxed</code></th><th><code>SeqCst</code></th><th><code>Mutex&lt;u64></code></th></tr></thead><tbody><tr><td>1</td><td>4.87 ms</td><td>4.86 ms</td><td>11.52 ms</td></tr><tr><td>2</td><td>47.5 ms</td><td>37.7 ms</td><td>111 ms</td></tr><tr><td>8 (oversubscribed trên 2 core)</td><td>152 ms</td><td>191 ms</td><td>774 ms</td></tr></tbody></table></div>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Rút ra </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ul>
+<li>Relaxed vs SeqCst cho <code>fetch_add</code> <strong>chênh nhau trong sai số đo</strong> — chi phí nằm ở bus-lock/cache-line bounce, không ở “ordering”.</li>
+<li>Atomic nhanh hơn Mutex ~2–5× <strong>trên máy này</strong>, nhưng 2 thread đã chậm hơn 1 thread ~10× (cache line tranh chấp) → xem false sharing §3.2.</li>
+<li><strong>Đừng dùng SeqCst “cho chắc” ở hot store</strong>; cũng đừng hạ ordering xuống khi chưa hiểu: x86 sẽ <strong>che</strong> lỗi (§2.3).</li>
+</ul>
+</div>
+</blockquote>
+<h3 id="23-cảnh-báo-x86-không-chứng-minh-được-code-đúng">2.3 Cảnh báo: x86 không chứng minh được code đúng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#23-cảnh-báo-x86-không-chứng-minh-được-code-đúng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Lỗi do Relaxed/Acquire/Release sai thường <strong>không hiện</strong> trên x86 nhưng hiện trên ARM (Apple Silicon, Graviton, Android). Test trên x86 chạy xanh <strong>không</strong> là bằng chứng. Công cụ kiểm tra đúng: <strong>Miri</strong> (<code>-Zmiri-many-seeds</code>) và <strong><code>loom</code></strong> (<code>loom 0.7.3</code>) — cả hai <code>[chưa chạy]</code> ở môi trường này (không có component Miri cho stable; chưa dựng test loom). Hãy chạy chúng trên CI của bạn (xem <a href="../Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing">Bài 23c</a>).</p>
 <hr/>
-<h2 id="3-lock-free-data-structures">3. Lock-free Data Structures<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-lock-free-data-structures" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
-<h3 id="mpsc-queue-đơn-giản-educational">MPSC queue đơn giản (educational)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mpsc-queue-đơn-giản-educational" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<h2 id="3-internals-lock-free--false-sharing">3. Internals: Lock-free &amp; false sharing<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-internals-lock-free--false-sharing" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="31-treiber-stack--bản-cũ-giữ-làm-tài-liệu-và-vì-sao-nó-sai">3.1 Treiber stack — bản cũ (giữ làm tài liệu) và vì sao nó sai<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#31-treiber-stack--bản-cũ-giữ-làm-tài-liệu-và-vì-sao-nó-sai" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">atomic</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">AtomicPtr</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">ptr;</span></span>
 <span data-line> </span>
@@ -237,9 +498,159 @@ Rule of thumb:
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Lock-free: không có Mutex, không có blocking</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Wait-free khó hơn: không có retry loop (mọi operation hoàn thành trong bounded steps)</span></span></code></pre></figure>
-<h3 id="trong-production--dùng-crossbeam">Trong production — dùng <code>crossbeam</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#trong-production--dùng-crossbeam" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>4 vấn đề của bản cũ (đã kiểm chứng) </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ol>
+<li><strong>UNSOUND <code>Send</code>/<code>Sync</code>:</strong> <code>AtomicPtr&lt;T></code> luôn <code>Send + Sync</code>, nên <code>LockFreeStack&lt;Rc&lt;i32>></code> được chấp nhận là <code>Send</code> <strong>và</strong> <code>Sync</code> — thread khác có thể đụng <code>Rc</code> (đếm tham chiếu không atomic) → data race. Đã chạy <code>is_send::&lt;OldStack&lt;Rc&lt;i32>>>()</code> biên dịch <strong>thành công</strong> (đáng lẽ phải lỗi).</li>
+<li><strong>Không có <code>Drop</code></strong> → rò rỉ mọi node.</li>
+<li><strong>Không có <code>pop</code></strong>; gọi là “MPSC queue” là sai — đây là <em>stack</em> (LIFO).</li>
+<li>Nếu thêm <code>pop</code> kiểu <code>compare_exchange(head, head.next)</code> thì dính <strong>ABA</strong> + use-after-free (node bị free rồi cấp phát lại cùng địa chỉ).</li>
+</ol>
+</div>
+</blockquote>
+<h3 id="32-bản-đúng-push--take_all-aba-free-sendsync-có-điều-kiện-drop">3.2 Bản đúng: <code>push</code> + <code>take_all</code> (ABA-free), <code>Send/Sync</code> có điều kiện, <code>Drop</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#32-bản-đúng-push--take_all-aba-free-sendsync-có-điều-kiện-drop" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>take_all</code> dùng <code>swap(null)</code> — chiếm <strong>toàn bộ</strong> danh sách một lần nên <strong>không thể ABA</strong>, và các node sau đó thuộc riêng thread gọi.</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">ptr;</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">atomic</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">AtomicPtr</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Node</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> { data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, next</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> AtomicPtr</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Node</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>> }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">pub</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Stack</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> { head</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> AtomicPtr</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Node</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>> }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Chỉ Send/Sync khi T: Send — sửa lỗi UNSOUND của bản cũ.</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">unsafe</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> impl</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Send</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Send</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> for</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Stack</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {}</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">unsafe</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> impl</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Send</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> for</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Stack</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">impl</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Stack</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    pub</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> Self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Stack</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { head</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> AtomicPtr</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">ptr</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">null_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()) } }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    pub</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> push</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> node </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Box</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">into_raw</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Box</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Node</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { data, next</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> AtomicPtr</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">ptr</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">null_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()) }));</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> cur </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">head</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">load</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Relaxed</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        loop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">            // SAFETY: node vừa tạo, chưa ai thấy ⇒ ghi next an toàn.</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            unsafe</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { (</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">node)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">next</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">store</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(cur, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Relaxed</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">); }</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            match</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">head</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">compare_exchange_weak</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(cur, node, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Release</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Relaxed</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) {</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">                Ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(_) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> break</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">                Err</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(h) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> cur </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> h,          </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// CAS thất bại → dùng head mới, KHÔNG load lại</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">            }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">    /// Lấy toàn bộ danh sách một lần, trả về theo thứ tự push.</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    pub</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> take_all</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> p </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">head</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">swap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">ptr</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">null_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(), </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Acquire</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> out </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Vec</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        while</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> !</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">p</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_null</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">            // SAFETY: sau swap, các node thuộc về ta; mỗi node tạo bởi Box::into_raw.</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> unsafe</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Box</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from_raw</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(p) };</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">            p </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">next</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">load</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ordering</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Relaxed</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">            out</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">data);</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        out</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">reverse</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        out</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">impl</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Drop</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> for</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Stack</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> drop</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;mut</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> p </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">head</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">get_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">        while</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> !</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">p</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_null</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">            let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> unsafe</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Box</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">from_raw</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(p) };</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">            p </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">next</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">get_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    }</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<p><strong>Kết quả kiểm chứng <code>[đo]</code>:</strong></p>
+<ul>
+<li>4 thread × 100 000 <code>push</code> → <code>take_all</code> trả đúng <strong>400 000</strong> phần tử, <strong>không trùng, không mất</strong>.</li>
+<li><code>valgrind --leak-check=full</code>: <strong>definitely lost: 0 bytes</strong>, 0 errors.</li>
+<li>Với <code>Rc</code>: <code>PhantomData&lt;T></code> + <code>AtomicPtr&lt;Node&lt;T>></code> vẫn dính E0277 khi <code>Send</code> vì <code>Rc: !Send</code> — đúng mong muốn nhờ <code>T: Send</code> ở <code>unsafe impl</code>.</li>
+<li>Chi tiết thực hành tốt: thêm <code>PhantomData&lt;T></code> vào <code>Stack&lt;T></code> để <em>drop check</em> hiểu <code>Stack</code> sở hữu <code>T</code>. <code>[mô hình]</code> — chưa viết test riêng cho dropck.</li>
+</ul>
+<p><strong>Có <code>pop</code> thì sao?</strong> Treiber stack có <code>pop</code> an toàn cần <em>hazard pointers</em> hoặc <em>epoch reclamation</em> (đó chính là <code>crossbeam-epoch</code>). Đừng tự viết trong production.</p>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Java mapping </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p><code>ConcurrentLinkedDeque</code>/<code>ConcurrentLinkedQueue</code> dùng CAS + GC để né ABA/use-after-free. Rust <strong>không có GC</strong> ⇒ phải tự giải bài toán <em>memory reclamation</em> — đây là lý do lock-free trong Rust khó hơn.</p>
+</div>
+</blockquote>
+<h3 id="33-false-sharing-và-spinlock-vs-mutex">3.3 False sharing và Spinlock vs Mutex<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#33-false-sharing-và-spinlock-vs-mutex" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>False sharing <code>[đo]</code></strong> — 2 thread × 20M tăng, hai counter liền kề trong cùng cache line (64B) vs <code>#[repr(align(128))]</code>:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Bố trí</th><th>Thời gian</th></tr></thead><tbody><tr><td>Liền kề (cùng cache line)</td><td>892 ms</td></tr><tr><td><code>repr(align(128))</code> tách line</td><td>100 ms (<strong>~8.9× nhanh hơn</strong>)</td></tr></tbody></table></div>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">#[repr(align(128))] </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// đệm để mỗi counter nằm cache line riêng (128 an toàn cho cả x86 prefetch cặp line và ARM)</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">struct</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Padded</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">atomic</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">AtomicU64</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span></code></pre></figure>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall: hai biến &quot;độc lập&quot; vẫn chậm vì chung cache line. </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Không có lỗi biên dịch — chỉ chậm. Phát hiện bằng đo, không bằng đọc code.</p>
+</div>
+</blockquote>
+<p><strong>Spinlock tự viết vs <code>std::sync::Mutex</code> <code>[đo]</code></strong> (200k lần lock/thread, cùng một biến đếm bảo vệ, đếm đúng ở cả hai):</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Số thread</th><th>Spinlock</th><th><code>std::Mutex</code></th></tr></thead><tbody><tr><td>2 (= số core)</td><td><strong>7.0 ms</strong></td><td>48.9 ms</td></tr><tr><td>8 (oversubscribed)</td><td>243 ms</td><td><strong>146 ms</strong></td></tr></tbody></table></div>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Spinlock chỉ thắng khi mỗi thread có core riêng và đoạn găng cực ngắn. </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Khi thread bị OS preempt <em>lúc đang giữ lock</em>, các thread khác quay vòng phí CPU. Mutex của std (futex) ngủ đúng lúc. Production: <code>std::sync::Mutex</code> hoặc <code>parking_lot::Mutex</code> (0.13.0).</p>
+</div>
+</blockquote>
+<h3 id="34-crossbeam-trong-production-giữ--kiểm-chứng">3.4 Crossbeam trong production (giữ + kiểm chứng)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#34-crossbeam-trong-production-giữ--kiểm-chứng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">dependencies</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">crossbeam = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;0.8&quot;</span></span></code></pre></figure>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">crossbeam = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;0.8&quot;</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">   # đã kiểm chứng 0.8.5</span></span></code></pre></figure>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> crossbeam</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">channel;</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> crossbeam</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">queue</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">SegQueue</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line> </span>
@@ -253,11 +664,41 @@ Rule of thumb:
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> (tx, rx) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> channel</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">bounded</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">100</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// vs tokio channel cho async code</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// crossbeam = sync (blocking), tokio = async (non-blocking)</span></span></code></pre></figure>
+<p>Kiểm chứng <code>[chạy]</code>: 4 thread × 1000 <code>push</code> vào <code>SegQueue</code> → <code>pop</code> đủ <strong>4000</strong>; <code>bounded(2)</code> đầy thì <code>try_send</code> trả <code>Err(&quot;sending on a full channel&quot;)</code>; sau <code>drop(tx)</code> thì <code>recv()</code> vẫn trả <code>Ok(1)</code>, <code>Ok(2)</code> rồi <code>Err(&quot;receiving on an empty and disconnected channel&quot;)</code> — tức <strong>dữ liệu đã gửi không mất khi sender đóng</strong>.</p>
+<h3 id="35-mutex-poisoning--stdthreadscope-bổ-sung">3.5 Mutex poisoning &amp; <code>std::thread::scope</code> (BỔ SUNG)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#35-mutex-poisoning--stdthreadscope-bổ-sung" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Arc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Mutex</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}, thread};</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Poisoning</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> m </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Arc</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Mutex</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)); </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> m2 </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> m</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">clone</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> _ </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> thread</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">move</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> _g </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> m2</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(); </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">panic!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;boom&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">); })</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">join</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">assert!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(m</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_poisoned</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> m</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">is_err</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());      </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// [chạy] true</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> v </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> match</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> m</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">lock</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Ok</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(g) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">g, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Err</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(p) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">p</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">into_inner</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">() }; </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// khôi phục dữ liệu</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">m</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">clear_poison</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();                                   </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// [chạy] is_poisoned() → false</span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// thread::scope: mượn &amp;mut vào thread, KHÔNG cần Arc/'static</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> data </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> vec!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">3</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">4</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">5</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">6</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">];</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> (a, b) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">split_at_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">3</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">);</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">thread</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">scope</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> a</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">iter_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">for_each</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">*=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 10</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">));</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    s</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">iter_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">for_each</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">+=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">));</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">});</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// data == [10, 20, 30, 5, 6, 7]   [chạy]</span></span></code></pre></figure>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Java mapping </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Java <strong>không có poisoning</strong>: <code>synchronized</code> nhả khoá khi exception, trạng thái hỏng cứ thế tiếp tục. Rust đánh dấu poison để bạn <em>chọn</em> bỏ qua (<code>into_inner</code>) hay lan truyền lỗi. <code>parking_lot::Mutex</code> <strong>không</strong> có poisoning.
+<code>thread::scope</code> tương tự structured concurrency (<code>StructuredTaskScope</code>, Java 21 preview) — thread con <strong>chắc chắn kết thúc</strong> trước khi scope trả về nên mượn được biến cục bộ.</p>
+</div>
+</blockquote>
 <hr/>
 <h2 id="4-rayon--data-parallelism-cho-cpu-bound">4. Rayon — Data Parallelism cho CPU-bound<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-rayon--data-parallelism-cho-cpu-bound" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p><strong>Java analog: <code>ForkJoinPool</code> + <code>parallelStream()</code></strong></p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">dependencies</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">rayon = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;1.10&quot;</span></span></code></pre></figure>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">rayon = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;1.12&quot;</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">      # bản cũ ghi 1.10; kiểm chứng 1.12.0</span></span></code></pre></figure>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> rayon</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">prelude</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::*</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line> </span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Parallel iterator — chỉ thêm .par_iter()!</span></span>
@@ -268,37 +709,161 @@ Rule of thumb:
 <span data-line> </span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Rayon tự phân chia data thành chunks → spawn ForkJoin tasks</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Work-stealing: idle threads steal từ busy threads</span></span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Tự động tune số threads = số CPU cores</span></span>
-<span data-line> </span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// So sánh performance (10M elements):</span></span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Sequential:        ~50ms</span></span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Rayon parallel:    ~8ms  (6-7x speedup trên 8-core)</span></span>
-<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Tokio async:       KHÔNG DÙNG CHO CPU-BOUND (blocked executor threads)</span></span></code></pre></figure>
-<h3 id="khi-nào-rayon-vs-tokio">Khi nào Rayon vs Tokio<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#khi-nào-rayon-vs-tokio" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Tự động tune số threads = số CPU cores</span></span></code></pre></figure>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đính chính: bảng &quot;10M: ~50ms vs ~8ms, 6–7×&quot; trong bản cũ </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Không có nguồn đo. Bản cũ cũng kết luận “Tokio KHÔNG DÙNG CHO CPU-BOUND” — phần này đúng ý nghĩa nhưng nên nói chính xác: <em>đừng chạy CPU nặng ngay trong <code>async</code> task</em> (§4.3).</p>
+</div>
+</blockquote>
+<h3 id="41-đo-thật-đo-2-core-rayoncurrent_num_threads--2-best-of-7">4.1 Đo thật <code>[đo]</code> (2 core, <code>rayon::current_num_threads() == 2</code>, best-of-7)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#41-đo-thật-đo-2-core-rayoncurrent_num_threads--2-best-of-7" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Bài toán</th><th>Tuần tự</th><th><code>par_iter</code></th><th>Speedup</th></tr></thead><tbody><tr><td>10M phần tử, filter+map+sum (rất nhẹ)</td><td>19.74 ms</td><td>9.37 ms</td><td><strong>2.11×</strong></td></tr><tr><td>200k phần tử, 200 vòng hash/phần tử (nặng)</td><td>59.92 ms</td><td>30.54 ms</td><td><strong>1.96×</strong></td></tr></tbody></table></div>
+<p>Speedup ≈ số core (2). Con số “6–7×” của bản cũ chỉ có nghĩa với máy ~8 core, <strong>và</strong> <code>[mô hình]</code> — không phải đo ở đây.</p>
+<h3 id="42-điểm-hoà-vốn-theo-kích-thước-sort-float">4.2 Điểm hoà vốn theo kích thước, sort, float<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#42-điểm-hoà-vốn-theo-kích-thước-sort-float" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong><code>par_iter</code> tỉ lệ thời gian par/seq theo n</strong> (công việc “nặng vừa”):</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>n</th><th>par/seq</th><th>Kết luận</th></tr></thead><tbody><tr><td>10</td><td>7.32</td><td><strong>par chậm hơn 7×</strong> (overhead chia việc)</td></tr><tr><td>100</td><td>0.97</td><td>hoà</td></tr><tr><td>1 000</td><td>0.61</td><td>par nhanh hơn</td></tr><tr><td>10 000</td><td>0.55</td><td>par nhanh hơn</td></tr><tr><td>100 000</td><td>0.54</td><td>par nhanh hơn</td></tr></tbody></table></div>
+<p><strong>Sort 5M <code>u32</code>:</strong></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Hàm</th><th>Thời gian</th></tr></thead><tbody><tr><td><code>sort()</code></td><td>107.51 ms</td></tr><tr><td><code>par_sort()</code></td><td>154.40 ms (<strong>chậm hơn</strong> sort trên 2 core)</td></tr><tr><td><code>par_sort_unstable()</code></td><td><strong>64.34 ms</strong></td></tr></tbody></table></div>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall: <code>par_sort</code> (stable) có thể <strong>chậm hơn</strong> <code>sort</code> khi ít core</p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Merge sort song song cần buffer phụ và nhiều lần copy. Chỉ chọn <code>par_sort</code>/<code>par_sort_unstable</code> sau khi đo trên phần cứng đích; nếu không cần stable thì <code>par_sort_unstable</code> thắng rõ.</p>
+</div>
+</blockquote>
+<p><strong>Float không kết hợp (non-associative) <code>[chạy]</code>:</strong> <code>Vec&lt;f32></code> 1M phần tử: tuần tự <code>sum</code> = <code>49991612</code>, <code>par_iter().sum()</code> = <code>49950050</code> — <strong>khác nhau</strong> (thứ tự cộng đổi). Hai lần chạy par ra cùng số <em>ở lần thử này</em>, nhưng kết quả par phụ thuộc cách rayon chia việc (phụ thuộc số thread), không phải đảm bảo cố định. Cần kết quả tái lập → dùng số nguyên, <code>f64</code> với tolerance, hoặc cộng có cấu trúc cố định (Kahan/pairwise tự chia chunk).</p>
+<h3 id="43-khi-nào-rayon-vs-tokio--và-đừng-chặn-tokio-worker">4.3 Khi nào Rayon vs Tokio — và đừng chặn tokio worker<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#43-khi-nào-rayon-vs-tokio--và-đừng-chặn-tokio-worker" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <pre><code>CPU-bound (compute): rayon
-  - Matrix multiplication
-  - Image processing
-  - Data transformation (ETL)
-  - Sorting large datasets
-  - Crypto operations
+  - Matrix multiplication / Image processing / ETL transform
+  - Sorting large datasets / Crypto operations
 
 I/O-bound (waiting): tokio
-  - HTTP requests
-  - Database queries
-  - File I/O
-  - Network operations
-
-Kết hợp cả hai:
-async fn handler(data: Vec&lt;i32>) -> Json&lt;i64> {
-    // Offload CPU work từ tokio thread sang rayon pool
-    let result = tokio::task::spawn_blocking(|| {
-        data.par_iter().map(|&amp;x| x as i64 * x as i64).sum::&lt;i64>()
-    }).await.unwrap();
-    
-    Json(result)
-}
+  - HTTP / Database queries / File I/O / Network
 </code></pre>
-<h3 id="rayon-parallel-sort-và-collect">Rayon parallel sort và collect<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#rayon-parallel-sort-và-collect" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Kết hợp (code cũ giữ nguyên):</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">async</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> fn</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> handler</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Json</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">i64</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> {</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">    // Offload CPU work từ tokio thread sang rayon pool</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> result </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">task</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn_blocking</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">        data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">par_iter</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">map</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|&amp;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> x </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">as</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> x </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">as</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> i64</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sum</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">i64</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>()</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    })</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">unwrap</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    </span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    Json</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(result)</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span></code></pre></figure>
+<p><strong>Đo ảnh hưởng lên “tim đập”</strong> <code>[đo]</code> — runtime tokio 2 worker; một task “heartbeat” ngủ 10 ms ×20 và ghi độ trễ lớn nhất; song song đó chạy <code>par_iter</code> 40M phần tử:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Cách gọi rayon</th><th>Trễ heartbeat lớn nhất</th></tr></thead><tbody><tr><td><code>par_iter</code> <strong>trực tiếp</strong> trong <code>async</code> task (2 task)</td><td><strong>12 ms</strong> (worker bị chiếm)</td></tr><tr><td><code>spawn_blocking(par_iter)</code></td><td>1 ms</td></tr><tr><td><code>rayon::spawn</code> + <code>oneshot</code></td><td>2 ms</td></tr></tbody></table></div>
+<p>Hai cách sau đều tốt; <code>rayon::spawn</code> + <code>oneshot</code> không chiếm thread pool blocking của tokio. Với mẫu <code>spawn_blocking</code>: một lưu ý — <code>spawn_blocking</code> task <strong>không hủy được</strong> (đã thấy ở <a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Bài 21</a>).</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Mẫu rayon::spawn + oneshot</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> (tx, rx) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> tokio</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">sync</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">oneshot</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">channel</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">rayon</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">spawn</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">move</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> ||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> _ </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> tx</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">send</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">heavy_par_work</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()); });</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> result </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> rx</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.await?</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span></code></pre></figure>
+<h3 id="44-parallel-sort-collect-partition-pool-code-cũ-giữ-nguyên">4.4 Parallel sort, collect, partition, pool (code cũ giữ nguyên)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#44-parallel-sort-collect-partition-pool-code-cũ-giữ-nguyên" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> rayon</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">prelude</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::*</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
 <span data-line> </span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">i32</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> (</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">..</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">1_000_000</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">collect</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();</span></span>
@@ -325,11 +890,39 @@ async fn handler(data: Vec&lt;i32>) -> Json&lt;i64> {
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">pool</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">install</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">||</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">    data</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">par_sort</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(); </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// chạy trên pool 4 threads</span></span>
 <span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">});</span></span></code></pre></figure>
+<p><code>[chạy]</code> <code>partition</code> ra <code>Vec&lt;i32></code> đúng (<code>[0,2,4,6,8]</code> / <code>[1,3,5,7,9]</code>).</p>
+<h3 id="45-java-mapping">4.5 Java mapping<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#45-java-mapping" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Java</th><th>Rust</th></tr></thead><tbody><tr><td><code>list.parallelStream()</code></td><td><code>vec.par_iter()</code></td></tr><tr><td><code>ForkJoinPool.commonPool()</code></td><td>pool toàn cục của rayon</td></tr><tr><td><code>new ForkJoinPool(4).submit(...)</code></td><td><code>ThreadPoolBuilder::new().num_threads(4).build()</code> + <code>pool.install</code></td></tr><tr><td><code>Collectors.partitioningBy</code></td><td><code>par_iter().partition(..)</code></td></tr></tbody></table></div>
 <hr/>
 <h2 id="5-actor-model--message-passing-concurrency">5. Actor Model — Message-passing Concurrency<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-actor-model--message-passing-concurrency" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <p><strong>Java analog: Akka actors</strong></p>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">dependencies</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">]</span></span>
-<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">tokio = { version = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;1&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, features = [</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;full&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">] }</span></span></code></pre></figure>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">tokio = { version = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;1&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, features = [</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">&quot;full&quot;</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">] }   </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># kiểm chứng 1.55.0</span></span></code></pre></figure>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Implement actor pattern với tokio channels — không cần external crate</span></span>
 <span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">enum</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> CounterMessage</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
 <span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">    Increment</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">,</span></span>
@@ -387,6 +980,86 @@ async fn handler(data: Vec&lt;i32>) -> Json&lt;i64> {
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// - Không có shared mutable state → không cần Mutex</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// - Actor process messages sequentially → safe</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// - Clone Handle → có thể dùng từ nhiều tasks</span></span></code></pre></figure>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;sequenceDiagram\n    participant H1 as Handle (task 1)\n    participant H2 as Handle (task 2)\n    participant A as Actor task (sở hữu state)\n    H1->>A: Inc(1)  (mpsc)\n    H2->>A: Inc(1)\n    H1->>A: Get{reply: oneshot}\n    A-->>H1: count (oneshot)\n    Note over A: xử lý TUẦN TỰ từng message&lt;br/>không cần Mutex&quot;">sequenceDiagram
+    participant H1 as Handle (task 1)
+    participant H2 as Handle (task 2)
+    participant A as Actor task (sở hữu state)
+    H1->>A: Inc(1)  (mpsc)
+    H2->>A: Inc(1)
+    H1->>A: Get{reply: oneshot}
+    A-->>H1: count (oneshot)
+    Note over A: xử lý TUẦN TỰ từng message&lt;br/>không cần Mutex
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<h3 id="51-hành-vi-đã-kiểm-chứng-chạy">5.1 Hành vi đã kiểm chứng <code>[chạy]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#51-hành-vi-đã-kiểm-chứng-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>10 task × 1000 <code>Inc</code> → <code>Get</code> trả đúng <strong>10000</strong>.</li>
+<li>Sau <code>Shutdown</code> rồi <code>send</code> tiếp → <code>Err(&quot;channel closed&quot;)</code> (không panic; <code>.unwrap()</code> sẽ panic — <strong>đừng <code>unwrap</code> trong handle production</strong>, hãy trả <code>Result</code>).</li>
+<li><strong>Drop hết handle ⇒ actor tự thoát</strong> (<code>rx.recv()</code> trả <code>None</code>) — không cần <code>Shutdown</code> bắt buộc; tránh task rò rỉ.</li>
+<li>Channel <code>bounded</code> ⇒ <strong>backpressure</strong>: nếu actor chậm, <code>send().await</code> chờ (với <code>unbounded</code> thì bộ nhớ phình).</li>
+</ul>
+<h3 id="52-chi-phí-actor-không-rẻ--đo-thật-đo">5.2 Chi phí: actor KHÔNG rẻ — đo thật <code>[đo]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#52-chi-phí-actor-không-rẻ--đo-thật-đo" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>1M lần tăng, 1 task gửi tuần tự, tokio 2 worker:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Cách</th><th>Thời gian</th></tr></thead><tbody><tr><td>Actor (mpsc + await <code>send</code>)</td><td><strong>224.7 ms</strong></td></tr><tr><td><code>Mutex&lt;u64></code></td><td>11.5 ms</td></tr><tr><td><code>AtomicU64::fetch_add(Relaxed)</code></td><td>4.7 ms</td></tr></tbody></table></div>
+<blockquote class="callout tip" data-callout="tip">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Actor đắt hơn Mutex ~20× cho counter đơn giản </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Mỗi message = một lần cấp phát/đẩy vào queue + context switch giữa task. Actor đáng giá khi <strong>state phức tạp, thao tác nhiều bước, cần thứ tự rõ ràng, hoặc thao tác chạm I/O</strong>; không đáng cho counter. Quy tắc: <em>bảo vệ dữ liệu nhỏ → Mutex/atomic; mô hình hoá dịch vụ có vòng đời → actor.</em></p>
+</div>
+</blockquote>
+<h3 id="53-pdms-example--ví-dụ-domain">5.3 PDMS example (§ ví dụ domain)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#53-pdms-example--ví-dụ-domain" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Trong PDMS, một actor phù hợp cho “bộ đếm số hồ sơ đang xử lý theo từng lô nhập kho” <strong>kèm</strong> lịch sử, cache LRU, hoặc giữ kết nối: handler HTTP chỉ gửi message <code>Get{doc_id}</code> / <code>Invalidate{doc_id}</code>; state cache nằm trong 1 task nên không cần khoá. Với bộ đếm trần (<code>/metrics</code>) thì dùng <code>AtomicU64</code> (4.7 ms/1M ở trên).</p>
+<h3 id="54-java-mapping">5.4 Java mapping<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#54-java-mapping" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Akka</th><th>Rust (tokio)</th></tr></thead><tbody><tr><td><code>ActorRef.tell(msg)</code></td><td><code>sender.send(msg).await</code></td></tr><tr><td><code>ask</code> pattern</td><td>message có <code>oneshot::Sender</code> làm reply</td></tr><tr><td>Mailbox</td><td><code>mpsc::channel(N)</code> (bounded)</td></tr><tr><td>Supervision</td><td><strong>tự viết</strong>: theo dõi <code>JoinHandle</code>, restart (không có sẵn)</td></tr></tbody></table></div>
 <hr/>
 <h2 id="6-thread-local-storage">6. Thread-local Storage<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-thread-local-storage" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cell</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">RefCell</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">;</span></span>
@@ -406,8 +1079,36 @@ async fn handler(data: Vec&lt;i32>) -> Json&lt;i64> {
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Mỗi thread có BUFFER riêng → không cần sync</span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Java analog: ThreadLocal&lt;ArrayList&lt;Byte>></span></span>
 <span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// Rust: không cần unsafe vì RefCell enforce borrow rules</span></span></code></pre></figure>
+<h3 id="61-cách-viết-hiện-đại">6.1 Cách viết hiện đại<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#61-cách-viết-hiện-đại" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">use</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> std</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">cell</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">{</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Cell</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">RefCell</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">};</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">thread_local!</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> {</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    static</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> COUNT</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Cell</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u64</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">> </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> const</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Cell</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) };          </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// const {}: không lazy-init, nhanh hơn</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">    static</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> BUF</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> RefCell</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">u8</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">>> </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> RefCell</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Vec</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">new</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());</span></span>
+<span data-line><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">}</span></span>
+<span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">BUF</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">with_borrow_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">9</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">));     </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// ổn định từ Rust 1.73: gọn hơn with(|c| c.borrow_mut())</span></span>
+<span data-line><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> snapshot </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> BUF</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">with_borrow</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">clone</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">());</span></span></code></pre></figure>
+<h3 id="62-bẫy-thread_local--await--đã-chạy-đo">6.2 Bẫy: <code>thread_local!</code> + <code>.await</code> — đã chạy <code>[đo]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#62-bẫy-thread_local--await--đã-chạy-đo" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Runtime tokio nhiều worker có thể <strong>chuyển task sang thread khác</strong> sau mỗi <code>.await</code>. Thử 8 task: mỗi task ghi <code>TL = i+100</code>, <code>yield_now().await</code> 50 lần, rồi đọc lại:</p>
+<ul>
+<li><strong>6/8 task đã đổi thread</strong> giữa hai điểm.</li>
+<li><strong>8/8 task đọc lại sai giá trị</strong> — vì TLS là <em>của thread</em>, mà nhiều task dùng chung 2 thread nên ghi đè nhau (thậm chí task không đổi thread vẫn bị task khác ghi đè).</li>
+</ul>
+<blockquote class="callout bug" data-callout="bug">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Pitfall: TLS không phải &quot;task-local&quot; </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Không có lỗi biên dịch. Kết luận: <strong>đừng giữ trạng thái thuộc về một request trong <code>thread_local!</code> nếu có <code>.await</code> giữa lúc ghi và lúc đọc</strong>. Dùng <code>tokio::task_local!</code> (giá trị gắn với task) hoặc truyền tham số rõ ràng. Cũng đừng giữ <code>RefMut</code> từ <code>.with()</code> qua <code>.await</code>.</p>
+</div>
+</blockquote>
+<h3 id="63-bẫy-with-lồng-nhau-chạy">6.3 Bẫy: <code>with</code> lồng nhau <code>[chạy]</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#63-bẫy-with-lồng-nhau-chạy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">BUF</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">with</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> { </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">let</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> _g </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">borrow_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">();            </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// giữ guard</span></span>
+<span data-line><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">               BUF</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">with</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">b2</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">|</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;"> b2</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">borrow_mut</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">push</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">)); });  </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">// → panic &quot;RefCell already borrowed&quot;</span></span></code></pre></figure>
+<p>Nếu <strong>không giữ guard</strong> (<code>b.borrow_mut().push(1)</code> — temporary hết ở cuối câu lệnh) thì lồng <code>with</code> vẫn chạy được; panic chỉ khi hai <code>borrow_mut</code> <strong>cùng sống</strong> — đúng quy tắc borrow lúc chạy của <code>RefCell</code>.</p>
 <hr/>
-<h2 id="7-concurrency-patterns-summary">7. Concurrency Patterns Summary<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-concurrency-patterns-summary" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h2 id="7-mẫu-tổng-hợp-bảng-cũ-đã-bổ-sung">7. Mẫu tổng hợp (bảng cũ, đã bổ sung)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-mẫu-tổng-hợp-bảng-cũ-đã-bổ-sung" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 
 
 
@@ -458,22 +1159,193 @@ async fn handler(data: Vec&lt;i32>) -> Json&lt;i64> {
 
 
 
-<div class="table-container"><table><thead><tr><th>Pattern</th><th>Khi nào dùng</th><th>Rust implementation</th></tr></thead><tbody><tr><td>Shared immutable</td><td>Read-heavy, static data</td><td><code>Arc&lt;T></code></td></tr><tr><td>Shared mutable (sync)</td><td>Rare writes</td><td><code>Arc&lt;RwLock&lt;T>></code></td></tr><tr><td>Shared mutable (async)</td><td>Hold lock across .await</td><td><code>Arc&lt;tokio::sync::Mutex&lt;T>></code></td></tr><tr><td>Message passing</td><td>Decouple producers/consumers</td><td><code>tokio::sync::mpsc</code></td></tr><tr><td>Actor pattern</td><td>Encapsulate state + behavior</td><td>mpsc + task</td></tr><tr><td>CPU parallelism</td><td>CPU-bound data transforms</td><td><code>rayon::par_iter()</code></td></tr><tr><td>Lock-free counter</td><td>High-freq increment</td><td><code>AtomicI64</code> + Relaxed</td></tr><tr><td>Lock-free flag</td><td>Signal between threads</td><td><code>AtomicBool</code> + Acq/Rel</td></tr></tbody></table></div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Pattern</th><th>Khi nào dùng</th><th>Rust implementation</th></tr></thead><tbody><tr><td>Shared immutable</td><td>Read-heavy, static data</td><td><code>Arc&lt;T></code></td></tr><tr><td>Shared mutable (sync)</td><td>Rare writes</td><td><code>Arc&lt;RwLock&lt;T>></code> / <code>Arc&lt;Mutex&lt;T>></code></td></tr><tr><td>Shared mutable (async)</td><td>Hold lock across .await</td><td><code>Arc&lt;tokio::sync::Mutex&lt;T>></code></td></tr><tr><td>Message passing</td><td>Decouple producers/consumers</td><td><code>tokio::sync::mpsc</code></td></tr><tr><td>Actor pattern</td><td>Encapsulate state + behavior</td><td>mpsc + task</td></tr><tr><td>CPU parallelism</td><td>CPU-bound data transforms</td><td><code>rayon::par_iter()</code></td></tr><tr><td>Lock-free counter</td><td>High-freq increment</td><td><code>AtomicI64</code> + Relaxed</td></tr><tr><td>Lock-free flag</td><td>Signal between threads</td><td><code>AtomicBool</code> + Acq/Rel</td></tr><tr><td><strong>Borrowed parallelism</strong> (mới)</td><td>Chia <code>&amp;mut</code> slice cho thread</td><td><code>std::thread::scope</code></td></tr><tr><td><strong>Sync MPMC</strong> (mới)</td><td>Queue giữa thread (không async)</td><td><code>crossbeam::channel</code>, <code>SegQueue</code></td></tr><tr><td><strong>Per-thread scratch</strong> (mới)</td><td>Buffer tái dùng, không có <code>.await</code></td><td><code>thread_local!</code> + <code>with_borrow_mut</code></td></tr></tbody></table></div>
+<hr/>
+<h2 id="8-pitfall-tổng-hợp-lỗi-compilerruntime--nguyên-nhân--cách-sửa">8. Pitfall tổng hợp (lỗi compiler/runtime → nguyên nhân → cách sửa)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-pitfall-tổng-hợp-lỗi-compilerruntime--nguyên-nhân--cách-sửa" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Triệu chứng (thật)</th><th>Nguyên nhân</th><th>Cách sửa</th></tr></thead><tbody><tr><td>1</td><td><code>atomic loads cannot have Release or AcqRel ordering</code></td><td>Release/AcqRel chỉ cho store/RMW</td><td>Load dùng Acquire/Relaxed/SeqCst</td></tr><tr><td>2</td><td><code>atomic stores cannot have Acquire or AcqRel ordering</code></td><td>Ngược lại</td><td>Store dùng Release/Relaxed/SeqCst</td></tr><tr><td>3</td><td><code>failure ordering may not be Release or AcqRel</code></td><td>CAS thất bại không ghi</td><td>Failure = Relaxed/Acquire/SeqCst</td></tr><tr><td>4</td><td>panic <code>there is no such thing as a release load</code> (runtime)</td><td>Ordering không hằng, lint không thấy</td><td>Truyền ordering hằng</td></tr><tr><td>5</td><td><code>E0596 cannot borrow b.next as mutable</code> ở <code>Drop</code> của stack</td><td><code>Box::from_raw</code> trả binding bất biến mà <code>get_mut</code> cần <code>&amp;mut</code></td><td><code>let mut b = ...</code></td></tr><tr><td>6</td><td><code>E0277 Rc&lt;..> cannot be sent between threads</code> khi bọc trong stack có <code>unsafe impl&lt;T: Send></code></td><td>Đúng ý đồ — bảo vệ <code>Rc</code></td><td>Dùng <code>Arc</code></td></tr><tr><td>7</td><td>Chạy trên x86 xanh, lỗi trên ARM</td><td>TSO che giấu ordering yếu</td><td>Miri / loom / test trên ARM <code>[chưa chạy]</code></td></tr><tr><td>8</td><td>Chậm bất ngờ với 2 counter “độc lập”</td><td>False sharing</td><td><code>#[repr(align(128))]</code></td></tr><tr><td>9</td><td>Spinlock chậm khi thread > core</td><td>Preempt khi đang giữ lock</td><td>Dùng <code>Mutex</code></td></tr><tr><td>10</td><td><code>par_sort</code> chậm hơn <code>sort</code></td><td>Overhead merge song song, ít core</td><td>Đo; dùng <code>par_sort_unstable</code></td></tr><tr><td>11</td><td>Tổng <code>f32</code> song song khác tuần tự</td><td>Phép cộng float không kết hợp</td><td>Tolerance / số nguyên</td></tr><tr><td>12</td><td>Heartbeat tokio trễ 12 ms</td><td><code>par_iter</code> chặn worker</td><td><code>spawn_blocking</code> / <code>rayon::spawn</code>+<code>oneshot</code></td></tr><tr><td>13</td><td>TLS mất giá trị</td><td>Task chuyển thread / dùng chung thread</td><td><code>task_local!</code></td></tr><tr><td>14</td><td><code>RefCell already borrowed</code></td><td><code>with</code> lồng nhau giữ guard</td><td>Thu hẹp phạm vi guard</td></tr><tr><td>15</td><td><code>PoisonError</code> ở <code>lock().unwrap()</code></td><td>Thread khác panic khi giữ lock</td><td><code>into_inner()</code> hoặc <code>parking_lot</code></td></tr></tbody></table></div>
+<hr/>
+<h2 id="9-bản-đồ-chọn-công-cụ-tổng-hợp">9. Bản đồ chọn công cụ (tổng hợp)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-bản-đồ-chọn-công-cụ-tổng-hợp" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><button class="expand-button" aria-label="Expand mermaid diagram" data-view-component="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M3.72 3.72a.75.75 0 011.06 1.06L2.56 7h10.88l-2.22-2.22a.75.75 0 011.06-1.06l3.5 3.5a.75.75 0 010 1.06l-3.5 3.5a.75.75 0 11-1.06-1.06l2.22-2.22H2.56l2.22 2.22a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5z"></path></svg></button><code class="mermaid" data-clipboard="&quot;flowchart TD\n    S[Cần chia sẻ / song song hoá?] --> K{Loại việc}\n    K -->|CPU-bound dữ liệu lớn| R[rayon par_iter&lt;br/>đo trước: n nhỏ thì chậm hơn]\n    K -->|Một con số / cờ| AT[Atomic&lt;br/>Relaxed cho counter, Acq/Rel cho flag]\n    K -->|Cấu trúc dữ liệu nhỏ| MX[Mutex / RwLock&lt;br/>parking_lot nếu cần]\n    K -->|Dịch vụ có state + vòng đời| AC[Actor mpsc+oneshot]\n    K -->|Mượn biến cục bộ vào thread| SC[std::thread::scope]\n    K -->|Queue giữa thread đồng bộ| CB[crossbeam channel / SegQueue]\n    R --> ASY{Đang trong async?}\n    ASY -->|có| SB[spawn_blocking hoặc rayon::spawn+oneshot]&quot;">flowchart TD
+    S[Cần chia sẻ / song song hoá?] --> K{Loại việc}
+    K -->|CPU-bound dữ liệu lớn| R[rayon par_iter&lt;br/>đo trước: n nhỏ thì chậm hơn]
+    K -->|Một con số / cờ| AT[Atomic&lt;br/>Relaxed cho counter, Acq/Rel cho flag]
+    K -->|Cấu trúc dữ liệu nhỏ| MX[Mutex / RwLock&lt;br/>parking_lot nếu cần]
+    K -->|Dịch vụ có state + vòng đời| AC[Actor mpsc+oneshot]
+    K -->|Mượn biến cục bộ vào thread| SC[std::thread::scope]
+    K -->|Queue giữa thread đồng bộ| CB[crossbeam channel / SegQueue]
+    R --> ASY{Đang trong async?}
+    ASY -->|có| SB[spawn_blocking hoặc rayon::spawn+oneshot]
+</code><div id="mermaid-container" role="dialog"><div id="mermaid-space"><div class="mermaid-content"></div></div></div></pre>
+<hr/>
+<h2 id="10-bài-tập-3-mức">10. Bài tập (3 mức)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-bài-tập-3-mức" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="mức-1--nhớ">Mức 1 — Nhớ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mức-1--nhớ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li>Liệt kê 5 <code>Ordering</code> và cho biết cái nào hợp lệ cho <code>load</code>, <code>store</code>, <code>fetch_add</code>.</li>
+<li>Vì sao <code>x.store(1, Ordering::Acquire)</code> bị từ chối?</li>
+<li>Nêu 3 khác biệt giữa <code>volatile</code> của Java và <code>SeqCst</code> của Rust (gợi ý: phạm vi, RMW, VarHandle).</li>
+</ol>
+<h3 id="mức-2--hiểu">Mức 2 — Hiểu<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mức-2--hiểu" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="4">
+<li>Giải thích vì sao trên x86-64 <code>fetch_add(Relaxed)</code> và <code>fetch_add(SeqCst)</code> ra cùng lệnh nhưng vẫn <strong>không</strong> nên coi hai thứ là tương đương về ngữ nghĩa.</li>
+<li>Giải thích vì sao <code>LockFreeStack&lt;Rc&lt;i32>></code> bản cũ biên dịch được với <code>Send</code> và vì sao đó là lỗi nghiêm trọng.</li>
+<li>Vì sao <code>take_all</code> (swap null) né được ABA còn <code>pop</code> thì không?</li>
+</ol>
+<h3 id="mức-3--áp-dụng-giữ-3-bài-tập-cũ-làm-rõ-hơn">Mức 3 — Áp dụng (giữ 3 bài tập cũ, làm rõ hơn)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#mức-3--áp-dụng-giữ-3-bài-tập-cũ-làm-rõ-hơn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol start="7">
+<li>Implement <code>AtomicCounter</code> với <code>fetch_add(Relaxed)</code>. Benchmark vs <code>Mutex&lt;i64></code> với 8 threads × 1M increments. <strong>Ghi kèm số core của máy</strong> và so với bảng §2.2.</li>
+<li>Dùng <code>rayon::par_iter()</code> để process 10M records (filter + map + sum). So với sequential, đo speedup; <strong>vẽ đường tỉ lệ par/seq theo n</strong> (10…100 000) và tìm điểm hoà vốn.</li>
+<li>Implement <code>CacheActor</code> — actor giữ <code>HashMap&lt;String, String></code> với <code>Get</code>, <code>Set</code>, <code>Delete</code>; verify truy cập đồng thời từ 10 task không cần Mutex; trả <code>Result</code> thay vì <code>unwrap</code>; đo throughput so với <code>Arc&lt;Mutex&lt;HashMap>></code>.</li>
+</ol>
+<blockquote class="callout tip is-collapsible is-collapsed" data-callout="tip" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Gợi ý (mở khi bị kẹt) </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<ul>
+<li>(4) Ngữ nghĩa ≠ chi phí: SeqCst thêm <em>thứ tự toàn cục</em> — thể hiện ở ARM/POWER (<code>ldar/stlr</code>/<code>dmb</code>), x86 che nó.</li>
+<li>(6) <code>pop</code> đọc <code>head</code> rồi CAS <code>head → head.next</code>; giữa hai bước, node có thể được pop, free, rồi cấp lại cùng địa chỉ với <code>next</code> khác.</li>
+<li>(9) Dùng <code>oneshot</code> cho reply; dọn khi <code>rx.recv()</code> trả <code>None</code>; đo <code>1M</code> thao tác như §5.2.</li>
+</ul>
+</div>
+</blockquote>
+<p><strong>Tự kiểm tra:</strong></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết điều kiện để Acquire “thấy” write trước Release.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi giải thích được vì sao SeqCst store đắt mà SeqCst fetch_add thì không (trên x86).</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi sửa được <code>Send/Sync</code> của một cấu trúc dùng <code>AtomicPtr</code>.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi không chạy <code>par_iter</code> trực tiếp trong async task.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tôi biết TLS không an toàn qua <code>.await</code> và chọn <code>task_local!</code>.</li>
+</ul>
 <hr/>
 <h2 id="-links">🔗 Links<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#-links" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
 <ul>
 <li><a href="../Rust-Zero-To-Hero/Bai-9-Async-Tokio" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9-Async-Tokio">Bài 9: Tokio channels</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-9b-Tokio-Advanced">Bài 9b: Tokio nâng cao</a></li>
 <li><a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin">Bài 21: Waker &amp; scheduling</a></li>
+<li><a href="../Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-17-Zero-Cost-Performance">Bài 17: Performance &amp; cách đo</a></li>
 <li><a href="../Rust-Zero-To-Hero/Bai-23-Workspace-Architecture" class="internal alias" data-slug="Rust-Zero-To-Hero/Bai-23-Workspace-Architecture">Bài 23: Workspace</a> → tiếp theo</li>
 <li><a href="../_moc/MOC-Concurrency" class="internal" data-slug="_moc/MOC-Concurrency">MOC-Concurrency</a></li>
 </ul>
 <hr/>
-<p><em>Bài tập:</em></p>
-<ol>
-<li>Implement <code>AtomicCounter</code> với <code>fetch_add(Relaxed)</code>. Benchmark vs <code>Mutex&lt;i64></code> với 8 threads × 1M increments.</li>
-<li>Dùng <code>rayon::par_iter()</code> để process 10M records (filter + map + sum). Compare với sequential iterator. Đo speedup.</li>
-<li>Implement <code>CacheActor</code> — actor giữ <code>HashMap&lt;String, String></code> với messages: <code>Get</code>, <code>Set</code>, <code>Delete</code>. Verify concurrent access từ 10 tasks không cần Mutex.</li>
-</ol></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-409" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-22-advanced-concurrency--atomics-lock-free--rayon" data-for="bài-22-advanced-concurrency--atomics-lock-free--rayon">Bài 22: Advanced Concurrency — Atomics, Lock-free &amp; Rayon</a></li><li class="depth-1"><a href="#1-memory-ordering--điều-java-ẩn-khỏi-bạn" data-for="1-memory-ordering--điều-java-ẩn-khỏi-bạn">1. Memory Ordering — Điều Java Ẩn Khỏi Bạn</a></li><li class="depth-1"><a href="#2-ordering-decision-guide" data-for="2-ordering-decision-guide">2. Ordering Decision Guide</a></li><li class="depth-1"><a href="#3-lock-free-data-structures" data-for="3-lock-free-data-structures">3. Lock-free Data Structures</a></li><li class="depth-2"><a href="#mpsc-queue-đơn-giản-educational" data-for="mpsc-queue-đơn-giản-educational">MPSC queue đơn giản (educational)</a></li><li class="depth-2"><a href="#trong-production--dùng-crossbeam" data-for="trong-production--dùng-crossbeam">Trong production — dùng crossbeam</a></li><li class="depth-1"><a href="#4-rayon--data-parallelism-cho-cpu-bound" data-for="4-rayon--data-parallelism-cho-cpu-bound">4. Rayon — Data Parallelism cho CPU-bound</a></li><li class="depth-2"><a href="#khi-nào-rayon-vs-tokio" data-for="khi-nào-rayon-vs-tokio">Khi nào Rayon vs Tokio</a></li><li class="depth-2"><a href="#rayon-parallel-sort-và-collect" data-for="rayon-parallel-sort-và-collect">Rayon parallel sort và collect</a></li><li class="depth-1"><a href="#5-actor-model--message-passing-concurrency" data-for="5-actor-model--message-passing-concurrency">5. Actor Model — Message-passing Concurrency</a></li><li class="depth-1"><a href="#6-thread-local-storage" data-for="6-thread-local-storage">6. Thread-local Storage</a></li><li class="depth-1"><a href="#7-concurrency-patterns-summary" data-for="7-concurrency-patterns-summary">7. Concurrency Patterns Summary</a></li><li class="depth-1"><a href="#-links" data-for="-links">🔗 Links</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Design-Patterns-Rust/03-Behavioral" class="internal">03-Behavioral</a></li><li><a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal">Bai-21-Async-Internals-Pin</a></li><li><a href="../Rust-Zero-To-Hero/Bai-50-Tokio-1.52-Runtime-Update" class="internal">Bai-50-Tokio-1.52-Runtime-Update</a></li><li><a href="../Rust-Zero-To-Hero/Lộ-trình-Tổng-quan" class="internal">Lộ-trình-Tổng-quan</a></li><li><a href="../Rust-Zero-To-Hero/Performance-Pitfalls-Rust" class="internal">Performance-Pitfalls-Rust</a></li><li><a href="../_moc/MOC-Concurrency" class="internal">MOC-Concurrency</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+<p><em>Nhãn xác minh: <code>[đo]</code> đo trên máy 2-core x86-64 (rustc 1.97.0); <code>[chạy]</code> chạy ra kết quả như mô tả; <code>[mô hình]</code> suy luận, chưa đo; <code>[chưa chạy]</code> Miri, loom, ARM, bindgen.</em></p></article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-409" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#bài-22-advanced-concurrency--atomics-lock-free-rayon--actor" data-for="bài-22-advanced-concurrency--atomics-lock-free-rayon--actor">Bài 22: Advanced Concurrency — Atomics, Lock-free, Rayon &amp; Actor</a></li><li class="depth-1"><a href="#1-bức-tranh-lớn-memory-ordering" data-for="1-bức-tranh-lớn-memory-ordering">1. Bức tranh lớn: Memory Ordering</a></li><li class="depth-2"><a href="#11-vì-sao-cần-ordering" data-for="11-vì-sao-cần-ordering">1.1 Vì sao cần ordering?</a></li><li class="depth-2"><a href="#12-các-ordering-giữ-nguyên-bảng-cũ-đã-chỉnh" data-for="12-các-ordering-giữ-nguyên-bảng-cũ-đã-chỉnh">1.2 Các Ordering (giữ nguyên bảng cũ, đã chỉnh)</a></li><li class="depth-2"><a href="#13-counter--spinlock-code-cũ-giữ-nguyên" data-for="13-counter--spinlock-code-cũ-giữ-nguyên">1.3 Counter &amp; spinlock (code cũ, giữ nguyên)</a></li><li class="depth-2"><a href="#14-so-sánh-với-java" data-for="14-so-sánh-với-java">1.4 So sánh với Java</a></li><li class="depth-1"><a href="#2-hướng-dẫn-chọn-ordering-giữ--sửa-có-số-đo" data-for="2-hướng-dẫn-chọn-ordering-giữ--sửa-có-số-đo">2. Hướng dẫn chọn Ordering (giữ + sửa, có số đo)</a></li><li class="depth-2"><a href="#21-đọc-assembly-ordering-thực-sự-tốn-gì-trên-x86-64-đo" data-for="21-đọc-assembly-ordering-thực-sự-tốn-gì-trên-x86-64-đo">2.1 Đọc assembly: Ordering thực sự tốn gì trên x86-64 [đo]</a></li><li class="depth-2"><a href="#22-đo-thật-đo-release-2-core-best-of-5" data-for="22-đo-thật-đo-release-2-core-best-of-5">2.2 Đo thật [đo] (release, 2 core, best-of-5)</a></li><li class="depth-2"><a href="#23-cảnh-báo-x86-không-chứng-minh-được-code-đúng" data-for="23-cảnh-báo-x86-không-chứng-minh-được-code-đúng">2.3 Cảnh báo: x86 không chứng minh được code đúng</a></li><li class="depth-1"><a href="#3-internals-lock-free--false-sharing" data-for="3-internals-lock-free--false-sharing">3. Internals: Lock-free &amp; false sharing</a></li><li class="depth-2"><a href="#31-treiber-stack--bản-cũ-giữ-làm-tài-liệu-và-vì-sao-nó-sai" data-for="31-treiber-stack--bản-cũ-giữ-làm-tài-liệu-và-vì-sao-nó-sai">3.1 Treiber stack — bản cũ (giữ làm tài liệu) và vì sao nó sai</a></li><li class="depth-2"><a href="#32-bản-đúng-push--take_all-aba-free-sendsync-có-điều-kiện-drop" data-for="32-bản-đúng-push--take_all-aba-free-sendsync-có-điều-kiện-drop">3.2 Bản đúng: push + take_all (ABA-free), Send/Sync có điều kiện, Drop</a></li><li class="depth-2"><a href="#33-false-sharing-và-spinlock-vs-mutex" data-for="33-false-sharing-và-spinlock-vs-mutex">3.3 False sharing và Spinlock vs Mutex</a></li><li class="depth-2"><a href="#34-crossbeam-trong-production-giữ--kiểm-chứng" data-for="34-crossbeam-trong-production-giữ--kiểm-chứng">3.4 Crossbeam trong production (giữ + kiểm chứng)</a></li><li class="depth-2"><a href="#35-mutex-poisoning--stdthreadscope-bổ-sung" data-for="35-mutex-poisoning--stdthreadscope-bổ-sung">3.5 Mutex poisoning &amp; std::thread::scope (BỔ SUNG)</a></li><li class="depth-1"><a href="#4-rayon--data-parallelism-cho-cpu-bound" data-for="4-rayon--data-parallelism-cho-cpu-bound">4. Rayon — Data Parallelism cho CPU-bound</a></li><li class="depth-2"><a href="#41-đo-thật-đo-2-core-rayoncurrent_num_threads--2-best-of-7" data-for="41-đo-thật-đo-2-core-rayoncurrent_num_threads--2-best-of-7">4.1 Đo thật [đo] (2 core, rayon::current_num_threads() == 2, best-of-7)</a></li><li class="depth-2"><a href="#42-điểm-hoà-vốn-theo-kích-thước-sort-float" data-for="42-điểm-hoà-vốn-theo-kích-thước-sort-float">4.2 Điểm hoà vốn theo kích thước, sort, float</a></li><li class="depth-2"><a href="#43-khi-nào-rayon-vs-tokio--và-đừng-chặn-tokio-worker" data-for="43-khi-nào-rayon-vs-tokio--và-đừng-chặn-tokio-worker">4.3 Khi nào Rayon vs Tokio — và đừng chặn tokio worker</a></li><li class="depth-2"><a href="#44-parallel-sort-collect-partition-pool-code-cũ-giữ-nguyên" data-for="44-parallel-sort-collect-partition-pool-code-cũ-giữ-nguyên">4.4 Parallel sort, collect, partition, pool (code cũ giữ nguyên)</a></li><li class="depth-2"><a href="#45-java-mapping" data-for="45-java-mapping">4.5 Java mapping</a></li><li class="depth-1"><a href="#5-actor-model--message-passing-concurrency" data-for="5-actor-model--message-passing-concurrency">5. Actor Model — Message-passing Concurrency</a></li><li class="depth-2"><a href="#51-hành-vi-đã-kiểm-chứng-chạy" data-for="51-hành-vi-đã-kiểm-chứng-chạy">5.1 Hành vi đã kiểm chứng [chạy]</a></li><li class="depth-2"><a href="#52-chi-phí-actor-không-rẻ--đo-thật-đo" data-for="52-chi-phí-actor-không-rẻ--đo-thật-đo">5.2 Chi phí: actor KHÔNG rẻ — đo thật [đo]</a></li><li class="depth-2"><a href="#53-pdms-example--ví-dụ-domain" data-for="53-pdms-example--ví-dụ-domain">5.3 PDMS example (§ ví dụ domain)</a></li><li class="depth-2"><a href="#54-java-mapping" data-for="54-java-mapping">5.4 Java mapping</a></li><li class="depth-1"><a href="#6-thread-local-storage" data-for="6-thread-local-storage">6. Thread-local Storage</a></li><li class="depth-2"><a href="#61-cách-viết-hiện-đại" data-for="61-cách-viết-hiện-đại">6.1 Cách viết hiện đại</a></li><li class="depth-2"><a href="#62-bẫy-thread_local--await--đã-chạy-đo" data-for="62-bẫy-thread_local--await--đã-chạy-đo">6.2 Bẫy: thread_local! + .await — đã chạy [đo]</a></li><li class="depth-2"><a href="#63-bẫy-with-lồng-nhau-chạy" data-for="63-bẫy-with-lồng-nhau-chạy">6.3 Bẫy: with lồng nhau [chạy]</a></li><li class="depth-1"><a href="#7-mẫu-tổng-hợp-bảng-cũ-đã-bổ-sung" data-for="7-mẫu-tổng-hợp-bảng-cũ-đã-bổ-sung">7. Mẫu tổng hợp (bảng cũ, đã bổ sung)</a></li><li class="depth-1"><a href="#8-pitfall-tổng-hợp-lỗi-compilerruntime--nguyên-nhân--cách-sửa" data-for="8-pitfall-tổng-hợp-lỗi-compilerruntime--nguyên-nhân--cách-sửa">8. Pitfall tổng hợp (lỗi compiler/runtime → nguyên nhân → cách sửa)</a></li><li class="depth-1"><a href="#9-bản-đồ-chọn-công-cụ-tổng-hợp" data-for="9-bản-đồ-chọn-công-cụ-tổng-hợp">9. Bản đồ chọn công cụ (tổng hợp)</a></li><li class="depth-1"><a href="#10-bài-tập-3-mức" data-for="10-bài-tập-3-mức">10. Bài tập (3 mức)</a></li><li class="depth-2"><a href="#mức-1--nhớ" data-for="mức-1--nhớ">Mức 1 — Nhớ</a></li><li class="depth-2"><a href="#mức-2--hiểu" data-for="mức-2--hiểu">Mức 2 — Hiểu</a></li><li class="depth-2"><a href="#mức-3--áp-dụng-giữ-3-bài-tập-cũ-làm-rõ-hơn" data-for="mức-3--áp-dụng-giữ-3-bài-tập-cũ-làm-rõ-hơn">Mức 3 — Áp dụng (giữ 3 bài tập cũ, làm rõ hơn)</a></li><li class="depth-1"><a href="#-links" data-for="-links">🔗 Links</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../Design-Patterns-Rust/03-Behavioral" class="internal">03-Behavioral</a></li><li><a href="../Rust-Zero-To-Hero/Bai-21-Async-Internals-Pin" class="internal">Bai-21-Async-Internals-Pin</a></li><li><a href="../Rust-Zero-To-Hero/Bai-23-Workspace-Architecture" class="internal">Bai-23-Workspace-Architecture</a></li><li><a href="../Rust-Zero-To-Hero/Bai-23c-CI-MSRV-Fuzzing" class="internal">Bai-23c-CI-MSRV-Fuzzing</a></li><li><a href="../Rust-Zero-To-Hero/Bai-50-Tokio-1.52-Runtime-Update" class="internal">Bai-50-Tokio-1.52-Runtime-Update</a></li><li><a href="../Rust-Zero-To-Hero/Lộ-trình-Tổng-quan" class="internal">Lộ-trình-Tổng-quan</a></li><li><a href="../Rust-Zero-To-Hero/Performance-Pitfalls-Rust" class="internal">Performance-Pitfalls-Rust</a></li><li><a href="../_moc/MOC-Concurrency" class="internal">MOC-Concurrency</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
                 s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
                 c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
                 C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
