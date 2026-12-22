@@ -56,7 +56,7 @@ warehouse-service   report-service
 - **Header propagation:** chỉ forward `X-User-Sub` (Keycloak `sub` UUID) và `X-Roles` (nếu nhỏ)
 - **Không forward `X-Dept-Id`** — dept list quá lớn (1000 depts, user có thể có access nhiều dept) và đây là authorization logic thuộc về service, không thuộc gateway
 
-> **Tại sao không forward dept IDs?** Xem [[#Gateway — Tại sao không forward dept IDs]]
+> **Tại sao không forward dept IDs?** Xem [[#🔐 Gateway — Tại sao không forward dept IDs]]
 
 ### iam-service
 - **Single source of truth** cho phân quyền toàn hệ thống PDMS

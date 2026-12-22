@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { fixHeadingAnchors } from './fix-heading-anchors.mjs';
 
 // --- CONFIGURATION ---
 const VAULT_PATH = 'C:\\Users\\Admin\\OneDrive\\Documents\\Obsidian Vault';
@@ -59,6 +60,11 @@ async function sync() {
         console.log('✅ Đã tạo index.md mặc định.');
       }
     }
+
+    // 5. Sửa/cảnh báo heading anchor lệch (chỉ sửa bản copy, không đụng Vault)
+    const { fixed, unresolved } = fixHeadingAnchors(CONTENT_PATH);
+    fixed.forEach((item) => console.log(`🔧 Đã sửa anchor: ${item}`));
+    unresolved.forEach((item) => console.warn(`⚠️  Anchor không khớp heading: ${item}`));
 
     console.log('✅ Đồng bộ hoàn tất!');
     console.log('💡 Bây giờ bạn có thể kiểm tra lại và chạy "git add . && git commit -m \'Sync notes\' && git push"');
