@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Data Guard: redo transport và protection mode</title><desc>Primary gửi redo tới standby redo log của standby; ba protection mode khác nhau ở chỗ commit có chờ standby hay không và primary làm gì khi mất standby</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Data Guard: commit chờ ai, và mất standby thì primary làm gì</text>
+<rect class="white" x="24" y="56" width="400" height="200" rx="8"/>
+<text class="b" x="40" y="78" font-size="12.5">PRIMARY</text>
+<rect class="purple" x="40" y="92" width="150" height="50" rx="8"/>
+<text class="s c" x="115" y="112.8" font-size="11.5">Session</text>
+<text class="m c" x="115" y="129.3" font-size="11.5">COMMIT</text>
+<rect class="amber" x="40" y="174" width="150" height="58" rx="8"/>
+<text class="s c" x="115" y="198.8" font-size="11.5">LGWR</text>
+<text class="m c" x="115" y="215.3" font-size="11.5">ghi online redo log</text>
+<rect class="blue" x="240" y="92" width="168" height="58" rx="8"/>
+<text class="s c" x="324" y="125" font-size="11.5">Redo log buffer</text>
+<rect class="amber" x="240" y="174" width="168" height="58" rx="8"/>
+<text class="s c" x="324" y="198.8" font-size="11.5">NSS (SYNC)</text>
+<text class="m c" x="324" y="215.3" font-size="11.5">TT (ASYNC)</text>
+<line x1="190" y1="117" x2="238" y2="117" marker-end="url(#a)"/>
+<line x1="300" y1="150" x2="140" y2="172" marker-end="url(#a)"/>
+<line x1="324" y1="150" x2="324" y2="172" marker-end="url(#a)"/>
+<rect class="white" x="536" y="56" width="400" height="200" rx="8"/>
+<text class="b" x="552" y="78" font-size="12.5">PHYSICAL STANDBY</text>
+<rect class="green" x="552" y="92" width="168" height="58" rx="8"/>
+<text class="s c" x="636" y="116.8" font-size="11.5">Standby redo log</text>
+<text class="m c" x="636" y="133.3" font-size="11.5">nhận redo</text>
+<rect class="amber" x="752" y="92" width="168" height="58" rx="8"/>
+<text class="s c" x="836" y="116.8" font-size="11.5">MRP: redo apply</text>
+<text class="m c" x="836" y="133.3" font-size="11.5">real-time apply</text>
+<rect class="green" x="752" y="174" width="168" height="58" rx="8"/>
+<text class="s c" x="836" y="198.8" font-size="11.5">Data files</text>
+<text class="m c" x="836" y="215.3" font-size="11.5">giống primary từng block</text>
+<rect class="gray" x="552" y="174" width="168" height="58" rx="8"/>
+<text class="s c" x="636" y="198.8" font-size="11.5">Mở read-only để</text>
+<text class="m c" x="636" y="215.3" font-size="11.5">truy vấn (Active DG)</text>
+<line x1="720" y1="121" x2="750" y2="121" marker-end="url(#a)"/>
+<line x1="836" y1="150" x2="836" y2="172" marker-end="url(#a)"/>
+<line x1="408" y1="196" x2="550" y2="130" marker-end="url(#a)" style="stroke:#2F6FDE;stroke-width:2.2"/>
+<text class="tblue b c" x="474" y="150" font-size="11.5">redo</text>
+<line x1="552" y1="146" x2="410" y2="222" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="m c" x="500" y="214" font-size="11">ack (SYNC)</text>
+<text class="m b" x="32" y="292" font-size="11">Protection mode</text>
+<text class="m b" x="222" y="292" font-size="11">Transport</text>
+<text class="m b" x="334" y="292" font-size="11">Commit trả về khi</text>
+<text class="m b" x="560" y="292" font-size="11">Mất liên lạc với standby</text>
+<text class="m b" x="756" y="292" font-size="11">Mất dữ liệu khi primary hỏng</text>
+<rect class="gray" x="24" y="302" width="912" height="40" rx="6" stroke-width="1"/>
+<text class="b" x="32" y="327" font-size="11.5">Maximum Performance (mặc định)</text>
+<text x="222" y="327" font-size="11.5">ASYNC</text>
+<text x="334" y="327" font-size="11.5">redo vào online redo log của primary</text>
+<text x="560" y="327" font-size="11.5">primary chạy bình thường</text>
+<text x="756" y="327" font-size="11.5">có thể: phần redo chưa kịp gửi</text>
+<rect class="blue" x="24" y="346" width="912" height="40" rx="6" stroke-width="1"/>
+<text class="b" x="32" y="371" font-size="11.5">Maximum Availability</text>
+<text x="222" y="371" font-size="11.5">SYNC + AFFIRM</text>
+<text x="334" y="371" font-size="11.5">standby đã GHI redo vào standby redo log</text>
+<text x="560" y="371" font-size="11.5">tự hạ xuống như Max Performance</text>
+<text x="756" y="371" font-size="11.5">không, nếu standby đồng bộ</text>
+<rect class="blue" x="24" y="390" width="912" height="40" rx="6" stroke-width="1"/>
+<text class="b" x="32" y="415" font-size="11.5">  (FastSync)</text>
+<text x="222" y="415" font-size="11.5">SYNC + NOAFFIRM</text>
+<text x="334" y="415" font-size="11.5">standby đã NHẬN redo, chưa chắc đã ghi</text>
+<text x="560" y="415" font-size="11.5">như trên</text>
+<text x="756" y="415" font-size="11.5">có thể, khi hỏng kép cùng lúc</text>
+<rect class="red" x="24" y="434" width="912" height="40" rx="6" stroke-width="1"/>
+<text class="b" x="32" y="459" font-size="11.5">Maximum Protection</text>
+<text x="222" y="459" font-size="11.5">SYNC + AFFIRM</text>
+<text x="334" y="459" font-size="11.5">standby đã GHI redo vào standby redo log</text>
+<text x="560" y="459" font-size="11.5">primary TỰ TẮT</text>
+<text x="756" y="459" font-size="11.5">không</text>
+<text x="24" y="500" font-size="11.5">Switchover: đổi vai có kế hoạch, không mất dữ liệu.  Failover: standby lên thay khi primary hỏng; mất hay không tuỳ mode ở trên.</text>
+<text class="m" x="24" y="520" font-size="11.5">COMMIT WRITE NOWAIT không được mode nào bảo vệ cho tới khi redo của nó nằm trên standby redo log.</text>
+</svg>

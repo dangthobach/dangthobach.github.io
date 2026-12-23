@@ -1,0 +1,235 @@
+---
+type: moc
+domain: database
+status: living-document
+created: 2026-12-23
+updated: 2026-12-23
+tags: [moc, database, syllabus, database-mastery]
+aliases: [Đề cương Database Mastery, Database syllabus, Toàn bộ topic database]
+---
+
+# Đề cương toàn bộ topic — Database Mastery
+
+> Danh mục **đầy đủ** các chủ đề của series, dùng làm thước đo "còn thiếu gì". Hub [[Database-Mastery/00-Hub-Database-Mastery]] cho biết bài nào đã có; file này cho biết **tổng thể phải có những gì**.
+> Quy ước đợt: **Đ1** đã xong · **Đ2** đang viết (2026-12-23) · **Đ3+** các đợt sau. Mỗi dòng là một bài độc lập trừ khi ghi khác.
+
+## Cách tổ chức
+
+```
+ L0  Bản đồ ───────────────► nhìn toàn cảnh, chọn họ
+ F   Nền tảng quan hệ ─────► mô hình dữ liệu, SQL, thiết kế schema
+ L1  Cơ chế chung ─────────► lưu trữ · giao dịch · truy vấn · phân tán
+ L2  Từng họ database ─────► 14 họ, mỗi họ cơ bản → internals → vận hành
+ L3  Ứng dụng và vận hành ─► truy cập từ ứng dụng · vận hành · tích hợp dữ liệu
+```
+
+---
+
+## L0 — Bản đồ (3 bài)
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| L0-01 | Bản đồ các họ database: mô hình, lưu trữ, nhân bản | Đ1 |
+| L0-02 | Khung chọn database theo workload: đo gì, hỏi gì, loại gì | Đ3+ |
+| L0-03 | Polyglot persistence: bản ghi gốc, bản dẫn xuất, các đường đồng bộ | Đ3+ |
+
+## F — Nền tảng quan hệ và mô hình hoá dữ liệu (8 bài)
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| F-01 | Mô hình quan hệ và đại số quan hệ: relation, key, phép toán, vì sao SQL khai báo được | Đ3+ |
+| F-02 | Thứ tự xử lý logic của SQL, NULL và logic ba trị, các bẫy ngữ nghĩa | Đ3+ |
+| F-03 | Ràng buộc toàn vẹn: PK, FK, UNIQUE, CHECK, deferrable; ràng buộc ở database hay ở ứng dụng | Đ3+ |
+| F-04 | Chuẩn hoá: phụ thuộc hàm, 1NF → BCNF, anomaly cập nhật | Đ3+ |
+| F-05 | Phi chuẩn hoá có kiểm soát: bảng tổng hợp, materialized view, cột tính sẵn | Đ3+ |
+| F-06 | Mô hình hoá thời gian: lịch sử, hiệu lực, bitemporal, soft delete, audit | Đ3+ |
+| F-07 | Mô hình hoá phân cấp và đa hình: adjacency list, nested set, closure table, kế thừa bảng, EAV | Đ3+ |
+| F-08 | Mô hình hoá cho phân tích: star schema, slowly changing dimension, data vault | Đ3+ |
+
+## L1 — Cơ chế chung của mọi database (18 bài)
+
+### L1.A Lưu trữ
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| L1-01 | Page, slotted page, buffer pool và đường đi của một lần đọc/ghi | Đ2 |
+| L1-02 | B-tree và LSM-tree: cấu trúc, split/merge, compaction, ba loại amplification | Đ1 (bài cũ) |
+| L1-03 | WAL, checkpoint và crash recovery (ARIES: analysis, redo, undo) | Đ2 |
+| L1-15 | Phần cứng và hệ điều hành dưới database: SSD, fsync, page cache, direct I/O, torn write | Đ2 |
+| L1-16 | Nén và mã hoá dữ liệu: dictionary, RLE, delta, bit-packing, LZ4/ZSTD; khi nào nén làm nhanh hơn | Đ2 |
+| L1-17 | Quản lý bộ nhớ và thay trang: LRU, clock, 2Q, ARC; double buffering | Đ2 |
+| L1-08 | Họ cấu trúc index: B-tree, hash, bitmap, inverted, GiST/R-tree, skiplist, bloom filter, HNSW | Đ2 |
+
+### L1.B Giao dịch và đồng thời
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| L1-04 | Transaction, ACID, các anomaly và mức isolation | Đ1 (bài cũ) |
+| L1-05 | MVCC: ba trường phái lưu phiên bản và dọn rác | Đ1 (bài cũ) |
+| L1-06 | Lock, latch, deadlock, điều phối bi quan | Đ1 (bài cũ) |
+| L1-12 | Thuật toán điều khiển đồng thời: 2PL, OCC, timestamp ordering, SSI; so sánh trên cùng một lịch | Đ2 |
+
+### L1.C Truy vấn
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| L1-07 | Xử lý truy vấn: parser, rewriter, optimizer (cost model, cardinality estimation, join ordering) | Đ2 |
+| L1-13 | Engine thực thi: Volcano, vector hoá, biên dịch JIT; thuật toán join, sort, aggregate và tràn bộ nhớ | Đ2 |
+
+### L1.D Phân tán
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| L1-09 | Replication: single-leader, multi-leader, leaderless; sync/async; lag và các anomaly khi đọc | Đ2 |
+| L1-10 | Partitioning và sharding: range/hash/consistent hashing, rebalancing, hotspot, secondary index phân tán | Đ2 |
+| L1-11 | Mô hình nhất quán, CAP/PACELC, đồng thuận, đồng hồ | Đ1 (bài cũ) |
+| L1-14 | Giao dịch phân tán: 2PC và điểm nghẽn, 3PC, Percolator, saga, deterministic database | Đ2 |
+| L1-18 | Mô hình lỗi và kiểm chứng: fail-stop, gray failure, split-brain, fencing; Jepsen, linearizability checker | Đ2 |
+
+---
+
+## L2 — Từng họ database (14 họ)
+
+### REL-PG — PostgreSQL
+
+Đã có 20 bài (xem hub). Phần còn thiếu:
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| REL-PG-20 | Kiến trúc process và bộ nhớ: postmaster, backend, shared buffers, work_mem, background worker | Đ2 |
+| REL-PG-21 | Replication và HA: streaming, synchronous, logical, slot, failover, split-brain | Đ2 |
+| REL-PG-22 | Declarative partitioning: pruning, partition-wise join, khoá khi attach/detach, giới hạn | Đ2 |
+| REL-PG-23 | Backup và PITR: base backup, WAL archiving, timeline, kiểm thử khôi phục | Đ2 |
+| REL-PG-24 | TOAST và giá trị lớn: ngưỡng, chiến lược lưu, chi phí cập nhật, JSONB lớn | Đ2 |
+| REL-PG-25 | Bảo mật: role, privilege, row-level security, pg_hba, mã hoá, audit | Đ2 |
+| REL-PG-26 | Logical decoding và CDC: output plugin, replication slot, publication, rủi ro giữ WAL | Đ3+ |
+| REL-PG-27 | Full-text search và trigram: tsvector, GIN, ranking, khi nào đủ thay search engine | Đ3+ |
+| REL-PG-28 | PL/pgSQL, function, trigger, procedure: ngữ nghĩa giao dịch, volatility, chi phí | Đ3+ |
+| REL-PG-29 | Quan sát và chẩn đoán: pg_stat_statements, wait event, auto_explain, lock tree | Đ3+ |
+| REL-PG-30 | Nâng cấp phiên bản và thay đổi schema không dừng: pg_upgrade, logical, lock timeout | Đ3+ |
+| REL-PG-31 | Extension đáng biết: PostGIS, pg_partman, pg_cron, FDW, Citus | Đ3+ |
+
+### REL-MY — MySQL InnoDB (4 bài, Đ2)
+
+REL-MY-01 Kiến trúc InnoDB · REL-MY-02 Redo, undo, binlog · REL-MY-03 Khoá · REL-MY-04 Replication và HA.
+
+### REL-ORA — Oracle (4 bài, Đ2)
+
+REL-ORA-01 Kiến trúc instance · REL-ORA-02 Read consistency và undo · REL-ORA-03 Redo, khoá, optimizer · REL-ORA-04 RAC, Data Guard, partitioning, khác biệt khi chuyển sang PostgreSQL.
+
+### REL-MS — SQL Server (3 bài, Đ3+)
+
+REL-MS-01 Kiến trúc: buffer pool, transaction log, tempdb · REL-MS-02 Khoá, lock escalation, RCSI và snapshot isolation · REL-MS-03 Columnstore, In-Memory OLTP, Always On.
+
+### KV — Key-value trong bộ nhớ: Redis, Valkey (6 bài)
+
+KV-01 Kiến trúc và cơ chế (Đ1) · KV-02 Cấu trúc dữ liệu · KV-03 Persistence · KV-04 Replication, Sentinel, Cluster · KV-05 Pattern và ngữ nghĩa · KV-06 Vận hành (Đ2).
+
+### EMB — Engine nhúng và key-value trên đĩa (5 bài, Đ3+)
+
+EMB-01 SQLite: định dạng file, B-tree, rollback journal và WAL, khoá · EMB-02 RocksDB: LSM chi tiết, compaction, column family, write stall · EMB-03 LMDB và B-tree copy-on-write, mmap · EMB-04 DuckDB: engine phân tích nhúng · EMB-05 etcd/ZooKeeper: kho cấu hình có đồng thuận.
+
+### DOC — Document: MongoDB (6 bài, Đ2)
+
+DOC-01 Mô hình và BSON · DOC-02 WiredTiger · DOC-03 Replica set · DOC-04 Sharding · DOC-05 Index và aggregation · DOC-06 Transaction.
+
+### SRCH — Search: Elasticsearch, OpenSearch (6 bài, Đ2)
+
+SRCH-01 Inverted index và segment · SRCH-02 Đường ghi và độ bền · SRCH-03 Mapping, analyzer, BM25 · SRCH-04 Thực thi truy vấn và aggregation · SRCH-05 Cluster · SRCH-06 Đồng bộ và hybrid search.
+
+### WC — Wide-column: Cassandra, ScyllaDB (5 bài, Đ2) và HBase/Bigtable (1 bài, Đ3+)
+
+WC-01 Mô hình dữ liệu · WC-02 Đường ghi/đọc, compaction, tombstone · WC-03 Phân tán · WC-04 LWT và giao dịch · WC-05 ScyllaDB · WC-06 Bigtable/HBase: tablet, region server, HDFS (Đ3+).
+
+### OLAP — Columnar: ClickHouse (5 bài, Đ2)
+
+OLAP-01 Nền tảng columnar · OLAP-02 MergeTree · OLAP-03 Sửa/xoá và các engine · OLAP-04 Replication và phân tán · OLAP-05 Nạp dữ liệu và materialized view.
+
+### LAKE — Data lake và lakehouse (5 bài, Đ3+)
+
+LAKE-01 Parquet và ORC ở mức byte · LAKE-02 Object storage làm tầng lưu trữ: ngữ nghĩa nhất quán, chi phí · LAKE-03 Table format: Iceberg, Delta Lake, Hudi (snapshot, manifest, commit) · LAKE-04 Query engine tách rời: Trino, Spark SQL · LAKE-05 Warehouse đám mây: Snowflake, BigQuery, Redshift ở mức kiến trúc.
+
+### TS — Time-series (3 bài, Đ2)
+
+TS-01 Bản chất và nén · TS-02 TimescaleDB · TS-03 Prometheus TSDB và InfluxDB.
+
+### DSQL — Distributed SQL (5 bài, Đ2)
+
+DSQL-01 Kiến trúc chung · DSQL-02 Spanner · DSQL-03 CockroachDB · DSQL-04 TiDB · DSQL-05 Bẫy chung và khung quyết định.
+
+### CLOUD — Database cloud-native (4 bài, Đ3+)
+
+CLOUD-01 Tách compute và storage: Aurora, Neon, log là database · CLOUD-02 DynamoDB: partition, capacity, GSI/LSI, single-table design · CLOUD-03 Serverless và autoscaling: cold start, connection, giới hạn · CLOUD-04 Multi-region và global database.
+
+### VEC — Vector (4 bài, Đ2)
+
+VEC-01 Nền tảng · VEC-02 Thuật toán index · VEC-03 pgvector và engine chuyên dụng · VEC-04 Vận hành và hybrid.
+
+### GR — Graph (3 bài, Đ2)
+
+GR-01 Mô hình và truy vấn · GR-02 Neo4j bên trong · GR-03 Đồ thị không cần graph database và đồ thị phân tán.
+
+### LOG — Log và event store (3 bài, Đ3+)
+
+LOG-01 Log bất biến làm nguồn sự thật: Kafka dưới góc nhìn lưu trữ (segment, index, retention, compaction) · LOG-02 Event sourcing store: thứ tự, snapshot, projection · LOG-03 Ledger và dữ liệu chống sửa: hash chain, Merkle tree.
+
+---
+
+## L3 — Ứng dụng và vận hành (20 bài)
+
+### L3.A Truy cập từ ứng dụng
+
+| Mã | Chủ đề | Trạng thái |
+|---|---|---|
+| L3-01 | Driver, wire protocol, prepared statement, pipeline | Đ3+ |
+| L3-02 | Connection pooling: mô hình process/thread, pool sizing, pooler ngoài | Bài cũ: [[concepts/connection-pooling-pgbouncer]] |
+| L3-03 | ORM và persistence trong Java | Bài cũ: [[Database-Patterns/00-Hub-Database-Persistence]] |
+| L3-04 | Ranh giới transaction ở ứng dụng: retry, idempotency, timeout, optimistic lock | Đ3+ |
+| L3-05 | Caching: chiến lược, vô hiệu hoá, stampede | Bài cũ: [[concepts/caching-strategies-comprehensive]] |
+| L3-06 | Chọn kiểu ID | Bài cũ: [[Database-Patterns/Chon-Kieu-ID-He-Thong-Hien-Dai]] |
+| L3-07 | Đa tenant: schema chung, schema riêng, database riêng; cô lập và noisy neighbor | Đ3+ |
+| L3-08 | Kiểm thử với database: container, dữ liệu mẫu, kiểm thử migration và đồng thời | Đ3+ |
+
+### L3.B Vận hành
+
+| Mã | Chủ đề | Trạng thái |
+|---|---|---|
+| L3-09 | Schema migration | Bài cũ: [[Database-Patterns/DBMigration/DBMigration-MOC]] · [[Database-Patterns/Liquibase/Liquibase-MOC]] |
+| L3-10 | Thay đổi schema không dừng: expand/contract, backfill, khoá DDL | Đ3+ |
+| L3-11 | Backup, khôi phục và DR: RPO/RTO, kiểm thử khôi phục, runbook | Đ3+ |
+| L3-12 | Kiến trúc HA: failover tự động, quorum, fencing, proxy và service discovery | Đ3+ |
+| L3-13 | Quan sát: metric vàng của database, slow query, wait analysis, cảnh báo | Đ3+ |
+| L3-14 | Benchmark và capacity planning: workload model, percentile, coordinated omission | Đ3+ |
+| L3-15 | Bảo mật dữ liệu: xác thực, phân quyền, mã hoá at-rest/in-transit, masking, audit | Đ3+ |
+| L3-16 | Vòng đời dữ liệu: retention, archival, xoá theo quy định, tiering | Đ3+ |
+| L3-17 | Database trên Kubernetes: operator, storage, khi nào nên và không nên | Đ3+ |
+
+### L3.C Tích hợp dữ liệu
+
+| Mã | Chủ đề | Trạng thái |
+|---|---|---|
+| L3-18 | CDC và outbox | Bài cũ: [[Microservices-Patterns/Debezium-CDC-Deep-Dive]] · [[Microservices-Patterns/Transactional-Outbox]] |
+| L3-19 | Di chuyển dữ liệu giữa hai hệ: dual write, backfill, đối soát, cutover | Đ3+ |
+| L3-20 | ETL/ELT và nạp lô lớn: COPY, bulk load, idempotent load, kiểm tra chất lượng | Đ3+ |
+
+---
+
+## Tổng kết khối lượng
+
+| Tầng | Số bài theo đề cương | Đã có (bài cũ + Đ1) | Đang viết Đ2 | Còn lại |
+|---|---|---|---|---|
+| L0 | 3 | 1 | 0 | 2 |
+| F | 8 | 0 | 0 | 8 |
+| L1 | 18 | 5 | 13 | 0 |
+| L2 | 104 (gồm 20 bài PostgreSQL cũ) | 21 | 56 | 27 |
+| L3 | 20 | 6 | 0 | 14 |
+| **Tổng** | **153** | **33** | **69** | **51** |
+
+> Số "đang viết" là kế hoạch giao cho các thread ngày 2026-12-23, chưa phải số bài đã hoàn thành; hub sẽ ghi nhận bài thực sự có.
+
+## Thứ tự các đợt sau (đề xuất)
+
+1. **Đ3:** F-01 → F-08 (nền tảng quan hệ), REL-PG-26 → 31, L0-02, L0-03.
+2. **Đ4:** EMB, CLOUD, LAKE, LOG, REL-MS, WC-06.
+3. **Đ5:** L3 phần còn thiếu (14 bài).
+4. **Song song:** đọc đối chiếu các cặp bài cũ nghi trùng ở [[Database-Mastery/01-Ban-Do-Bai-Cu]].

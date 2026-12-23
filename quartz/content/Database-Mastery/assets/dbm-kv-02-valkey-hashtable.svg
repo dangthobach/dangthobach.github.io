@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>dict cũ so với hashtable mới của Valkey 8.1</title><desc>So sánh số lần chạm bộ nhớ khi tra một key giữa dict xích con trỏ và bảng bucket 64 byte</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="480" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Tra một key: dict xích con trỏ (Redis ≤ 7.x, Valkey ≤ 8.0) và hashtable Valkey 8.1</text>
+<rect class="white" x="16" y="52" width="928" height="190" rx="8"/>
+<text class="b" x="32" y="78" font-size="14">A. dict: bucket là một con trỏ, mỗi entry một lần cấp phát</text>
+<rect class="gray" x="40" y="110" width="120" height="60" rx="8"/>
+<text class="s c" x="100" y="135.8" font-size="11.5">bảng bucket</text>
+<text class="m c" x="100" y="152.3" font-size="11.5">mảng con trỏ 8 B</text>
+<rect class="blue" x="230" y="100" width="170" height="80" rx="8"/>
+<text class="s c" x="315" y="135.8" font-size="11.5">dictEntry</text>
+<text class="m c" x="315" y="152.3" font-size="11.5">*key · *value · *next</text>
+<rect class="green" x="480" y="92" width="150" height="44" rx="8"/>
+<text class="s c" x="555" y="118.2">key (sds)</text>
+<rect class="green" x="480" y="148" width="150" height="44" rx="8"/>
+<text class="s c" x="555" y="165.8" font-size="11.5">robj (16 B)</text>
+<text class="m c" x="555" y="182.3" font-size="11.5">type·enc·lru·ref·ptr</text>
+<rect class="amber" x="710" y="148" width="170" height="44" rx="8"/>
+<text class="s c" x="795" y="174.2">giá trị (sds…)</text>
+<line x1="160" y1="140" x2="228" y2="140" marker-end="url(#a)"/>
+<circle class="tblue" cx="194" cy="126" r="10"/>
+<text class="w b c" x="194" y="130" font-size="11.5">1</text>
+<line x1="400" y1="124" x2="478" y2="114" marker-end="url(#a)"/>
+<circle class="tblue" cx="440" cy="104" r="10"/>
+<text class="w b c" x="440" y="108" font-size="11.5">2</text>
+<line x1="400" y1="156" x2="478" y2="170" marker-end="url(#a)"/>
+<circle class="tblue" cx="440" cy="178" r="10"/>
+<text class="w b c" x="440" y="182" font-size="11.5">3</text>
+<line x1="630" y1="170" x2="708" y2="170" marker-end="url(#a)"/>
+<text class="m" x="32" y="222">Khoảng 4 lần đọc bộ nhớ rải rác cho một lần tra; mỗi va chạm thêm 2 lần (key + next).</text>
+<rect class="white" x="16" y="258" width="928" height="206" rx="8"/>
+<text class="b" x="32" y="284" font-size="14">B. hashtable: bucket 64 byte = một cache line, chứa tới 7 phần tử</text>
+<rect class="purple" x="40" y="304" width="112" height="60" rx="5"/>
+<text class="b c" x="96" y="326" font-size="11.5">metadata 8 B</text>
+<text class="m c" x="96" y="342" font-size="10.5">1 bit: có bucket con</text>
+<text class="m c" x="96" y="356" font-size="10.5">7 bit: ô nào có dữ liệu</text>
+<rect class="blue" x="152" y="304" width="56" height="60" rx="5"/>
+<text class="c" x="180" y="330" font-size="11">ptr 0</text>
+<text class="m c" x="180" y="348" font-size="10">8 B</text>
+<rect class="blue" x="208" y="304" width="56" height="60" rx="5"/>
+<text class="c" x="236" y="330" font-size="11">ptr 1</text>
+<text class="m c" x="236" y="348" font-size="10">8 B</text>
+<rect class="blue" x="264" y="304" width="56" height="60" rx="5"/>
+<text class="c" x="292" y="330" font-size="11">ptr 2</text>
+<text class="m c" x="292" y="348" font-size="10">8 B</text>
+<rect class="blue" x="320" y="304" width="56" height="60" rx="5"/>
+<text class="c" x="348" y="330" font-size="11">ptr 3</text>
+<text class="m c" x="348" y="348" font-size="10">8 B</text>
+<rect class="blue" x="376" y="304" width="56" height="60" rx="5"/>
+<text class="c" x="404" y="330" font-size="11">ptr 4</text>
+<text class="m c" x="404" y="348" font-size="10">8 B</text>
+<rect class="blue" x="432" y="304" width="56" height="60" rx="5"/>
+<text class="c" x="460" y="330" font-size="11">ptr 5</text>
+<text class="m c" x="460" y="348" font-size="10">8 B</text>
+<rect class="blue" x="488" y="304" width="56" height="60" rx="5"/>
+<text class="c" x="516" y="330" font-size="11">ptr 6</text>
+<text class="m c" x="516" y="348" font-size="10">8 B</text>
+<text class="tpurple c" x="96" y="384" font-size="11">+ 7 × 1 byte hash phụ</text>
+<text class="m c" x="348" y="384" font-size="11.5">so 1 byte hash phụ trước → chỉ lần theo con trỏ khi khớp (sai dương 1/256)</text>
+<rect class="green" x="640" y="300" width="280" height="68" rx="8"/>
+<text class="s c" x="780" y="329.8" font-size="11.5">object: header + key + value nhúng chung</text>
+<text class="m c" x="780" y="346.3" font-size="11.5">một lần cấp phát, không còn dictEntry</text>
+<path d="M 544 334 L 638 334" marker-end="url(#a)"/>
+<circle class="tblue" cx="584" cy="320" r="10"/>
+<text class="w b c" x="584" y="324" font-size="11.5">2</text>
+<circle class="tblue" cx="26" cy="334" r="10"/>
+<text class="w b c" x="26" y="338" font-size="11.5">1</text>
+<text x="32" y="424">2 lần đọc bộ nhớ: bucket rồi object. Bucket đầy → ô cuối trỏ sang bucket con cùng cấu trúc.</text>
+<text class="m" x="32" y="446">Tiết kiệm khoảng 20 byte mỗi cặp key-value (khoảng 30 byte nếu key có TTL), theo blog Valkey.</text>
+</svg>

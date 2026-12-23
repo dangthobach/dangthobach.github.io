@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Giao dịch Percolator trong TiDB</title><desc>Hai pha prewrite và commit với primary lock làm điểm commit, và cách người đọc xử lý lock còn sót</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">TiDB: giao dịch kiểu Percolator, primary lock là điểm commit duy nhất</text>
+<rect class="blue" x="15" y="50" width="170" height="40" rx="8"/>
+<text class="s c" x="100" y="65.7">TiDB server</text>
+<text class="m c" x="100" y="82.7">coordinator, đệm lệnh ghi</text>
+<rect class="gray" x="99" y="90" width="2" height="378" rx="0" stroke-width="1"/>
+<rect class="amber" x="205" y="50" width="170" height="40" rx="8"/>
+<text class="s c" x="290" y="65.7">PD</text>
+<text class="m c" x="290" y="82.7">TSO</text>
+<rect class="gray" x="289" y="90" width="2" height="378" rx="0" stroke-width="1"/>
+<rect class="purple" x="455" y="50" width="170" height="40" rx="8"/>
+<text class="s c" x="540" y="65.7">TiKV: Region chứa k1</text>
+<text class="m c" x="540" y="82.7">k1 = PRIMARY key</text>
+<rect class="gray" x="539" y="90" width="2" height="378" rx="0" stroke-width="1"/>
+<rect class="red" x="705" y="50" width="170" height="40" rx="8"/>
+<text class="s c" x="790" y="65.7">TiKV: Region chứa k2</text>
+<text class="m c" x="790" y="82.7">k2 = secondary</text>
+<rect class="gray" x="789" y="90" width="2" height="378" rx="0" stroke-width="1"/>
+<rect class="gray" x="16" y="100" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="117" font-size="11.5">Pha 1 — PREWRITE: khoá và ghi giá trị tại start_ts, gửi tới mọi Region liên quan</text>
+<line x1="106" y1="146" x2="284" y2="146" marker-end="url(#a)"/>
+<text class="m c" x="195" y="140" font-size="11.5">start_ts = 100</text>
+<circle class="tblue" cx="118" cy="134" r="10"/>
+<text class="w b c" x="118" y="138" font-size="11.5">1</text>
+<line x1="106" y1="172" x2="534" y2="172" marker-end="url(#a)"/>
+<text class="m c" x="380" y="166" font-size="11.5">prewrite k1</text>
+<circle class="tblue" cx="118" cy="160" r="10"/>
+<text class="w b c" x="118" y="164" font-size="11.5">2</text>
+<line x1="106" y1="196" x2="784" y2="196" marker-end="url(#a)"/>
+<text class="m c" x="685" y="190" font-size="11.5">prewrite k2</text>
+<text class="k" x="552" y="216" font-size="11">CF_LOCK[k1] = primary</text>
+<text class="k" x="552" y="232" font-size="11">CF_DEFAULT[k1@100] = v1</text>
+<text class="k" x="802" y="216" font-size="11">CF_LOCK[k2] → k1</text>
+<text class="k" x="802" y="232" font-size="11">CF_DEFAULT[k2@100]</text>
+<text class="m" x="112" y="224" font-size="10.5">hỏng nếu đã có lock, hoặc có</text>
+<text class="m" x="112" y="238" font-size="10.5">bản commit mới hơn start_ts</text>
+<rect class="green" x="16" y="250" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="267" font-size="11.5">Pha 2 — COMMIT: chỉ thao tác trên PRIMARY quyết định số phận cả giao dịch</text>
+<line x1="106" y1="296" x2="284" y2="296" marker-end="url(#a)"/>
+<text class="m c" x="195" y="290" font-size="11.5">commit_ts = 110</text>
+<circle class="tgreen" cx="118" cy="284" r="10"/>
+<text class="w b c" x="118" y="288" font-size="11.5">3</text>
+<line x1="106" y1="322" x2="534" y2="322" marker-end="url(#a)"/>
+<text class="m c" x="380" y="316" font-size="11.5">commit k1</text>
+<circle class="tgreen" cx="118" cy="310" r="10"/>
+<text class="w b c" x="118" y="314" font-size="11.5">4</text>
+<text class="k" x="552" y="342" font-size="11">xoá CF_LOCK[k1]</text>
+<text class="b k" x="552" y="358" font-size="11">CF_WRITE[k1@110] → 100</text>
+<rect class="green" x="716" y="330" width="80" height="34" rx="6"/>
+<text class="b c" x="756" y="345" font-size="10.5">ĐIỂM</text>
+<text class="b c" x="756" y="358" font-size="10.5">COMMIT</text>
+<text class="s" x="112" y="350" font-size="11.5">⑤ trả OK cho client</text>
+<line x1="106" y1="390" x2="784" y2="390" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="m c" x="665" y="384" font-size="11.5">⑥ commit k2 (bất đồng bộ, làm sau)</text>
+<text class="k" x="802" y="410" font-size="11">CF_WRITE[k2@110]→100</text>
+<rect class="amber" x="16" y="432" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="449" font-size="11.5">Người đọc gặp CF_LOCK[k2] còn sót → hỏi k1: có CF_WRITE ⇒ cuốn tới; không có và lock quá hạn ⇒ cuốn lui</text>
+<text class="m" x="24" y="490">Pessimistic (mặc định): thêm bước 0 — mỗi lệnh DML khoá key ngay lúc chạy (chờ khoá, dò deadlock), tới COMMIT mới prewrite.</text>
+<text class="m" x="24" y="510">Async commit: trả OK ngay sau pha 1, pha 2 chạy nền.  1PC: giao dịch gọn trong một Region thì bỏ luôn pha 2.</text>
+<text class="s" x="24" y="540">Đọc tại ts: tìm CF_WRITE mới nhất có commit_ts ≤ ts → lấy start_ts trong đó → đọc CF_DEFAULT[key@start_ts].</text>
+</svg>

@@ -295,15 +295,15 @@ Tôi **chưa chạy** lab 4 trong đợt này. Kỳ vọng: độ trễ ở cử
 
 ---
 
-## 9. Áp dụng vào PDMS / VPBank
+## 9. Quy tắc thực hành
 
-- **Cache quyền truy cập và dữ liệu danh mục.** Đặt `maxmemory` + `allkeys-lru` hoặc `allkeys-lfu`; không để mặc định `noeviction`. Thiết kế đường lệch cache–database theo [[Database-Patterns/PostgreSQL/11-PostgreSQL-Redis-Consistency]] và [[concepts/caching-strategies-comprehensive]].
-- **Gom hồ sơ theo hash.** Thuộc tính cache của một hồ sơ nên là **một hash** (`HSET doc:1001 status ... owner ...`) thay vì nhiều key string rời: giữ được dạng listpack, tiết kiệm RAM, và hết hạn cả cụm bằng một TTL.
-- **Lock và lease cho job dài (import, export).** Redis nhân bản bất đồng bộ nên lock có thể "bị mất" sau failover. Bắt buộc có fencing token kiểm tra ở phía tài nguyên: [[Deep-Research-Articles/06-Lease-fencing-token-va-idempotency-cho-job-dai]]. Nếu lock bảo vệ tính đúng của dữ liệu, cân nhắc lock trong PostgreSQL: [[Deep-Research-Articles/05-PostgreSQL-locking-thuc-chien-FOR-UPDATE-advisory-SKIP-LOCKED]].
+- **Cache phải có trần bộ nhớ và policy.** Đặt `maxmemory` + `allkeys-lru` hoặc `allkeys-lfu`; không để mặc định `noeviction`. Thiết kế sẵn cho trường hợp cache lệch so với database gốc (TTL, vô hiệu hoá khi dữ liệu gốc đổi).
+- **Gom thuộc tính của một thực thể vào một hash.** Dùng **một hash** (`HSET order:1001 status ... owner ...`) thay vì nhiều key string rời: giữ được dạng listpack, tiết kiệm RAM, và hết hạn cả cụm bằng một TTL.
+- **Lock và lease cần fencing token.** Redis nhân bản bất đồng bộ nên lock có thể "bị mất" sau failover, khi đó hai bên cùng tin mình đang giữ lock. Bắt buộc có fencing token (số tăng dần cấp kèm lock) và kiểm tra nó ở phía tài nguyên được bảo vệ. Nếu lock bảo vệ tính đúng của dữ liệu, cân nhắc đặt lock ngay trong database giữ bản ghi gốc.
 - **Không dùng `KEYS` trong code chạy production**, kể cả cho việc xoá cache theo tiền tố. Dùng `SCAN`, hoặc thiết kế key để xoá bằng một hash/tag.
-- **Trên Cluster:** đặt hash tag theo đơn vị nghiệp vụ (`{doc:1001}:meta`, `{doc:1001}:acl`) để các thao tác nhiều key của cùng một hồ sơ chạy được.
+- **Trên Cluster:** đặt hash tag theo đơn vị nghiệp vụ (`{order:1001}:meta`, `{order:1001}:items`) để các thao tác nhiều key của cùng một thực thể chạy được.
 - **Xoá key lớn bằng `UNLINK`** thay vì `DEL` để việc giải phóng bộ nhớ không chặn luồng chính.
-- **Redis không phải bản ghi gốc** cho hồ sơ và trạng thái workflow: mọi thứ trong Redis phải dựng lại được từ PostgreSQL.
+- **Redis không phải bản ghi gốc.** Mọi thứ trong Redis phải dựng lại được từ database giữ bản ghi gốc.
 
 ---
 

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Bảy cái bẫy ngữ nghĩa khi chuyển Oracle sang PostgreSQL</title><desc>So sánh hành vi của Oracle và PostgreSQL ở bảy điểm: chuỗi rỗng, DATE, transaction ngầm và DDL, sequence, NUMBER, package PL/SQL, hint</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="600" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Bảy khác biệt ngữ nghĩa dễ gây lỗi im lặng khi chuyển Oracle → PostgreSQL</text>
+<rect class="gray" x="24" y="50" width="150" height="30" rx="6"/>
+<rect class="red" x="180" y="50" width="376" height="30" rx="6"/>
+<rect class="green" x="562" y="50" width="374" height="30" rx="6"/>
+<text class="b c" x="99" y="70">Điểm khác</text>
+<text class="b c" x="368" y="70" font-size="12.5">Oracle</text>
+<text class="b c" x="749" y="70" font-size="12.5">PostgreSQL</text>
+<rect class="gray" x="24" y="88" width="150" height="64" rx="6" stroke-width="1"/>
+<text class="s c" x="99" y="124">Chuỗi rỗng</text>
+<rect class="white" x="180" y="88" width="376" height="64" rx="6" stroke-width="1"/>
+<rect class="white" x="562" y="88" width="374" height="64" rx="6" stroke-width="1"/>
+<text x="192" y="114" font-size="11.5">&#x27;&#x27; là NULL. &#x27;&#x27; IS NULL đúng.</text>
+<text x="192" y="134" font-size="11.5">&#x27;a&#x27; || NULL = &#x27;a&#x27;</text>
+<text x="574" y="114" font-size="11.5">&#x27;&#x27; khác NULL. &#x27;&#x27; IS NULL sai.</text>
+<text x="574" y="134" font-size="11.5">&#x27;a&#x27; || NULL = NULL</text>
+<rect class="gray" x="24" y="158" width="150" height="64" rx="6" stroke-width="1"/>
+<text class="s c" x="99" y="194">DATE</text>
+<rect class="white" x="180" y="158" width="376" height="64" rx="6" stroke-width="1"/>
+<rect class="white" x="562" y="158" width="374" height="64" rx="6" stroke-width="1"/>
+<text x="192" y="184" font-size="11.5">Có giờ, phút, giây (7 byte), không múi giờ.</text>
+<text x="192" y="204" font-size="11.5">date + 1 = cộng một ngày, giữ giờ</text>
+<text x="574" y="184" font-size="11.5">date chỉ có ngày. Ánh xạ đúng là</text>
+<text x="574" y="204" font-size="11.5">timestamp(0), không phải date</text>
+<rect class="gray" x="24" y="228" width="150" height="64" rx="6" stroke-width="1"/>
+<text class="s c" x="99" y="264">Transaction, DDL</text>
+<rect class="white" x="180" y="228" width="376" height="64" rx="6" stroke-width="1"/>
+<rect class="white" x="562" y="228" width="374" height="64" rx="6" stroke-width="1"/>
+<text x="192" y="254" font-size="11.5">Transaction mở ngầm ở lệnh đầu tiên.</text>
+<text x="192" y="274" font-size="11.5">DDL tự COMMIT trước và sau: không rollback được</text>
+<text x="574" y="254" font-size="11.5">Ngoài BEGIN thì mỗi lệnh tự commit.</text>
+<text x="574" y="274" font-size="11.5">DDL nằm trong transaction, rollback được</text>
+<rect class="gray" x="24" y="298" width="150" height="64" rx="6" stroke-width="1"/>
+<text class="s c" x="99" y="334">Lỗi giữa transaction</text>
+<rect class="white" x="180" y="298" width="376" height="64" rx="6" stroke-width="1"/>
+<rect class="white" x="562" y="298" width="374" height="64" rx="6" stroke-width="1"/>
+<text x="192" y="324" font-size="11.5">Chỉ câu lệnh lỗi bị rollback;</text>
+<text x="192" y="344" font-size="11.5">transaction chạy tiếp được</text>
+<text x="574" y="324" font-size="11.5">Transaction vào trạng thái aborted;</text>
+<text x="574" y="344" font-size="11.5">phải ROLLBACK (hoặc dùng SAVEPOINT)</text>
+<rect class="gray" x="24" y="368" width="150" height="64" rx="6" stroke-width="1"/>
+<text class="s c" x="99" y="404">Sequence</text>
+<rect class="white" x="180" y="368" width="376" height="64" rx="6" stroke-width="1"/>
+<rect class="white" x="562" y="368" width="374" height="64" rx="6" stroke-width="1"/>
+<text x="192" y="394" font-size="11.5">seq.NEXTVAL; CACHE 20 mặc định</text>
+<text x="192" y="414" font-size="11.5">(cache trong SGA, dùng chung instance)</text>
+<text x="574" y="394" font-size="11.5">nextval(&#x27;seq&#x27;); cache mặc định 1,</text>
+<text x="574" y="414" font-size="11.5">cache theo từng session ◇</text>
+<rect class="gray" x="24" y="438" width="150" height="64" rx="6" stroke-width="1"/>
+<text class="s c" x="99" y="474">NUMBER</text>
+<rect class="white" x="180" y="438" width="376" height="64" rx="6" stroke-width="1"/>
+<rect class="white" x="562" y="438" width="374" height="64" rx="6" stroke-width="1"/>
+<text x="192" y="464" font-size="11.5">NUMBER không khai báo: tới 38 chữ số,</text>
+<text x="192" y="484" font-size="11.5">cột id thường là NUMBER trần</text>
+<text x="574" y="464" font-size="11.5">numeric chậm và to hơn bigint/integer;</text>
+<text x="574" y="484" font-size="11.5">phải chọn kiểu theo dữ liệu thật</text>
+<rect class="gray" x="24" y="508" width="150" height="64" rx="6" stroke-width="1"/>
+<text class="s c" x="99" y="544">Package, hint</text>
+<rect class="white" x="180" y="508" width="376" height="64" rx="6" stroke-width="1"/>
+<rect class="white" x="562" y="508" width="374" height="64" rx="6" stroke-width="1"/>
+<text x="192" y="534" font-size="11.5">Package: biến trạng thái theo session,</text>
+<text x="192" y="554" font-size="11.5">hint /*+ … */ điều khiển optimizer</text>
+<text x="574" y="534" font-size="11.5">Không có package (dùng schema + hàm);</text>
+<text x="574" y="554" font-size="11.5">không có hint trong lõi ◇</text>
+<text class="m" x="24" y="592" font-size="11.5">Điểm chung của cả bảy: code chạy không báo lỗi nhưng cho kết quả khác. Chỉ kiểm thử so sánh dữ liệu mới bắt được.</text>
+</svg>

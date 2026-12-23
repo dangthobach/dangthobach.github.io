@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Torn page và hai cách chống</title><desc>Full-page image trong WAL của PostgreSQL và doublewrite buffer của InnoDB</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="470" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Torn page: vì sao WAL dạng delta chưa đủ, và hai cách vá</text>
+<rect class="white" x="24" y="52" width="270" height="400" rx="8"/>
+<rect class="red" x="24" y="52" width="270" height="36" rx="8"/>
+<text class="b c" x="159" y="75" font-size="13.5">Vấn đề</text>
+<text x="40" y="110" font-size="11.5">Page 8 kB = nhiều khối của thiết bị</text>
+<rect class="green" x="40" y="122" width="116" height="44" rx="4"/>
+<text class="s c" x="98" y="142" font-size="11">nửa đầu</text>
+<text class="m c" x="98" y="157" font-size="10.5">MỚI (đã ghi)</text>
+<rect class="gray" x="160" y="122" width="116" height="44" rx="4"/>
+<text class="s c" x="218" y="142" font-size="11">nửa sau</text>
+<text class="m c" x="218" y="157" font-size="10.5">CŨ (mất điện)</text>
+<text x="40" y="192" font-size="11.5">Bản ghi WAL thường chỉ nói:</text>
+<text x="40" y="210" font-size="11.5">“tại ô 4 của page này, đổi 100 → 90”.</text>
+<text class="m" x="40" y="228" font-size="11.5">Áp một delta như vậy lên page nửa</text>
+<text class="m" x="40" y="246" font-size="11.5">mới nửa cũ thì cho ra rác: header,</text>
+<text class="m" x="40" y="264" font-size="11.5">mảng ô và dữ liệu không còn khớp.</text>
+<text class="m" x="40" y="300" font-size="11.5">pageLSN cũng không tin được: nó</text>
+<text class="m" x="40" y="318" font-size="11.5">nằm ở nửa đầu, có thể đã “mới”.</text>
+<rect class="amber" x="40" y="346" width="236" height="90" rx="6"/>
+<text class="b c" x="158" y="368" font-size="11.5">Cần một bản page nguyên vẹn</text>
+<text class="m c" x="158" y="388" font-size="11">ở đâu đó để làm điểm xuất phát</text>
+<text class="m c" x="158" y="406" font-size="11">cho redo. Hai cách khác nhau</text>
+<text class="m c" x="158" y="424" font-size="11">ở chỗ đặt bản đó.</text>
+<rect class="white" x="306" y="52" width="312" height="400" rx="8"/>
+<rect class="blue" x="306" y="52" width="312" height="36" rx="8"/>
+<text class="b c" x="462" y="75" font-size="13.5">PostgreSQL: full-page image</text>
+<rect class="gray" x="322" y="104" width="280" height="44" rx="8"/>
+<text class="s c" x="462" y="121.8" font-size="11.5">CHECKPOINT</text>
+<text class="m c" x="462" y="138.3" font-size="11.5">mọi page bẩn đã ra đĩa</text>
+<line x1="462" y1="148" x2="462" y2="166" marker-end="url(#a)"/>
+<rect class="blue" x="322" y="168" width="280" height="50" rx="8"/>
+<text class="s c" x="462" y="188.8" font-size="11.5">Lần sửa ĐẦU TIÊN sau checkpoint</text>
+<text class="m c" x="462" y="205.3" font-size="11.5">WAL chứa cả ảnh page (đo: 8169 byte)</text>
+<line x1="462" y1="218" x2="462" y2="236" marker-end="url(#a)"/>
+<rect class="white" x="322" y="238" width="280" height="50" rx="8"/>
+<text class="s c" x="462" y="258.8" font-size="11.5">Các lần sửa sau trên page đó</text>
+<text class="m c" x="462" y="275.3" font-size="11.5">chỉ ghi delta (đo: 71 byte)</text>
+<line x1="462" y1="288" x2="462" y2="306" marker-end="url(#a)"/>
+<rect class="green" x="322" y="308" width="280" height="58" rx="8"/>
+<text class="s c" x="462" y="324.5" font-size="11.5">Recovery</text>
+<text class="m c" x="462" y="341" font-size="11.5">chép đè ảnh page lên đĩa,</text>
+<text class="m c" x="462" y="357.5" font-size="11.5">rồi áp các delta phía sau</text>
+<text class="m" x="322" y="392" font-size="11.5">Giá: WAL phình ngay sau mỗi checkpoint.</text>
+<text class="m" x="322" y="410" font-size="11.5">Checkpoint càng dày, càng nhiều ảnh page.</text>
+<text class="m" x="322" y="434" font-size="11">Tắt được khi filesystem tự chống (ví dụ ZFS).</text>
+<rect class="white" x="630" y="52" width="312" height="400" rx="8"/>
+<rect class="amber" x="630" y="52" width="312" height="36" rx="8"/>
+<text class="b c" x="786" y="75" font-size="13.5">InnoDB: doublewrite buffer</text>
+<rect class="amber" x="646" y="104" width="280" height="50" rx="8"/>
+<text class="s c" x="786" y="124.8" font-size="11.5">1. Gom lô page sắp flush</text>
+<text class="m c" x="786" y="141.3" font-size="11.5">ghi tuần tự vào file doublewrite</text>
+<line x1="786" y1="154" x2="786" y2="170" marker-end="url(#a)"/>
+<rect class="white" x="646" y="172" width="280" height="40" rx="8"/>
+<text class="s c" x="786" y="196" font-size="11.5">2. fsync file doublewrite</text>
+<line x1="786" y1="212" x2="786" y2="228" marker-end="url(#a)"/>
+<rect class="white" x="646" y="230" width="280" height="50" rx="8"/>
+<text class="s c" x="786" y="250.8" font-size="11.5">3. Ghi từng page vào đúng vị trí</text>
+<text class="m c" x="786" y="267.3" font-size="11.5">trong file dữ liệu</text>
+<line x1="786" y1="280" x2="786" y2="306" marker-end="url(#a)"/>
+<rect class="green" x="646" y="308" width="280" height="58" rx="8"/>
+<text class="s c" x="786" y="324.5" font-size="11.5">Recovery</text>
+<text class="m c" x="786" y="341" font-size="11.5">page tại chỗ hỏng checksum →</text>
+<text class="m c" x="786" y="357.5" font-size="11.5">lấy bản tốt từ doublewrite, rồi redo</text>
+<text class="m" x="646" y="392" font-size="11.5">Giá: mỗi page dữ liệu được ghi hai lần,</text>
+<text class="m" x="646" y="410" font-size="11.5">nhưng lần đầu là ghi tuần tự theo lô.</text>
+<text class="m" x="646" y="434" font-size="11">Redo log giữ nguyên dạng delta nhỏ.</text>
+</svg>

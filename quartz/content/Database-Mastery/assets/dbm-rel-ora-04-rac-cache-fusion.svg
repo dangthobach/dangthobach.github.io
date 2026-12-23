@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>RAC và cache fusion</title><desc>Hai instance cùng mở một database trên shared storage; block bẩn được chuyển thẳng giữa hai buffer cache qua interconnect dưới sự điều phối của Global Cache Service</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">RAC: hai instance, một database. Block đi qua interconnect, không qua đĩa</text>
+<rect class="white" x="24" y="56" width="400" height="250" rx="8"/>
+<text class="b" x="40" y="78" font-size="12.5">Instance 1 (SGA, tiến trình nền riêng)</text>
+<rect class="blue" x="176" y="90" width="236" height="110" rx="6"/>
+<text class="b" x="188" y="108" font-size="11.5">Buffer cache</text>
+<rect class="amber" x="36" y="90" width="124" height="50" rx="8"/>
+<text class="s c" x="98" y="110.8" font-size="11">LMS</text>
+<text class="m c" x="98" y="126.8" font-size="11">phục vụ global cache</text>
+<rect class="amber" x="36" y="150" width="124" height="50" rx="8"/>
+<text class="s c" x="98" y="170.8" font-size="11">LMD / LMON</text>
+<text class="m c" x="98" y="186.8" font-size="11">enqueue, thành viên</text>
+<rect class="green" x="36" y="212" width="180" height="80" rx="8"/>
+<text class="s c" x="126" y="239.5" font-size="11.5">Redo thread 1</text>
+<text class="m c" x="126" y="256" font-size="11.5">LGWR riêng,</text>
+<text class="m c" x="126" y="272.5" font-size="11.5">online redo log riêng</text>
+<rect class="purple" x="232" y="212" width="180" height="80" rx="8"/>
+<text class="s c" x="322" y="239.5" font-size="11.5">Undo tablespace 1</text>
+<text class="m c" x="322" y="256" font-size="11.5">undo segment riêng</text>
+<text class="m c" x="322" y="272.5" font-size="11.5">cho từng instance</text>
+<rect class="white" x="536" y="56" width="400" height="250" rx="8"/>
+<text class="b" x="552" y="78" font-size="12.5">Instance 2 (SGA, tiến trình nền riêng)</text>
+<rect class="blue" x="548" y="90" width="236" height="110" rx="6"/>
+<text class="b" x="560" y="108" font-size="11.5">Buffer cache</text>
+<rect class="amber" x="800" y="90" width="124" height="50" rx="8"/>
+<text class="s c" x="862" y="110.8" font-size="11">LMS</text>
+<text class="m c" x="862" y="126.8" font-size="11">phục vụ global cache</text>
+<rect class="amber" x="800" y="150" width="124" height="50" rx="8"/>
+<text class="s c" x="862" y="170.8" font-size="11">LMD / LMON</text>
+<text class="m c" x="862" y="186.8" font-size="11">enqueue, thành viên</text>
+<rect class="green" x="548" y="212" width="180" height="80" rx="8"/>
+<text class="s c" x="638" y="239.5" font-size="11.5">Redo thread 2</text>
+<text class="m c" x="638" y="256" font-size="11.5">LGWR riêng,</text>
+<text class="m c" x="638" y="272.5" font-size="11.5">online redo log riêng</text>
+<rect class="purple" x="744" y="212" width="180" height="80" rx="8"/>
+<text class="s c" x="834" y="239.5" font-size="11.5">Undo tablespace 2</text>
+<text class="m c" x="834" y="256" font-size="11.5">undo segment riêng</text>
+<text class="m c" x="834" y="272.5" font-size="11.5">cho từng instance</text>
+<rect class="white" x="188" y="116" width="190" height="76" rx="5" stroke-width="1"/>
+<text class="b k" x="200" y="134" font-size="11.5">block 4711</text>
+<text class="m" x="200" y="152" font-size="11">từng giữ X, bản mới nhất</text>
+<text class="tred s" x="200" y="170" font-size="11">→ còn lại: past image (PI)</text>
+<rect class="white" x="560" y="116" width="190" height="76" rx="5" stroke-width="1"/>
+<text class="b k" x="572" y="134" font-size="11.5">block 4711</text>
+<text class="m" x="572" y="152" font-size="11">nhận bản current</text>
+<text class="tgreen s" x="572" y="170" font-size="11">→ giữ X, được phép sửa</text>
+<rect class="gray" x="424" y="90" width="112" height="216" rx="6"/>
+<text class="b c" x="480" y="262" font-size="11.5">Interconnect</text>
+<text class="m c" x="480" y="278" font-size="11">mạng riêng</text>
+<line x1="558" y1="132" x2="380" y2="132" marker-end="url(#a)"/>
+<circle class="tblue" cx="480" cy="116" r="10"/>
+<text class="w b c" x="480" y="120" font-size="11.5">1</text>
+<line x1="380" y1="176" x2="558" y2="176" marker-end="url(#a)" style="stroke:#C2413B;stroke-width:2.2"/>
+<circle class="tred" cx="480" cy="194" r="10"/>
+<text class="w b c" x="480" y="198" font-size="11.5">3</text>
+<line x1="230" y1="192" x2="170" y2="212" marker-end="url(#a)"/>
+<circle class="tblue" cx="226" cy="210" r="10"/>
+<text class="w b c" x="226" y="214" font-size="11.5">2</text>
+<rect class="green" x="24" y="326" width="912" height="70" rx="8"/>
+<text class="b" x="40" y="348" font-size="12.5">Shared storage (ASM…): data files, control file, online redo log của MỌI thread</text>
+<text class="m" x="40" y="370" font-size="11.5">Block 4711 trên đĩa vẫn là bản cũ. Không có lần ghi đĩa nào trong lúc chuyển block.</text>
+<rect class="white" x="24" y="410" width="912" height="134" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="40" y="432" font-size="11.5">Instance 2 muốn sửa block 4711 mà instance 1 đang giữ ở mode exclusive (bản bẩn, chưa ghi đĩa):</text>
+<text class="m" x="40" y="452" font-size="11.5">1  Instance 2 hỏi Global Cache Service; Global Resource Directory cho biết instance 1 đang giữ block.</text>
+<text class="m" x="40" y="472" font-size="11.5">2  Instance 1 ép LGWR ghi redo của block xuống redo thread 1, rồi hạ bản của mình thành past image.</text>
+<text class="m" x="40" y="492" font-size="11.5">3  LMS của instance 1 gửi bản current qua interconnect. Instance 2 thành chủ mới của block.</text>
+<text class="m" x="40" y="512" font-size="11.5">Truy vấn chỉ đọc thì nhận một bản consistent-read dựng sẵn. PI được bỏ khi một bản mới hơn của block đã lên đĩa.</text>
+<text x="40" y="532" font-size="11.5">Cái giá: hai instance cùng sửa một block nóng = block “bóng bàn” qua mạng (wait event họ gc …).</text>
+</svg>

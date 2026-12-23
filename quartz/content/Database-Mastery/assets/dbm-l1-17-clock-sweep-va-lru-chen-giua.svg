@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Clock-sweep và LRU chèn giữa</title><desc>Kim đồng hồ quét bộ đếm sử dụng của PostgreSQL và danh sách LRU hai nửa của InnoDB</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Hai cách xấp xỉ LRU mà không phải sắp lại danh sách ở mỗi lần đọc</text>
+<rect class="white" x="24" y="52" width="440" height="432" rx="8"/>
+<text class="b" x="40" y="76" font-size="13.5">A. Clock-sweep (PostgreSQL)</text>
+<rect class="blue" x="223" y="107" width="42" height="34" rx="6"/>
+<text class="b c k" x="244" y="129" font-size="14">3</text>
+<rect class="green" x="279" y="122" width="42" height="34" rx="6"/>
+<text class="b c k" x="300" y="144" font-size="14">0</text>
+<rect class="blue" x="320" y="163" width="42" height="34" rx="6"/>
+<text class="b c k" x="341" y="185" font-size="14">1</text>
+<rect class="amber" x="335" y="219" width="42" height="34" rx="6"/>
+<text class="b c k" x="356" y="241" font-size="14">5</text>
+<rect class="blue" x="320" y="275" width="42" height="34" rx="6"/>
+<text class="b c k" x="341" y="297" font-size="14">2</text>
+<rect class="red" x="279" y="316" width="42" height="34" rx="6"/>
+<text class="b c k" x="300" y="338" font-size="14">0</text>
+<rect class="blue" x="223" y="331" width="42" height="34" rx="6"/>
+<text class="b c k" x="244" y="353" font-size="14">1</text>
+<rect class="amber" x="167" y="316" width="42" height="34" rx="6"/>
+<text class="b c k" x="188" y="338" font-size="14">4</text>
+<rect class="green" x="126" y="275" width="42" height="34" rx="6"/>
+<text class="b c k" x="147" y="297" font-size="14">0</text>
+<rect class="blue" x="111" y="219" width="42" height="34" rx="6"/>
+<text class="b c k" x="132" y="241" font-size="14">2</text>
+<rect class="blue" x="126" y="163" width="42" height="34" rx="6"/>
+<text class="b c k" x="147" y="185" font-size="14">1</text>
+<rect class="green" x="167" y="122" width="42" height="34" rx="6"/>
+<text class="b c k" x="188" y="144" font-size="14">0</text>
+<line x1="244" y1="236" x2="173.0" y2="195.0" marker-end="url(#a)" style="stroke:#1F2933;stroke-width:3"/>
+<circle cx="244" cy="236" r="6" style="fill:#1F2933;stroke:none"/>
+<path d="M 284,208 A 49 49 0 0 1 284,264" marker-end="url(#a)"/>
+<text class="m c" x="244" y="270" font-size="10.5">kim quay</text>
+<text x="40" y="390" font-size="11.5">Số trong ô = usage_count (0–5).</text>
+<text x="40" y="408" font-size="11.5">Truy cập: +1 (trần 5). Kim đi qua: −1.</text>
+<text class="s" x="40" y="426" font-size="11.5">Kim gặp ô 0 và không pin → nạn nhân (xanh lá).</text>
+<text class="m" x="40" y="444" font-size="11.5">Ô đỏ đang pin: bỏ qua. Ô vàng: rất nóng,</text>
+<text class="m" x="40" y="462" font-size="11.5">phải bị quét 4–5 vòng mới bị đuổi.</text>
+<rect class="white" x="476" y="52" width="460" height="432" rx="8"/>
+<text class="b" x="492" y="76" font-size="13.5">B. LRU chèn giữa (InnoDB)</text>
+<rect class="blue" x="492" y="128" width="268" height="50" rx="6"/>
+<text class="b c" x="626" y="150">NEW (young): 5/8 danh sách</text>
+<text class="m c" x="626" y="167" font-size="11">trang đã được dùng lại</text>
+<rect class="amber" x="760" y="128" width="160" height="50" rx="6"/>
+<text class="b c" x="840" y="150">OLD: 3/8</text>
+<text class="m c" x="840" y="167" font-size="11">đang thử thách</text>
+<text class="m" x="492" y="120" font-size="10.5">đầu (mới dùng nhất)</text>
+<text class="m c" x="898" y="120" font-size="10.5">đuôi</text>
+<line x1="760" y1="96" x2="760" y2="126" marker-end="url(#a)"/>
+<text class="b c" x="760" y="90" font-size="11.5">1. Trang mới đọc từ đĩa vào ĐIỂM GIỮA</text>
+<path d="M 820,180 L 820,214 L 520,214 L 520,180" marker-end="url(#a)"/>
+<text class="c" x="670" y="232" font-size="11">2. Được truy cập lại sau khi đã ở OLD ≥ innodb_old_blocks_time</text>
+<text class="c" x="670" y="248" font-size="11">(mặc định 1000 ms) → lên đầu NEW</text>
+<line x1="900" y1="180" x2="900" y2="270" marker-end="url(#a)"/>
+<text class="tred b c" x="900" y="286" font-size="11.5">3. Bị đuổi</text>
+<rect class="gray" x="492" y="306" width="428" height="82" rx="6"/>
+<text class="b" x="508" y="328">Một lượt full scan đi đâu?</text>
+<text x="508" y="348" font-size="11.5">Vào giữa → trôi qua nửa OLD → ra đuôi. Nửa NEW không bị đụng.</text>
+<text x="508" y="368" font-size="11.5">Scan chạm một page vài lần liên tiếp trong vài ms: chưa đủ tuổi, không lên NEW.</text>
+<text class="m" x="492" y="412" font-size="11.5">PostgreSQL giải cùng bài toán theo cách khác: kim đồng hồ không</text>
+<text class="m" x="492" y="430" font-size="11.5">chống được scan, nên scan lớn dùng vòng buffer riêng 256 kB.</text>
+<text class="m" x="492" y="448" font-size="11.5">Oracle: block của full scan vào giữa hoặc cuối LRU, bảng rất lớn</text>
+<text class="m" x="492" y="466" font-size="11.5">đọc thẳng vào bộ nhớ riêng của phiên (direct path read).</text>
+</svg>

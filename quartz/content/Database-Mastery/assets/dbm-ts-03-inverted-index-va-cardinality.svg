@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Inverted index theo label và chi phí cardinality</title><desc>Mỗi cặp nhãn trỏ tới danh sách series đã sắp; truy vấn là phép giao các danh sách; mỗi series mới tốn bộ nhớ cố định trong head</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="480" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Inverted index theo label: truy vấn là phép giao các danh sách series</text>
+<rect class="white" x="16" y="52" width="560" height="250" rx="8"/>
+<text class="b" x="32" y="76" font-size="13">Postings: cặp nhãn → ID series (đã sắp tăng dần)</text>
+<rect class="gray" x="32" y="90" width="230" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="40" y="108" font-size="11">__name__=&quot;lab_temp&quot;</text>
+<line x1="264" y1="103" x2="298" y2="103" marker-end="url(#a)"/>
+<rect class="white" x="302" y="90" width="258" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="310" y="108" font-size="11">1, 2, 3, 4, 5, 6</text>
+<rect class="blue" x="32" y="124" width="230" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="40" y="142" font-size="11">site=&quot;s0&quot;</text>
+<line x1="264" y1="137" x2="298" y2="137" marker-end="url(#a)"/>
+<rect class="white" x="302" y="124" width="258" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="310" y="142" font-size="11">1, 4</text>
+<rect class="white" x="32" y="158" width="230" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="40" y="176" font-size="11">site=&quot;s1&quot;</text>
+<line x1="264" y1="171" x2="298" y2="171" marker-end="url(#a)"/>
+<rect class="white" x="302" y="158" width="258" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="310" y="176" font-size="11">2, 5</text>
+<rect class="green" x="32" y="192" width="230" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="40" y="210" font-size="11">device=&quot;d004&quot;</text>
+<line x1="264" y1="205" x2="298" y2="205" marker-end="url(#a)"/>
+<rect class="white" x="302" y="192" width="258" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="310" y="210" font-size="11">4</text>
+<rect class="white" x="32" y="226" width="230" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="40" y="244" font-size="11">device=&quot;d005&quot;</text>
+<line x1="264" y1="239" x2="298" y2="239" marker-end="url(#a)"/>
+<rect class="white" x="302" y="226" width="258" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="310" y="244" font-size="11">5</text>
+<text class="m" x="32" y="280" font-size="11">Thêm một giá trị nhãn mới = thêm một danh sách; thêm một series = thêm 1 ID vào MỖI danh sách của nó.</text>
+<rect class="white" x="592" y="52" width="352" height="250" rx="8"/>
+<text class="b" x="608" y="76" font-size="12.5">Truy vấn lab_temp{site=&quot;s0&quot;, device=&quot;d004&quot;}</text>
+<rect class="purple" x="608" y="92" width="320" height="30" rx="8"/>
+<text class="c" x="768" y="111.2">{1,2,3,4,5,6} ∩ {1,4} ∩ {4}</text>
+<line x1="768" y1="124" x2="768" y2="146" marker-end="url(#a)"/>
+<rect class="green" x="608" y="148" width="320" height="30" rx="8"/>
+<text class="s c" x="768" y="167.2">series 4</text>
+<line x1="768" y1="180" x2="768" y2="202" marker-end="url(#a)"/>
+<rect class="white" x="608" y="204" width="320" height="40" rx="8"/>
+<text class="c" x="768" y="219.8" font-size="11">mục series 4: nhãn + danh sách chunk</text>
+<text class="m c" x="768" y="235.8" font-size="11">(minT, maxT, vị trí trong chunks/)</text>
+<text class="m" x="608" y="268" font-size="11">Regex và phủ định phải duyệt mọi giá trị của nhãn:</text>
+<text class="m" x="608" y="284" font-size="11">chi phí tỷ lệ với số giá trị, không phải số kết quả.</text>
+<rect class="white" x="16" y="318" width="928" height="146" rx="8"/>
+<text class="b" x="32" y="342" font-size="13">Vì sao cardinality làm nổ bộ nhớ (đo trong lab, Prometheus 2.45.3)</text>
+<rect class="blue" x="32" y="354" width="260" height="24" rx="3" stroke-width="1"/>
+<text class="b" x="40" y="371" font-size="11">Số series trong head</text>
+<rect class="blue" x="300" y="354" width="132" height="24" rx="3" stroke-width="1"/>
+<text class="b c k" x="366" y="371" font-size="11">1 392</text>
+<rect class="blue" x="440" y="354" width="132" height="24" rx="3" stroke-width="1"/>
+<text class="b c k" x="506" y="371" font-size="11">100 392</text>
+<rect class="blue" x="580" y="354" width="132" height="24" rx="3" stroke-width="1"/>
+<text class="b c k" x="646" y="371" font-size="11">500 392</text>
+<rect class="blue" x="720" y="354" width="208" height="24" rx="3" stroke-width="1"/>
+<text class="b c k" x="824" y="371" font-size="11">600 392 (sau churn)</text>
+<rect class="white" x="32" y="382" width="260" height="24" rx="3" stroke-width="1"/>
+<text x="40" y="399" font-size="11">RSS của tiến trình</text>
+<rect class="white" x="300" y="382" width="132" height="24" rx="3" stroke-width="1"/>
+<text class="c k" x="366" y="399" font-size="11">52 MB</text>
+<rect class="white" x="440" y="382" width="132" height="24" rx="3" stroke-width="1"/>
+<text class="c k" x="506" y="399" font-size="11">269 MB</text>
+<rect class="white" x="580" y="382" width="132" height="24" rx="3" stroke-width="1"/>
+<text class="c k" x="646" y="399" font-size="11">1363 MB</text>
+<rect class="white" x="720" y="382" width="208" height="24" rx="3" stroke-width="1"/>
+<text class="c k" x="824" y="399" font-size="11">1935 MB</text>
+<text class="m" x="32" y="430" font-size="11.5">Khoảng 2,6 kB RSS cho mỗi series thêm vào. Đổi giá trị nhãn id của 100 000 series: chỉ 100 000 series còn nhận mẫu,</text>
+<text class="m" x="32" y="448" font-size="11.5">nhưng head vẫn giữ cả 600 392 series cho tới lần cắt head kế tiếp. Số mẫu mỗi giây không hề đổi.</text>
+</svg>

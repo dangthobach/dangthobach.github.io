@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường ghi và nhân bản trong Neo4j</title><desc>Transaction lấy khoá, ghi log, áp vào page cache, checkpoint; trong cluster leader nhân bản qua Raft tới đa số primary</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Đường đi của một transaction ghi: một máy và trong cluster</text>
+<rect class="white" x="16" y="52" width="928" height="250" rx="8"/>
+<text class="b" x="32" y="76" font-size="14">A. Trên một máy</text>
+<rect class="gray" x="32" y="96" width="136" height="60" rx="8"/>
+<text class="s c" x="100" y="121.7">Cypher</text>
+<text class="m c" x="100" y="138.7">parse · plan · runtime</text>
+<line x1="168" y1="126" x2="184" y2="126" marker-end="url(#a)"/>
+<circle class="tgray" cx="44" cy="96" r="10"/>
+<text class="w b c" x="44" y="100" font-size="11.5">1</text>
+<rect class="amber" x="184" y="96" width="136" height="60" rx="8"/>
+<text class="s c" x="252" y="121.7">Khoá</text>
+<text class="m c" x="252" y="138.7">node / relationship</text>
+<line x1="320" y1="126" x2="336" y2="126" marker-end="url(#a)"/>
+<circle class="tamber" cx="196" cy="96" r="10"/>
+<text class="w b c" x="196" y="100" font-size="11.5">2</text>
+<rect class="blue" x="336" y="96" width="136" height="60" rx="8"/>
+<text class="s c" x="404" y="121.7">Transaction state</text>
+<text class="m c" x="404" y="138.7">thay đổi chưa commit</text>
+<line x1="472" y1="126" x2="488" y2="126" marker-end="url(#a)"/>
+<circle class="tblue" cx="348" cy="96" r="10"/>
+<text class="w b c" x="348" y="100" font-size="11.5">3</text>
+<rect class="red" x="488" y="96" width="136" height="60" rx="8"/>
+<text class="s c" x="556" y="121.7">Transaction log</text>
+<text class="m c" x="556" y="138.7">append + flush (commit)</text>
+<line x1="624" y1="126" x2="640" y2="126" marker-end="url(#a)"/>
+<circle class="tred" cx="500" cy="96" r="10"/>
+<text class="w b c" x="500" y="100" font-size="11.5">4</text>
+<rect class="green" x="640" y="96" width="136" height="60" rx="8"/>
+<text class="s c" x="708" y="121.7">Page cache</text>
+<text class="m c" x="708" y="138.7">áp thay đổi vào trang</text>
+<line x1="776" y1="126" x2="792" y2="126" marker-end="url(#a)"/>
+<circle class="tgreen" cx="652" cy="96" r="10"/>
+<text class="w b c" x="652" y="100" font-size="11.5">5</text>
+<rect class="purple" x="792" y="96" width="136" height="60" rx="8"/>
+<text class="s c" x="860" y="121.7">Store files</text>
+<text class="m c" x="860" y="138.7">checkpoint ghi trang bẩn</text>
+<circle class="tpurple" cx="804" cy="96" r="10"/>
+<text class="w b c" x="804" y="100" font-size="11.5">6</text>
+<text x="32" y="186">• Đọc: READ COMMITTED, không lấy khoá đọc ⇒ không chặn và không bị chặn bởi bên ghi.</text>
+<text x="32" y="206">• Ghi: khoá giữ tới hết transaction. Tạo/xoá relationship khoá cả relationship lẫn hai node đầu mút.</text>
+<text x="32" y="226">• Bền vững đến từ bước 4. Bước 6 chỉ để rút ngắn recovery và cho phép cắt log cũ.</text>
+<text x="32" y="246">• Checkpoint mặc định: PERIODIC, mỗi 15 phút hoặc 100 000 transaction. Log xoay ở 256 MiB, giữ &#x27;2 days 2G&#x27;.</text>
+<text x="32" y="270">• Crash: phát lại log từ checkpoint gần nhất. Log chỉ được cắt khi checkpoint mới nhất nằm ở file log sau nó.</text>
+<text class="m" x="32" y="290" font-size="11.5">(so với PostgreSQL: transaction log ≈ WAL, page cache ≈ shared buffers, checkpoint cùng vai trò)</text>
+<rect class="white" x="16" y="318" width="928" height="226" rx="8"/>
+<text class="b" x="32" y="342" font-size="14">B. Trong cluster: mỗi database là một nhóm Raft riêng</text>
+<rect class="red" x="60" y="366" width="170" height="70" rx="8"/>
+<text class="s c" x="145" y="396.7">Primary · LEADER</text>
+<text class="m c" x="145" y="413.7">xếp thứ tự ghi vào Raft log</text>
+<rect class="blue" x="330" y="356" width="170" height="44" rx="8"/>
+<text class="s c" x="415" y="382.2">Primary · follower</text>
+<rect class="blue" x="330" y="410" width="170" height="44" rx="8"/>
+<text class="s c" x="415" y="436.2">Primary · follower</text>
+<line x1="230" y1="392" x2="330" y2="378" marker-end="url(#a)"/>
+<text class="m c" x="280" y="379" font-size="11.5">đồng bộ</text>
+<line x1="230" y1="410" x2="330" y2="432" marker-end="url(#a)"/>
+<rect class="green" x="620" y="356" width="150" height="44" rx="8"/>
+<text class="s c" x="695" y="382.2">Secondary</text>
+<rect class="green" x="620" y="410" width="150" height="44" rx="8"/>
+<text class="s c" x="695" y="436.2">Secondary</text>
+<line x1="500" y1="378" x2="620" y2="378" marker-end="url(#a)" stroke-dasharray="5 3"/>
+<text class="m c" x="560" y="372" font-size="11.5">log, bất đồng bộ</text>
+<line x1="500" y1="432" x2="620" y2="432" marker-end="url(#a)" stroke-dasharray="5 3"/>
+<text class="m c" x="560" y="426" font-size="11.5">(secondary tự kéo)</text>
+<text x="790" y="376">đọc có thể trễ;</text>
+<text x="790" y="394">dùng bookmark để</text>
+<text x="790" y="412">đọc-được-cái-mình-ghi</text>
+<text x="32" y="470">• Commit xong khi ĐA SỐ primary đã xác nhận. Chịu F lỗi cần 2F + 1 primary (3 chịu 1, 5 chịu 2).</text>
+<text x="32" y="490">• Mất đa số primary: database đó ngừng nhận ghi. Mất secondary chỉ giảm năng lực đọc, không giảm khả năng chịu lỗi.</text>
+<text x="32" y="510">• Một server có thể là leader của database này và follower của database khác; Neo4j tự cân bằng vai trò leader.</text>
+<text x="32" y="530">• Follower không bầu cho ứng viên có log cũ hơn mình ⇒ leader mới luôn có mọi transaction đã commit.</text>
+</svg>

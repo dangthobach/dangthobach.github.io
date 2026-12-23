@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>TrueTime và commit wait</title><desc>Dòng thời gian cho thấy commit timestamp lấy bằng cận trên của khoảng TrueTime và phải chờ tới khi cận dưới vượt qua nó</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">TrueTime và commit wait: vì sao T1 xong trước T2 thì chắc chắn s1 &lt; s2</text>
+<text class="m" x="24" y="58">TT.now() không trả một thời điểm mà trả một khoảng [earliest, latest] chắc chắn chứa thời gian thật (●). Nửa độ rộng là ε.</text>
+<line x1="60" y1="440" x2="910" y2="440" marker-end="url(#a)"/>
+<text class="m c" x="900" y="460" font-size="11.5">thời gian thật →</text>
+<line x1="290" y1="84" x2="290" y2="440" stroke-dasharray="4 4" style="stroke:#C2413B"/>
+<text class="tred b c" x="290" y="478">s1</text>
+<line x1="650" y1="318" x2="650" y2="362" stroke-dasharray="4 4" style="stroke:#2F6FDE"/>
+<text class="b" x="24" y="92" font-size="14">T1</text>
+<rect class="blue" x="110" y="100" width="180" height="20" rx="4" stroke-width="1"/>
+<circle class="tred" cx="200" cy="110" r="4.5"/>
+<text class="m" x="110" y="94" font-size="10.5">earliest</text>
+<text class="m" x="254" y="94" font-size="10.5">latest</text>
+<text x="300" y="114" font-size="11.5">① nhận COMMIT, đang giữ khoá: TT.now() → chọn s1 = latest</text>
+<rect class="purple" x="200" y="138" width="130" height="20" rx="4" stroke-width="1"/>
+<text x="340" y="152" font-size="11.5">② Paxos chép bản ghi commit (mang s1) sang đa số replica</text>
+<rect class="amber" x="200" y="176" width="192" height="20" rx="4" stroke-width="1"/>
+<text class="c" x="296" y="190" font-size="11">commit wait</text>
+<text x="402" y="190" font-size="11.5">kỳ vọng ≥ 2ε, chạy song song với ②</text>
+<rect class="blue" x="300" y="214" width="180" height="20" rx="4" stroke-width="1"/>
+<circle class="tred" cx="392" cy="224" r="4.5"/>
+<text x="490" y="228" font-size="11.5">③ earliest &gt; s1 ⇒ TT.after(s1) đúng: s1 đã là quá khứ ở MỌI máy</text>
+<line x1="392" y1="240" x2="392" y2="268" marker-end="url(#a)"/>
+<text class="s" x="400" y="262" font-size="11.5">④ nhả khoá, trả lời client, dữ liệu hiện ra</text>
+<rect class="gray" x="16" y="284" width="928" height="2" rx="0" stroke-width="1"/>
+<text class="b" x="24" y="316" font-size="14">T2</text>
+<text class="m" x="60" y="316" font-size="11.5">xin commit SAU khi T1</text>
+<text class="m" x="60" y="332" font-size="11.5">đã trả lời client</text>
+<rect class="blue" x="470" y="330" width="180" height="20" rx="4" stroke-width="1"/>
+<circle class="tred" cx="560" cy="340" r="4.5"/>
+<text x="660" y="344" font-size="11.5">s2 = latest ≥ thời gian thật</text>
+<text class="s" x="310" y="384" font-size="12.5">Chuỗi suy luận:  s1 &lt; (thời điểm T1 trả lời)  ≤  (thời điểm T2 xin commit)  ≤  s2</text>
+<text class="m" x="310" y="406">Vế đầu do commit wait, vế cuối do chọn s2 = latest. Hai máy không cần nói chuyện với nhau.</text>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Async, semi-sync và Group Replication: client nhận OK lúc nào</title><desc>Ba dòng thời gian so sánh thời điểm trả OK và dữ liệu có thể mất khi failover</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Client nhận OK lúc nào, và cái gì mất khi source chết ngay sau đó</text>
+<rect class="white" x="24" y="52" width="912" height="128" rx="8"/>
+<text class="tred b" x="38" y="74" font-size="13">ASYNC (mặc định)</text>
+<text class="m" x="38" y="92" font-size="11.5">Source không biết replica đã nhận hay chưa</text>
+<rect class="amber" x="38" y="104" width="110" height="34" rx="6"/>
+<text class="s c" x="93" y="125" font-size="11.5">binlog fsync</text>
+<line x1="148" y1="121" x2="162" y2="121" marker-end="url(#a)"/>
+<rect class="blue" x="162" y="104" width="120" height="34" rx="6"/>
+<text class="s c" x="222" y="125" font-size="11.5">engine commit</text>
+<rect class="green" x="296" y="100" width="74" height="42" rx="8" stroke-width="2.5"/>
+<text class="tgreen b c" x="333" y="126" font-size="14">OK</text>
+<text class="tred s" x="38" y="164" font-size="11.5">Source chết ngay sau OK → transaction có thể CHƯA rời source. Lab: 5 commit đã OK, replica thiếu GTID 5-9.</text>
+<rect class="gray" x="400" y="100" width="250" height="38" rx="8"/>
+<text class="s c" x="525" y="114.8" font-size="11">gửi cho replica: lúc nào đó sau</text>
+<text class="m c" x="525" y="130.8" font-size="11">(không ai chờ)</text>
+<rect class="white" x="24" y="194" width="912" height="128" rx="8"/>
+<text class="tamber b" x="38" y="216" font-size="13">SEMI-SYNC, wait point AFTER_SYNC (mặc định của plugin)</text>
+<text class="m" x="38" y="234" font-size="11.5">Chờ ít nhất 1 replica xác nhận đã GHI relay log xuống đĩa (chưa áp)</text>
+<rect class="amber" x="38" y="246" width="110" height="34" rx="6"/>
+<text class="s c" x="93" y="267" font-size="11.5">binlog fsync</text>
+<line x1="148" y1="263" x2="162" y2="263" marker-end="url(#a)"/>
+<rect class="purple" x="162" y="246" width="170" height="34" rx="6"/>
+<text class="s c" x="247" y="267" font-size="11.5">chờ ACK của replica</text>
+<line x1="332" y1="263" x2="346" y2="263" marker-end="url(#a)"/>
+<rect class="blue" x="346" y="246" width="120" height="34" rx="6"/>
+<text class="s c" x="406" y="267" font-size="11.5">engine commit</text>
+<rect class="green" x="480" y="242" width="74" height="42" rx="8" stroke-width="2.5"/>
+<text class="tgreen b c" x="517" y="268" font-size="14">OK</text>
+<text class="tred s" x="38" y="306" font-size="11.5">Hết rpl_semi_sync_source_timeout (10 s) không có ACK → TỰ LÙI về async. Lab (timeout 3 s): commit treo 3,01 s rồi OK; status = OFF.</text>
+<rect class="white" x="24" y="336" width="912" height="128" rx="8"/>
+<text class="tgreen b" x="38" y="358" font-size="13">GROUP REPLICATION</text>
+<text class="m" x="38" y="376" font-size="11.5">Commit chỉ khi nhóm đã đồng thuận thứ tự (đa số) và certification không thấy xung đột</text>
+<rect class="blue" x="38" y="388" width="120" height="34" rx="6"/>
+<text class="s c" x="98" y="409" font-size="11.5">thực thi cục bộ</text>
+<line x1="158" y1="405" x2="172" y2="405" marker-end="url(#a)"/>
+<rect class="purple" x="172" y="388" width="190" height="34" rx="6"/>
+<text class="s c" x="267" y="409" font-size="11.5">broadcast (Paxos, đa số)</text>
+<line x1="362" y1="405" x2="376" y2="405" marker-end="url(#a)"/>
+<rect class="amber" x="376" y="388" width="80" height="34" rx="6"/>
+<text class="s c" x="416" y="409" font-size="11.5">certify</text>
+<line x1="456" y1="405" x2="470" y2="405" marker-end="url(#a)"/>
+<rect class="blue" x="470" y="388" width="80" height="34" rx="6"/>
+<text class="s c" x="510" y="409" font-size="11.5">commit</text>
+<rect class="green" x="564" y="384" width="74" height="42" rx="8" stroke-width="2.5"/>
+<text class="tgreen b c" x="601" y="410" font-size="14">OK</text>
+<text class="s" x="38" y="448" font-size="11.5">Mất đa số → KHÔNG lùi về async: ghi đứng chờ. Lab: nhóm còn 1/2 thành viên, UPDATE treo ở “waiting for handler commit”.</text>
+<rect class="gray" x="24" y="476" width="912" height="32" rx="6"/>
+<text class="s" x="38" y="497">Cả ba: replica/secondary ÁP transaction sau, nên đọc ở đó có thể thấy dữ liệu cũ. “Đã nhận” khác “đã áp”.</text>
+</svg>

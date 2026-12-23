@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Dựng consistent-read block bằng undo</title><desc>Truy vấn có snapshot SCN 10023 chép block current sang buffer mới rồi áp undo lùi dần cho tới khi mọi thay đổi trên block đều thuộc transaction commit trước SCN 10023</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Truy vấn ở snapshot SCN 10023 gặp một block đã bị sửa: dựng bản consistent-read (CR)</text>
+<rect class="blue" x="24" y="56" width="280" height="196" rx="8"/>
+<text class="b" x="36" y="76" font-size="12.5">Block CURRENT (trong buffer cache)</text>
+<text class="m" x="36" y="93" font-size="11.5">block SCN 10030</text>
+<rect class="amber" x="32" y="102" width="264" height="66" rx="5" stroke-width="1"/>
+<text class="tamber b" x="40" y="118" font-size="10.5">ITL</text>
+<text class="k" x="40" y="136" font-size="11">0x01 xid A  commit scn 10028</text>
+<text class="k" x="40" y="154" font-size="11">0x02 xid B  đang chạy</text>
+<rect class="green" x="32" y="174" width="264" height="68" rx="5" stroke-width="1"/>
+<text class="tgreen b" x="40" y="190" font-size="10.5">Hàng</text>
+<text class="k" x="40" y="208" font-size="11">id 1  qty = 7    lb=2</text>
+<text class="k" x="40" y="226" font-size="11">id 2  qty = 40   lb=0</text>
+<rect class="white" x="340" y="56" width="280" height="196" rx="8"/>
+<text class="b" x="352" y="76" font-size="12.5">Bản chép, sau bước 1</text>
+<text class="m" x="352" y="93" font-size="11.5">đã bỏ thay đổi của B</text>
+<rect class="amber" x="348" y="102" width="264" height="66" rx="5" stroke-width="1"/>
+<text class="tamber b" x="356" y="118" font-size="10.5">ITL</text>
+<text class="k" x="356" y="136" font-size="11">0x01 xid A  commit scn 10028</text>
+<text class="k" x="356" y="154" font-size="11">0x02 xid P  commit scn 9000</text>
+<rect class="green" x="348" y="174" width="264" height="68" rx="5" stroke-width="1"/>
+<text class="tgreen b" x="356" y="190" font-size="10.5">Hàng</text>
+<text class="k" x="356" y="208" font-size="11">id 1  qty = 5    lb=0</text>
+<text class="k" x="356" y="226" font-size="11">id 2  qty = 40   lb=0</text>
+<rect class="green" x="656" y="56" width="280" height="196" rx="8"/>
+<text class="b" x="668" y="76" font-size="12.5">CR block dùng cho truy vấn</text>
+<text class="m" x="668" y="93" font-size="11.5">mọi commit scn ≤ 10023</text>
+<rect class="amber" x="664" y="102" width="264" height="66" rx="5" stroke-width="1"/>
+<text class="tamber b" x="672" y="118" font-size="10.5">ITL</text>
+<text class="k" x="672" y="136" font-size="11">0x01 xid Q  commit scn 9500</text>
+<text class="k" x="672" y="154" font-size="11">0x02 xid P  commit scn 9000</text>
+<rect class="green" x="664" y="174" width="264" height="68" rx="5" stroke-width="1"/>
+<text class="tgreen b" x="672" y="190" font-size="10.5">Hàng</text>
+<text class="k" x="672" y="208" font-size="11">id 1  qty = 5    lb=0</text>
+<text class="k" x="672" y="226" font-size="11">id 2  qty = 30   lb=0</text>
+<line x1="304" y1="154" x2="338" y2="154" marker-end="url(#a)"/>
+<circle class="tblue" cx="321" cy="136" r="10"/>
+<text class="w b c" x="321" y="140" font-size="11.5">1</text>
+<line x1="620" y1="154" x2="654" y2="154" marker-end="url(#a)"/>
+<circle class="tblue" cx="637" cy="136" r="10"/>
+<text class="w b c" x="637" y="140" font-size="11.5">2</text>
+<rect class="purple" x="24" y="300" width="912" height="112" rx="8"/>
+<text class="b" x="40" y="322" font-size="12.5">Undo segment (đọc qua buffer cache như mọi block)</text>
+<rect class="white" x="190" y="334" width="300" height="66" rx="8"/>
+<text class="s c" x="340" y="362.8" font-size="11.5">undo record của xid B</text>
+<text class="m c" x="340" y="379.3" font-size="11.5">id 1: qty = 5   +   ITL 0x02 cũ (xid P)</text>
+<rect class="white" x="520" y="334" width="300" height="66" rx="8"/>
+<text class="s c" x="670" y="362.8" font-size="11.5">undo record của xid A</text>
+<text class="m c" x="670" y="379.3" font-size="11.5">id 2: qty = 30   +   ITL 0x01 cũ (xid Q)</text>
+<line x1="330" y1="334" x2="322" y2="256" marker-end="url(#a)"/>
+<line x1="650" y1="334" x2="640" y2="256" marker-end="url(#a)"/>
+<text class="m" x="40" y="360" font-size="11.5">Uba trong ITL</text>
+<text class="m" x="40" y="376" font-size="11.5">chỉ tới đúng</text>
+<text class="m" x="40" y="392" font-size="11.5">undo record</text>
+<rect class="white" x="24" y="428" width="912" height="112" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="40" y="450">Quy tắc lặp: xét từng entry ITL của bản chép. Nếu transaction còn đang chạy, hoặc commit SCN &gt; snapshot SCN của truy vấn</text>
+<text class="m" x="40" y="470">→ áp undo record mà Uba chỉ tới (trả lại giá trị hàng VÀ nội dung cũ của chính entry ITL đó), rồi xét lại.</text>
+<text class="m" x="40" y="490">Dừng khi mọi entry đều commit ở SCN ≤ snapshot. Bản CURRENT không hề bị đụng: writer không chờ reader, reader không chờ writer.</text>
+<text class="m" x="40" y="510">Chi phí: mỗi bước lùi là một lần đọc undo block. Block bị sửa càng nhiều lần kể từ snapshot, truy vấn càng tốn.</text>
+<text x="40" y="530">Nếu undo record cần dùng đã bị ghi đè → ORA-01555 snapshot too old.</text>
+</svg>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Kiến trúc process và bộ nhớ của PostgreSQL</title><desc>Postmaster sinh backend cho mỗi kết nối và các process phụ trợ; tất cả dùng chung một vùng shared memory</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="600" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Một instance PostgreSQL: nhiều process, một vùng shared memory</text>
+<rect class="gray" x="24" y="64" width="120" height="52" rx="8"/>
+<text class="s c" x="84" y="85.7">Client A</text>
+<text class="m c" x="84" y="102.7">JDBC / libpq</text>
+<rect class="gray" x="24" y="128" width="120" height="52" rx="8"/>
+<text class="s c" x="84" y="158.2">Client B</text>
+<rect class="gray" x="24" y="192" width="120" height="52" rx="8"/>
+<text class="s c" x="84" y="222.2">Client C</text>
+<rect class="red" x="196" y="64" width="150" height="52" rx="8"/>
+<text class="s c" x="271" y="85.7">postmaster</text>
+<text class="m c" x="271" y="102.7">lắng nghe, fork, giám sát</text>
+<rect class="blue" x="196" y="128" width="150" height="116" rx="8"/>
+<text class="b c" x="271" y="146" font-size="12.5">Backend process</text>
+<rect class="white" x="206" y="154" width="130" height="24" rx="5"/>
+<text class="c" x="271" y="170" font-size="11.5">backend A</text>
+<rect class="white" x="206" y="182" width="130" height="24" rx="5"/>
+<text class="c" x="271" y="198" font-size="11.5">backend B</text>
+<rect class="white" x="206" y="210" width="130" height="24" rx="5"/>
+<text class="c" x="271" y="226" font-size="11.5">backend C</text>
+<line x1="144" y1="84" x2="194" y2="88" marker-end="url(#a)"/>
+<text class="m c" x="169" y="79" font-size="11.5">1 kết nối</text>
+<circle class="tblue" cx="160" cy="100" r="10"/>
+<text class="w b c" x="160" y="104" font-size="11.5">1</text>
+<line x1="271" y1="116" x2="271" y2="127" marker-end="url(#a)"/>
+<text class="m c" x="300" y="125" font-size="11">fork</text>
+<line x1="144" y1="154" x2="204" y2="166" marker-end="url(#a)"/>
+<line x1="144" y1="206" x2="204" y2="196" marker-end="url(#a)"/>
+<line x1="144" y1="222" x2="204" y2="222" marker-end="url(#a)"/>
+<text class="tblue s c" x="84" y="266" font-size="11.5">1 kết nối = 1 process</text>
+<text class="m c" x="84" y="282" font-size="11">bộ nhớ cục bộ riêng:</text>
+<text class="m c" x="84" y="297" font-size="11">work_mem, catalog cache,</text>
+<text class="m c" x="84" y="312" font-size="11">plan cache, temp_buffers</text>
+<text class="m c" x="84" y="334" font-size="11">Backend đọc/ghi page</text>
+<text class="m c" x="84" y="349" font-size="11">thẳng trong shared memory</text>
+<rect class="amber" x="392" y="56" width="544" height="296" rx="8"/>
+<text class="b c" x="664" y="78" font-size="13.5">Shared memory (cấp phát một lần lúc khởi động)</text>
+<rect class="white" x="408" y="92" width="250" height="84" rx="8"/>
+<text class="s c" x="533" y="121.2">shared_buffers</text>
+<text class="m c" x="533" y="138.2">mảng page 8 kB + buffer descriptor</text>
+<text class="m c" x="533" y="155.2">+ bảng băm (rel, block) → buffer</text>
+<rect class="white" x="674" y="92" width="246" height="84" rx="8"/>
+<text class="s c" x="797" y="121.2">WAL buffers</text>
+<text class="m c" x="797" y="138.2">bản ghi WAL chưa xuống đĩa</text>
+<text class="m c" x="797" y="155.2">mặc định 1/32 shared_buffers, ≤ 16 MB</text>
+<rect class="white" x="408" y="188" width="160" height="70" rx="8"/>
+<text class="s c" x="488" y="210.5" font-size="11.5">Lock table</text>
+<text class="m c" x="488" y="227" font-size="11.5">khoá heavyweight</text>
+<text class="m c" x="488" y="243.5" font-size="11.5">bảng băm, có phân vùng</text>
+<rect class="white" x="584" y="188" width="160" height="70" rx="8"/>
+<text class="s c" x="664" y="210.5" font-size="11.5">ProcArray</text>
+<text class="m c" x="664" y="227" font-size="11.5">mỗi process một slot:</text>
+<text class="m c" x="664" y="243.5" font-size="11.5">xid, xmin → snapshot</text>
+<rect class="white" x="760" y="188" width="160" height="70" rx="8"/>
+<text class="s c" x="840" y="210.5" font-size="11.5">SLRU</text>
+<text class="m c" x="840" y="227" font-size="11.5">pg_xact (CLOG),</text>
+<text class="m c" x="840" y="243.5" font-size="11.5">subtrans, multixact</text>
+<rect class="white" x="408" y="270" width="250" height="66" rx="8"/>
+<text class="s c" x="533" y="298.8" font-size="11.5">Thống kê tích luỹ, sinval queue</text>
+<text class="m c" x="533" y="315.3" font-size="11.5">pg_stat_*, thông báo vô hiệu cache</text>
+<rect class="white" x="674" y="270" width="246" height="66" rx="8"/>
+<text class="s c" x="797" y="290.5" font-size="11.5">Trạng thái điều khiển</text>
+<text class="m c" x="797" y="307" font-size="11.5">checkpoint, replication slot,</text>
+<text class="m c" x="797" y="323.5" font-size="11.5">LWLock, semaphore mỗi process</text>
+<line x1="346" y1="186" x2="406" y2="150" marker-end="url(#a)"/>
+<line x1="346" y1="206" x2="406" y2="222" marker-end="url(#a)"/>
+<rect class="purple" x="196" y="378" width="740" height="110" rx="8"/>
+<text class="b c" x="566" y="398" font-size="13">Process phụ trợ (do postmaster khởi động và giám sát)</text>
+<rect class="white" x="208" y="408" width="137" height="68" rx="8"/>
+<text class="s c" x="276.5" y="429.9" font-size="11">checkpointer</text>
+<text class="m c" x="276.5" y="445.9" font-size="11">ghi mọi page bẩn,</text>
+<text class="m c" x="276.5" y="461.9" font-size="11">ghi bản ghi checkpoint</text>
+<rect class="white" x="353" y="408" width="137" height="68" rx="8"/>
+<text class="s c" x="421.5" y="429.9" font-size="11">background writer</text>
+<text class="m c" x="421.5" y="445.9" font-size="11">ghi dần page bẩn</text>
+<text class="m c" x="421.5" y="461.9" font-size="11">sắp bị thay thế</text>
+<rect class="white" x="498" y="408" width="137" height="68" rx="8"/>
+<text class="s c" x="566.5" y="429.9" font-size="11">walwriter</text>
+<text class="m c" x="566.5" y="445.9" font-size="11">đẩy WAL buffers</text>
+<text class="m c" x="566.5" y="461.9" font-size="11">xuống file định kỳ</text>
+<rect class="white" x="643" y="408" width="137" height="68" rx="8"/>
+<text class="s c" x="711.5" y="429.9" font-size="11">autovacuum</text>
+<text class="m c" x="711.5" y="445.9" font-size="11">launcher + worker</text>
+<text class="m c" x="711.5" y="461.9" font-size="11">vacuum, analyze</text>
+<rect class="white" x="788" y="408" width="137" height="68" rx="8"/>
+<text class="s c" x="856.5" y="429.9" font-size="11">archiver, logger,</text>
+<text class="m c" x="856.5" y="445.9" font-size="11">walsender, walsummarizer,</text>
+<text class="m c" x="856.5" y="461.9" font-size="11">io worker (18+)</text>
+<rect class="gray" x="196" y="512" width="740" height="70" rx="8"/>
+<text class="b c" x="566" y="532" font-size="13">Đĩa (qua page cache của hệ điều hành)</text>
+<rect class="white" x="208" y="540" width="230" height="32" rx="8"/>
+<text class="c" x="323" y="560" font-size="11.5">base/  (heap, index: file 1 GB)</text>
+<rect class="white" x="452" y="540" width="230" height="32" rx="8"/>
+<text class="c" x="567" y="560" font-size="11.5">pg_wal/  (segment 16 MB)</text>
+<rect class="white" x="696" y="540" width="228" height="32" rx="8"/>
+<text class="c" x="810" y="560" font-size="11.5">pg_xact/, pg_multixact/ …</text>
+<line x1="276" y1="476" x2="300" y2="538" marker-end="url(#a)"/>
+<line x1="421" y1="476" x2="360" y2="538" marker-end="url(#a)"/>
+<line x1="566" y1="476" x2="566" y2="538" marker-end="url(#a)"/>
+<line x1="797" y1="352" x2="797" y2="376" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<line x1="566" y1="352" x2="566" y2="376" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text class="tred s" x="24" y="400" font-size="11.5">Một process</text>
+<text class="tred s" x="24" y="416" font-size="11.5">chết bất thường</text>
+<text class="m" x="24" y="434" font-size="11">→ postmaster cho</text>
+<text class="m" x="24" y="449" font-size="11">mọi process khác</text>
+<text class="m" x="24" y="464" font-size="11">thoát, dựng lại</text>
+<text class="m" x="24" y="479" font-size="11">shared memory,</text>
+<text class="m" x="24" y="494" font-size="11">chạy crash recovery.</text>
+</svg>

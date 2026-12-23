@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Nạp từ Kafka và bài toán exactly-once</title><desc>Đọc lô theo khoảng offset, insert kèm token xác định, rồi mới commit offset; hai cửa sổ lỗi</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="460" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Nạp từ Kafka: at-least-once ở đường ống + idempotent ở phía ghi = hiệu quả exactly-once</text>
+<rect class="gray" x="24" y="96" width="150" height="70" rx="8"/>
+<text class="s c" x="99" y="126.8" font-size="11.5">Kafka</text>
+<text class="m c" x="99" y="143.3" font-size="11.5">topic-0: offset 5000…5999</text>
+<rect class="blue" x="230" y="96" width="190" height="70" rx="8"/>
+<text class="s c" x="325" y="126.8" font-size="11.5">Consumer</text>
+<text class="m c" x="325" y="143.3" font-size="11.5">① đọc lô offset [5000, 6000)</text>
+<rect class="purple" x="476" y="84" width="230" height="94" rx="8"/>
+<text class="s c" x="591" y="118.5" font-size="11.5">② INSERT một block</text>
+<text class="m c" x="591" y="135" font-size="11.5">token = topic/partition/5000-5999</text>
+<text class="m c" x="591" y="151.5" font-size="11.5">(hoặc đúng block y hệt)</text>
+<rect class="green" x="762" y="96" width="182" height="70" rx="8"/>
+<text class="s c" x="853" y="126.8" font-size="11.5">ClickHouse</text>
+<text class="m c" x="853" y="143.3" font-size="11.5">③ ghi part + nhớ hash/token</text>
+<line x1="174" y1="131" x2="228" y2="131" marker-end="url(#a)"/>
+<line x1="420" y1="131" x2="474" y2="131" marker-end="url(#a)"/>
+<line x1="706" y1="131" x2="760" y2="131" marker-end="url(#a)"/>
+<path d="M853,168 C853,236 420,236 326,170" marker-end="url(#a)"/>
+<text class="tgreen s c" x="590" y="200" font-size="11.5">④ chỉ sau khi insert OK mới commit offset 6000</text>
+<rect class="amber" x="16" y="256" width="456" height="96" rx="8"/>
+<text class="b" x="32" y="280" font-size="13">Sập TRƯỚC bước ③</text>
+<text x="32" y="302" font-size="11.5">Offset chưa commit → đọc lại [5000, 6000) → insert lại.</text>
+<text x="32" y="320" font-size="11.5">Không mất, không trùng (lần trước chưa ghi gì).</text>
+<text class="s" x="32" y="340" font-size="11.5">Đây là lý do KHÔNG commit offset trước khi ghi.</text>
+<rect class="red" x="488" y="256" width="456" height="96" rx="8"/>
+<text class="b" x="504" y="280" font-size="13">Sập GIỮA bước ③ và ④</text>
+<text x="504" y="302" font-size="11.5">Dữ liệu đã vào, offset chưa commit → lô được gửi lại.</text>
+<text x="504" y="320" font-size="11.5">Cùng token/cùng block trong cửa sổ khử trùng → bị bỏ qua.</text>
+<text class="s" x="504" y="340" font-size="11.5">Lô bị cắt khác đi (5000–6200) → TRÙNG 1000 hàng.</text>
+<rect class="white" x="16" y="364" width="928" height="84" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="32" y="388" font-size="13">Ba tầng phòng thủ, từ rẻ tới đắt</text>
+<text class="m" x="32" y="410">Tầng 1: ranh giới lô xác định theo offset + token → khử trùng lặp block (trong cửa sổ; materialized view phía sau cũng được khử).</text>
+<text class="m" x="32" y="428">Tầng 2: ReplacingMergeTree với khoá nghiệp vụ và version = offset → hội tụ dần, đọc đúng cần FINAL.   Tầng 3: truy vấn tự khử (argMax, uniq).</text>
+</svg>

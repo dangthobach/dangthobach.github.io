@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Block format</title><desc>Mỗi node chiếm một block 128 byte chứa label, thuộc tính và quan hệ; dữ liệu tràn sang các store động</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Block format: gom dữ liệu của một node vào cùng một chỗ</text>
+<text class="m" x="24" y="56">Theo Neo4j Operations Manual. Mặc định cho Enterprise từ 5.22; Community vẫn dùng aligned (record).</text>
+<rect class="white" x="24" y="76" width="430" height="236" rx="8"/>
+<text class="b" x="40" y="100" font-size="13">block.x1.db  (small store)</text>
+<text class="m k" x="40" y="120">offset = 128 B × nodeId</text>
+<rect class="gray" x="40" y="134" width="92" height="30" rx="4"/>
+<text class="c" x="86" y="154">node 40</text>
+<rect class="gray" x="140" y="134" width="92" height="30" rx="4"/>
+<text class="c" x="186" y="154">node 41</text>
+<rect class="blue" x="240" y="134" width="92" height="30" rx="4"/>
+<text class="s c" x="286" y="154">node 42</text>
+<rect class="gray" x="340" y="134" width="92" height="30" rx="4"/>
+<text class="c" x="386" y="154">node 43</text>
+<line x1="286" y1="164" x2="150" y2="196" marker-end="url(#a)"/>
+<line x1="286" y1="164" x2="340" y2="196" marker-end="url(#a)"/>
+<rect class="blue" x="40" y="196" width="200" height="96" rx="8"/>
+<text class="b c" x="140" y="216">record 1 · 64 B</text>
+<text class="c" x="140" y="238" font-size="11.5">label + thuộc tính của node</text>
+<text class="m c" x="140" y="258" font-size="11.5">≈ 10 label, 6–7 thuộc tính</text>
+<text class="m c" x="140" y="278" font-size="11">(tuỳ kích thước, kiểu)</text>
+<rect class="amber" x="248" y="196" width="190" height="96" rx="8"/>
+<text class="b c" x="343" y="216">record 2 · 64 B</text>
+<text class="c" x="343" y="238" font-size="11.5">quan hệ của node</text>
+<text class="m c" x="343" y="258" font-size="11.5">tới ≈ 5 quan hệ</text>
+<text class="m c" x="343" y="278" font-size="11">kèm thuộc tính của chúng</text>
+<text class="b" x="500" y="100" font-size="13">Khi không vừa 128 B: tràn sang store chuyên biệt</text>
+<rect class="blue" x="500" y="112" width="436" height="34" rx="6"/>
+<text class="b k" x="510" y="127" font-size="11.5">block.node.xd.db</text>
+<text class="m" x="510" y="141" font-size="11">label / thuộc tính tràn · bước 128 B, tối đa 8192 B</text>
+<rect class="amber" x="500" y="152" width="436" height="34" rx="6"/>
+<text class="b k" x="510" y="167" font-size="11.5">block.relationship.xd.db</text>
+<text class="m" x="510" y="181" font-size="11">quan hệ tràn · tối đa 2047 B mỗi record</text>
+<rect class="red" x="500" y="192" width="436" height="34" rx="6"/>
+<text class="b k" x="510" y="207" font-size="11.5">block.relationship.dense.db</text>
+<text class="m" x="510" y="221" font-size="11">node dày: B+tree cho mỗi node · sắp theo type rồi hướng; không giới hạn</text>
+<rect class="purple" x="500" y="232" width="436" height="34" rx="6"/>
+<text class="b k" x="510" y="247" font-size="11.5">block.big_values.db</text>
+<text class="m" x="510" y="261" font-size="11">giá trị mã hoá &gt; ≈ 31 B · bước 64 B, tối đa 8192 B, dài hơn thì nối chuỗi</text>
+<rect class="gray" x="500" y="272" width="436" height="34" rx="6"/>
+<text class="b k" x="510" y="287" font-size="11.5">block.huge.db</text>
+<text class="m" x="510" y="301" font-size="11">hàng nghìn thuộc tính · phần không store nào khác chứa nổi</text>
+<line x1="454" y1="244" x2="500" y2="150" marker-end="url(#a)"/>
+<line x1="454" y1="244" x2="500" y2="190" marker-end="url(#a)"/>
+<line x1="454" y1="244" x2="500" y2="230" marker-end="url(#a)"/>
+<rect class="white" x="24" y="332" width="912" height="172" rx="8"/>
+<text class="b" x="40" y="356" font-size="13">Vì sao nhanh hơn record format</text>
+<text x="40" y="380">• Đọc node 42 = một lần tính offset, một trang: có luôn label, thuộc tính và các quan hệ đầu tiên.</text>
+<text x="40" y="400">• Record format cần ít nhất ba trang ở ba file (node, relationship, property) cho cùng lượng thông tin.</text>
+<text x="40" y="420">• Node dày không còn là danh sách liên kết dài: tra B+tree theo (type, hướng) thay vì quét cả chuỗi.</text>
+<text x="40" y="440">• Mọi quan hệ cùng type của một node nằm trong cùng một store.</text>
+<text class="tblue s" x="40" y="468">Giới hạn: 2^48 node; số quan hệ và thuộc tính không có cận trên định sẵn; tên token tối đa 16 383 ký tự.</text>
+<text class="tred s" x="40" y="488">Đổi format là thao tác offline, viết lại toàn bộ dữ liệu và có thể đổi ID nội bộ.</text>
+</svg>

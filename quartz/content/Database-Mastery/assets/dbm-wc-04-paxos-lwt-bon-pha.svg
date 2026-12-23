@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Bốn pha Paxos của một lightweight transaction</title><desc>Coordinator và ba replica trao đổi prepare/promise, read, propose/accept, commit</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Một lệnh INSERT … IF NOT EXISTS: bốn lượt đi-về (Paxos v1)</text>
+<rect class="gray" x="70" y="52" width="120" height="34" rx="8"/>
+<text class="s c" x="130" y="73.4" font-size="12.5">Coordinator</text>
+<line x1="130" y1="86" x2="130" y2="440" stroke-dasharray="3 4"/>
+<rect class="blue" x="340" y="52" width="120" height="34" rx="8"/>
+<text class="s c" x="400" y="73.4" font-size="12.5">Replica A</text>
+<line x1="400" y1="86" x2="400" y2="440" stroke-dasharray="3 4"/>
+<rect class="blue" x="540" y="52" width="120" height="34" rx="8"/>
+<text class="s c" x="600" y="73.4" font-size="12.5">Replica B</text>
+<line x1="600" y1="86" x2="600" y2="440" stroke-dasharray="3 4"/>
+<rect class="blue" x="740" y="52" width="120" height="34" rx="8"/>
+<text class="s c" x="800" y="73.4" font-size="12.5">Replica C</text>
+<line x1="800" y1="86" x2="800" y2="440" stroke-dasharray="3 4"/>
+<rect class="amber" x="24" y="104" width="912" height="72" rx="6" stroke-width="1"/>
+<text class="b" x="36" y="124">1  Prepare(ballot b)</text>
+<text class="m" x="36" y="144" font-size="11">Promise: không nhận ballot &lt; b;</text>
+<text class="m" x="36" y="160" font-size="11">trả về đề xuất dở dang nếu có</text>
+<line x1="240" y1="130" x2="796" y2="130" marker-end="url(#a)"/>
+<line x1="796" y1="154" x2="240" y2="154" marker-end="url(#a)"/>
+<circle class="tamber" cx="400" cy="130" r="4"/><circle class="tamber" cx="400" cy="154" r="4"/>
+<circle class="tamber" cx="600" cy="130" r="4"/><circle class="tamber" cx="600" cy="154" r="4"/>
+<text class="m c" x="880" y="124" font-size="10.5">→ gửi</text>
+<text class="m c" x="880" y="168" font-size="10.5">← quorum trả lời</text>
+<rect class="green" x="24" y="188" width="912" height="72" rx="6" stroke-width="1"/>
+<text class="b" x="36" y="208">2  Read (đọc giá trị hiện tại)</text>
+<text class="m" x="36" y="228" font-size="11">Coordinator kiểm tra điều kiện IF</text>
+<text class="m" x="36" y="244" font-size="11">trên dữ liệu đọc ở quorum</text>
+<line x1="240" y1="214" x2="796" y2="214" marker-end="url(#a)"/>
+<line x1="796" y1="238" x2="240" y2="238" marker-end="url(#a)"/>
+<circle class="tgreen" cx="400" cy="214" r="4"/><circle class="tgreen" cx="400" cy="238" r="4"/>
+<circle class="tgreen" cx="600" cy="214" r="4"/><circle class="tgreen" cx="600" cy="238" r="4"/>
+<text class="m c" x="880" y="208" font-size="10.5">→ gửi</text>
+<text class="m c" x="880" y="252" font-size="10.5">← quorum trả lời</text>
+<rect class="purple" x="24" y="272" width="912" height="72" rx="6" stroke-width="1"/>
+<text class="b" x="36" y="292">3  Propose(b, mutation)</text>
+<text class="m" x="36" y="312" font-size="11">Accept nếu chưa hứa với ballot</text>
+<text class="m" x="36" y="328" font-size="11">lớn hơn b</text>
+<line x1="240" y1="298" x2="796" y2="298" marker-end="url(#a)"/>
+<line x1="796" y1="322" x2="240" y2="322" marker-end="url(#a)"/>
+<circle class="tpurple" cx="400" cy="298" r="4"/><circle class="tpurple" cx="400" cy="322" r="4"/>
+<circle class="tpurple" cx="600" cy="298" r="4"/><circle class="tpurple" cx="600" cy="322" r="4"/>
+<text class="m c" x="880" y="292" font-size="10.5">→ gửi</text>
+<text class="m c" x="880" y="336" font-size="10.5">← quorum trả lời</text>
+<rect class="red" x="24" y="356" width="912" height="72" rx="6" stroke-width="1"/>
+<text class="b" x="36" y="376">4  Commit(b)</text>
+<text class="m" x="36" y="396" font-size="11">Ghi như một mutation thường,</text>
+<text class="m" x="36" y="412" font-size="11">timestamp lấy từ ballot</text>
+<line x1="240" y1="382" x2="796" y2="382" marker-end="url(#a)"/>
+<line x1="796" y1="406" x2="240" y2="406" marker-end="url(#a)"/>
+<circle class="tred" cx="400" cy="382" r="4"/><circle class="tred" cx="400" cy="406" r="4"/>
+<circle class="tred" cx="600" cy="382" r="4"/><circle class="tred" cx="600" cy="406" r="4"/>
+<text class="m c" x="880" y="376" font-size="10.5">→ gửi</text>
+<text class="m c" x="880" y="420" font-size="10.5">← quorum trả lời</text>
+<text x="24" y="462">Chỉ cần QUORUM replica trả lời ở mỗi pha (mức SERIAL). Hai coordinator tranh cùng partition: ballot nhỏ hơn bị từ chối,</text>
+<text x="24" y="480">phải lùi ngẫu nhiên rồi thử lại từ pha 1. Paxos v2 (từ 4.1, phải bật): 2 lượt cho ghi, 1–2 lượt cho đọc.</text>
+</svg>

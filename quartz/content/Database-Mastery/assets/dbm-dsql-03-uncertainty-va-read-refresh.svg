@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Uncertainty interval và read refresh</title><desc>Hai cơ chế của CockroachDB: đẩy timestamp đọc khi gặp giá trị trong khoảng bất định, và kiểm tra lại các lần đọc khi timestamp commit bị đẩy</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">CockroachDB: uncertainty interval (lúc đọc) và read refresh (lúc commit)</text>
+<rect class="amber" x="16" y="50" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="67" font-size="11.5">A. Đọc key k tại ts = 100. Đồng hồ các node có thể lệch tới max-offset ⇒ khoảng (100, 100 + max-offset] là bất định</text>
+<rect class="amber" x="260" y="108" width="300" height="70" rx="0" stroke-width="1" stroke-dasharray="5 4"/>
+<line x1="60" y1="178" x2="910" y2="178" marker-end="url(#a)"/>
+<text class="m c" x="880" y="196" font-size="11.5">timestamp →</text>
+<line x1="260" y1="94" x2="260" y2="186" stroke-dasharray="4 4" style="stroke:#2F6FDE"/>
+<text class="tblue b c" x="260" y="200" font-size="11.5">ts đọc = 100</text>
+<line x1="560" y1="94" x2="560" y2="186" stroke-dasharray="4 4" style="stroke:#B7791F"/>
+<text class="tamber b c" x="560" y="200" font-size="11.5">100 + max-offset (cận trên CỐ ĐỊNH)</text>
+<rect class="green" x="166" y="144" width="8" height="34" rx="2" stroke-width="1"/>
+<text class="s c" x="170" y="122" font-size="11.5">k @ 90</text>
+<text class="m c" x="170" y="136" font-size="11">thấy bình thường</text>
+<rect class="red" x="396" y="144" width="8" height="34" rx="2" stroke-width="1"/>
+<text class="s c" x="400" y="122" font-size="11.5">k @ 130</text>
+<text class="m c" x="400" y="136" font-size="11">có thể đã commit TRƯỚC khi ta bắt đầu</text>
+<rect class="gray" x="716" y="144" width="8" height="34" rx="2" stroke-width="1"/>
+<text class="s c" x="720" y="122" font-size="11.5">k @ 700</text>
+<text class="m c" x="720" y="136" font-size="11">chắc chắn là sau ta: bỏ qua</text>
+<path d="M260,212 L260,224 L408,224 L408,188" marker-end="url(#a)"/>
+<text x="334" y="240" font-size="11.5">đẩy ts đọc lên ngay trên 130 rồi đọc lại (uncertainty restart)</text>
+<text class="m" x="24" y="264" font-size="11.5">Cửa sổ co dần từ bên trái nên số lần đẩy có chặn trên. Đây là chỗ CockroachDB trả giá cho việc không có TrueTime: thỉnh thoảng ĐỌC chậm, thay vì mọi lần GHI đều chờ.</text>
+<rect class="blue" x="16" y="290" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="307" font-size="11.5">B. Giao dịch SERIALIZABLE đã đọc A, B tại ts = 100; lúc ghi bị đẩy lên ts = 160 (đụng timestamp cache hoặc giá trị mới hơn)</text>
+<rect class="blue" x="260" y="360" width="300" height="40" rx="0" stroke-width="1" stroke-dasharray="5 4"/>
+<text class="s c" x="410" y="384" font-size="11.5">có ai GHI vào A hoặc B trong (100, 160] không?</text>
+<line x1="60" y1="400" x2="910" y2="400" marker-end="url(#a)"/>
+<line x1="260" y1="346" x2="260" y2="408" stroke-dasharray="4 4" style="stroke:#2F6FDE"/>
+<text class="tblue b c" x="260" y="422" font-size="11.5">ts đọc ban đầu = 100</text>
+<line x1="560" y1="346" x2="560" y2="408" stroke-dasharray="4 4" style="stroke:#C2413B"/>
+<text class="tred b c" x="560" y="422" font-size="11.5">ts ghi bị đẩy = 160</text>
+<rect class="green" x="600" y="348" width="150" height="44" rx="8"/>
+<text class="s c" x="675" y="365.8" font-size="11.5">KHÔNG</text>
+<text class="m c" x="675" y="382.3" font-size="11.5">dời ts đọc lên 160, đi tiếp</text>
+<rect class="red" x="770" y="348" width="170" height="44" rx="8"/>
+<text class="s c" x="855" y="365.8" font-size="11.5">CÓ</text>
+<text class="m c" x="855" y="382.3" font-size="11.5">RETRY_SERIALIZABLE (40001)</text>
+<line x1="562" y1="370" x2="598" y2="370" marker-end="url(#a)"/>
+<text class="m" x="24" y="452" font-size="11.5">Refresh thành công = chứng minh rằng “nếu chạy lại từ đầu tại ts = 160 thì đọc ra y hệt”, nên không cần chạy lại. READ COMMITTED không refresh:</text>
+<text class="m" x="24" y="470" font-size="11.5">mỗi lệnh lấy snapshot mới nên chỉ cần thử lại từng lệnh ở phía server.</text>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Deadlock kiểm tra rồi chèn và hàng đợi metadata lock</title><desc>Hai phiên cùng giữ gap lock rồi cùng chờ insert intention; hàng đợi MDL khi ALTER TABLE gặp transaction đang mở</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Hai kiểu kẹt kinh điển: deadlock “kiểm tra rồi chèn” và hàng đợi metadata lock</text>
+<text class="m b" x="24" y="66" font-size="11.5">A. DEADLOCK: SELECT … FOR UPDATE không thấy hàng, rồi INSERT</text>
+<rect class="white" x="24" y="78" width="912" height="186" rx="8"/>
+<text class="b c" x="150" y="100" font-size="12.5">Phiên A</text>
+<text class="b c" x="470" y="100" font-size="12.5">Khoảng (20, 30) của PRIMARY</text>
+<text class="b c" x="800" y="100" font-size="12.5">Phiên B</text>
+<circle class="tblue" cx="40" cy="116" r="10"/>
+<text class="w b c" x="40" y="120" font-size="11.5">1</text>
+<text class="s k" x="58" y="120" font-size="11.5">SELECT … id = 25 FOR UPDATE</text>
+<text class="m" x="58" y="135" font-size="11">→ X,GAP (được cấp)</text>
+<circle class="tblue" cx="582" cy="148" r="10"/>
+<text class="w b c" x="582" y="152" font-size="11.5">2</text>
+<text class="s k" x="600" y="152" font-size="11.5">SELECT … id = 26 FOR UPDATE</text>
+<text class="m" x="600" y="167" font-size="11">→ X,GAP (được cấp: gap lock không chặn nhau)</text>
+<circle class="tblue" cx="40" cy="180" r="10"/>
+<text class="w b c" x="40" y="184" font-size="11.5">3</text>
+<text class="s k" x="58" y="184" font-size="11.5">INSERT id = 25</text>
+<text class="tred" x="58" y="199" font-size="11">→ chờ INSERT_INTENTION vì gap của B</text>
+<circle class="tblue" cx="582" cy="212" r="10"/>
+<text class="w b c" x="582" y="216" font-size="11.5">4</text>
+<text class="s k" x="600" y="216" font-size="11.5">INSERT id = 26</text>
+<text class="tred" x="600" y="231" font-size="11">→ chờ gap của A ⇒ vòng chờ ⇒ ERROR 1213</text>
+<rect class="amber" x="400" y="112" width="140" height="44" rx="6"/>
+<text class="s c" x="470" y="131" font-size="11.5">A: X,GAP</text>
+<text class="s c" x="470" y="148" font-size="11.5">B: X,GAP</text>
+<rect class="red" x="400" y="178" width="140" height="44" rx="6"/>
+<text class="s c" x="470" y="197" font-size="11.5">A chờ B</text>
+<text class="s c" x="470" y="214" font-size="11.5">B chờ A</text>
+<line x1="470" y1="156" x2="470" y2="178" marker-end="url(#a)"/>
+<text class="tpurple s" x="38" y="254" font-size="11.5">InnoDB chọn nạn nhân là transaction sửa ít hàng hơn. Tránh: dùng INSERT … ON DUPLICATE KEY UPDATE, hoặc READ COMMITTED.</text>
+<text class="m b" x="24" y="294" font-size="11.5">B. METADATA LOCK: một transaction mở lâu + một lệnh DDL = cả bảng đứng</text>
+<rect class="green" x="24" y="306" width="288" height="84" rx="8"/>
+<text class="b c" x="168" y="328" font-size="12.5">Phiên 1</text>
+<text class="c k" x="168" y="349" font-size="11.5">BEGIN; SELECT … (chưa commit)</text>
+<text class="tgreen s c k" x="168" y="372" font-size="11.5">SHARED_READ · GRANTED</text>
+<line x1="336" y1="348" x2="312" y2="348" marker-end="url(#a)"/>
+<rect class="red" x="336" y="306" width="288" height="84" rx="8"/>
+<text class="b c" x="480" y="328" font-size="12.5">Phiên 2</text>
+<text class="c k" x="480" y="349" font-size="11.5">ALTER TABLE … ALGORITHM=INSTANT</text>
+<text class="tred s c k" x="480" y="372" font-size="11.5">EXCLUSIVE · PENDING</text>
+<line x1="648" y1="348" x2="624" y2="348" marker-end="url(#a)"/>
+<rect class="amber" x="648" y="306" width="288" height="84" rx="8"/>
+<text class="b c" x="792" y="328" font-size="12.5">Phiên 3, 4, 5 …</text>
+<text class="c k" x="792" y="349" font-size="11.5">SELECT bình thường</text>
+<text class="tamber s c k" x="792" y="372" font-size="11.5">SHARED_READ · PENDING</text>
+<text x="24" y="414">Phiên 2 chờ phiên 1. Yêu cầu EXCLUSIVE đang chờ có ưu tiên cao hơn các yêu cầu đọc đến sau,</text>
+<text x="24" y="432">nên mọi truy vấn mới lên bảng xếp hàng SAU nó: bảng “chết” dù lệnh ALTER chỉ cần vài mili-giây.</text>
+<text class="tpurple s" x="24" y="458" font-size="11.5">Lab: ALTER instant chờ 2,4 s (đúng bằng thời gian phiên 1 còn mở); SELECT của phiên 3 chờ 1,7 s; cả hai xong ngay khi phiên 1 COMMIT.</text>
+<text class="m" x="24" y="482" font-size="11.5">Phòng: SET SESSION lock_wait_timeout nhỏ cho phiên chạy DDL, thử lại nhiều lần; tìm và đóng transaction mở lâu trước khi DDL.</text>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Redo log xoay vòng và recovery</title><desc>Ba redo log group ở trạng thái INACTIVE, ACTIVE, CURRENT; vị trí checkpoint; điều kiện tái sử dụng; hai pha instance recovery</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Online redo log: vòng xoay, vị trí checkpoint và recovery</text>
+<text class="m b" x="24" y="66" font-size="11.5">Luồng redo theo thứ tự SCN →</text>
+<rect class="gray" x="24" y="76" width="240" height="54" rx="6"/>
+<text class="s c" x="144" y="98">seq 101 · group 1</text>
+<text class="m c" x="144" y="116" font-size="11.5">INACTIVE · đã archive</text>
+<rect class="amber" x="264" y="76" width="300" height="54" rx="6"/>
+<text class="s c" x="414" y="98">seq 102 · group 2</text>
+<text class="m c" x="414" y="116" font-size="11.5">ACTIVE · còn cần cho instance recovery</text>
+<rect class="green" x="564" y="76" width="372" height="54" rx="6"/>
+<text class="s c" x="700" y="98">seq 103 · group 3</text>
+<text class="m c" x="700" y="116" font-size="11.5">CURRENT · LGWR đang ghi</text>
+<rect class="white" x="836" y="78" width="98" height="50" rx="4" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="m c" x="885" y="107" font-size="11">chưa ghi</text>
+<line x1="380" y1="62" x2="380" y2="150" style="stroke:#C2413B;stroke-width:2.4"/>
+<text class="tred b c" x="380" y="56" font-size="11.5">vị trí checkpoint</text>
+<line x1="836" y1="62" x2="836" y2="150" style="stroke:#2F6FDE;stroke-width:2.4"/>
+<text class="tblue b c" x="836" y="56" font-size="11.5">cuối redo</text>
+<line x1="382" y1="160" x2="834" y2="160" marker-end="url(#a)" marker-start="url(#a)"/>
+<text class="c" x="608" y="178" font-size="11.5">redo phải áp lại nếu instance chết lúc này (roll forward)</text>
+<line x1="26" y1="160" x2="378" y2="160" marker-end="url(#a)" marker-start="url(#a)"/>
+<text class="m c" x="202" y="178" font-size="11.5">mọi block bẩn tương ứng đã xuống data file</text>
+<rect class="white" x="24" y="204" width="440" height="300" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="40" y="226" font-size="12.5">Vòng xoay và điều kiện ghi đè</text>
+<rect class="gray" x="60" y="244" width="120" height="50" rx="8"/>
+<text class="s c" x="120" y="264.8" font-size="11.5">Group 1</text>
+<text class="m c" x="120" y="281.3" font-size="11.5">INACTIVE</text>
+<rect class="amber" x="184" y="330" width="120" height="50" rx="8"/>
+<text class="s c" x="244" y="350.8" font-size="11.5">Group 2</text>
+<text class="m c" x="244" y="367.3" font-size="11.5">ACTIVE</text>
+<rect class="green" x="308" y="244" width="120" height="50" rx="8"/>
+<text class="s c" x="368" y="264.8" font-size="11.5">Group 3</text>
+<text class="m c" x="368" y="281.3" font-size="11.5">CURRENT</text>
+<line x1="150" y1="296" x2="206" y2="328" marker-end="url(#a)"/>
+<line x1="284" y1="328" x2="340" y2="296" marker-end="url(#a)"/>
+<line x1="306" y1="262" x2="182" y2="262" marker-end="url(#a)"/>
+<text class="m c" x="244" y="256" font-size="11.5">log switch</text>
+<text class="b" x="40" y="408" font-size="11.5">LGWR chỉ được quay lại ghi đè một group khi:</text>
+<text class="m" x="40" y="426" font-size="11.5">• checkpoint đã đi qua hết redo của group đó, VÀ</text>
+<text class="m" x="40" y="444" font-size="11.5">• (ARCHIVELOG) ARCn đã chép xong group đó.</text>
+<text x="40" y="462" font-size="11.5">Chưa đủ → mọi session ghi đứng chờ:</text>
+<text class="m" x="40" y="480" font-size="11.5">log file switch (checkpoint incomplete) / (archiving needed).</text>
+<rect class="white" x="488" y="204" width="448" height="300" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="504" y="226" font-size="12.5">Recovery dùng redo thế nào</text>
+<rect class="blue" x="504" y="240" width="416" height="52" rx="8"/>
+<text class="s c" x="712" y="261.8" font-size="11.5">Instance recovery (tự động, SMON)</text>
+<text class="m c" x="712" y="278.3" font-size="11.5">chỉ cần online redo log: từ vị trí checkpoint tới cuối redo</text>
+<rect class="white" x="504" y="304" width="200" height="62" rx="8"/>
+<text class="s c" x="604" y="322.9" font-size="11">1. Roll forward</text>
+<text class="m c" x="604" y="338.9" font-size="11">áp lại MỌI redo, kể cả</text>
+<text class="m c" x="604" y="354.9" font-size="11">của transaction chưa commit</text>
+<rect class="white" x="720" y="304" width="200" height="62" rx="8"/>
+<text class="s c" x="820" y="322.9" font-size="11">2. Roll back</text>
+<text class="m c" x="820" y="338.9" font-size="11">dùng undo (vừa được dựng lại)</text>
+<text class="m c" x="820" y="354.9" font-size="11">huỷ transaction chưa commit</text>
+<line x1="704" y1="335" x2="718" y2="335" marker-end="url(#a)"/>
+<rect class="purple" x="504" y="380" width="416" height="52" rx="8"/>
+<text class="s c" x="712" y="401.8" font-size="11.5">Media recovery (mất data file)</text>
+<text class="m c" x="712" y="418.3" font-size="11.5">restore backup + archived redo log + online redo log</text>
+<text class="m" x="504" y="456" font-size="11.5">NOARCHIVELOG: redo cũ bị ghi đè → chỉ phục hồi được về bản backup</text>
+<text class="m" x="504" y="474" font-size="11.5">đầy đủ gần nhất, không tới được thời điểm sự cố.</text>
+</svg>

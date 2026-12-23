@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Buffer pool, change buffer và doublewrite</title><desc>Đường đọc vào LRU hai vùng và đường ghi qua flush list, doublewrite tới file dữ liệu</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Buffer pool: LRU hai vùng, flush list và đường ghi qua doublewrite</text>
+<text class="m b" x="24" y="56" font-size="11.5">LRU LIST (mọi page đang ở trong buffer pool)</text>
+<rect class="green" x="24" y="80" width="570" height="56" rx="6"/>
+<rect class="amber" x="594" y="80" width="342" height="56" rx="6"/>
+<text class="s c" x="309" y="103" font-size="13">Vùng NEW (young) · khoảng 5/8</text>
+<text class="m c" x="309" y="122" font-size="11.5">page được truy cập gần đây</text>
+<text class="s c" x="765" y="103" font-size="13">Vùng OLD · 3/8 (innodb_old_blocks_pct = 37)</text>
+<text class="m c" x="765" y="122" font-size="11.5">ứng viên bị loại</text>
+<text class="m" x="24" y="156" font-size="11">đầu</text>
+<text class="m" x="912" y="156" font-size="11">đuôi</text>
+<text class="tred b c" x="594" y="156" font-size="11">midpoint</text>
+<rect class="blue" x="500" y="186" width="190" height="44" rx="8"/>
+<text class="s c" x="595" y="203.7">Đọc page từ đĩa</text>
+<text class="m c" x="595" y="220.7">(truy vấn hoặc read-ahead)</text>
+<line x1="594" y1="186" x2="594" y2="138" marker-end="url(#a)"/>
+<circle class="tblue" cx="478" cy="208" r="10"/>
+<text class="w b c" x="478" y="212" font-size="11.5">1</text>
+<path d="M 800 80 L 800 66 L 40 66 L 40 78" marker-end="url(#a)"/>
+<circle class="tblue" cx="420" cy="66" r="10"/>
+<text class="w b c" x="420" y="70" font-size="11.5">2</text>
+<text class="m c" x="300" y="156" font-size="11">② truy cập lại sau ≥ 1000 ms (innodb_old_blocks_time) → lên đầu vùng NEW</text>
+<rect class="red" x="790" y="186" width="146" height="44" rx="8"/>
+<text class="s c" x="863" y="203.7">Loại khỏi đuôi</text>
+<text class="m c" x="863" y="220.7">page sạch → free list</text>
+<line x1="900" y1="138" x2="900" y2="186" marker-end="url(#a)"/>
+<circle class="tblue" cx="772" cy="208" r="10"/>
+<text class="w b c" x="772" y="212" font-size="11.5">3</text>
+<text class="m" x="24" y="196" font-size="11.5">Quét toàn bảng một lần: page vào midpoint,</text>
+<text class="m" x="24" y="212" font-size="11.5">không kịp “young” nên trôi ra đuôi mà không</text>
+<text class="m" x="24" y="228" font-size="11.5">đẩy page nóng ra khỏi vùng NEW.</text>
+<text class="m b" x="24" y="268" font-size="11.5">ĐƯỜNG GHI</text>
+<rect class="green" x="24" y="282" width="150" height="64" rx="8"/>
+<text class="s c" x="99" y="301.2">UPDATE sửa page</text>
+<text class="m c" x="99" y="318.2">trong buffer pool</text>
+<text class="m c" x="99" y="335.2">(page thành dirty)</text>
+<rect class="purple" x="214" y="282" width="150" height="64" rx="8"/>
+<text class="s c" x="289" y="301.2">Redo log</text>
+<text class="m c" x="289" y="318.2">ghi + fsync lúc COMMIT</text>
+<text class="m c" x="289" y="335.2">(tuần tự)</text>
+<rect class="amber" x="404" y="282" width="170" height="64" rx="8"/>
+<text class="s c" x="489" y="301.2">Flush list</text>
+<text class="m c" x="489" y="318.2">page dirty sắp theo LSN</text>
+<text class="m c" x="489" y="335.2">sửa đổi CŨ NHẤT</text>
+<line x1="174" y1="314" x2="214" y2="314" marker-end="url(#a)"/>
+<text class="m c" x="194" y="308" font-size="11.5">a</text>
+<path d="M 99 346 L 99 376 L 430 376 L 430 348" marker-end="url(#a)"/>
+<text class="m c" x="264" y="370" font-size="11">page dirty được móc vào flush list</text>
+<rect class="red" x="614" y="282" width="150" height="64" rx="8"/>
+<text class="s c" x="689" y="301.2">Doublewrite file</text>
+<text class="m c" x="689" y="318.2">#ib_16384_*.dblwr</text>
+<text class="m c" x="689" y="335.2">ghi lô page + fsync</text>
+<rect class="blue" x="804" y="282" width="132" height="64" rx="8"/>
+<text class="s c" x="870" y="301.2">File dữ liệu .ibd</text>
+<text class="m c" x="870" y="318.2">ghi đúng vị trí</text>
+<text class="m c" x="870" y="335.2">rồi fsync</text>
+<line x1="574" y1="314" x2="614" y2="314" marker-end="url(#a)"/>
+<text class="m c" x="594" y="308" font-size="11.5">b</text>
+<line x1="764" y1="314" x2="804" y2="314" marker-end="url(#a)"/>
+<text class="m c" x="784" y="308" font-size="11.5">c</text>
+<text class="m c" x="520" y="362" font-size="11">page cleaner chọn</text>
+<text class="m c" x="689" y="362" font-size="11">bản sao nguyên vẹn</text>
+<text class="m c" x="870" y="362" font-size="11">có thể ghi dở</text>
+<rect class="white" x="24" y="392" width="440" height="158" rx="8"/>
+<text class="b" x="38" y="414" font-size="12.5">Torn page và cách phục hồi</text>
+<text x="38" y="434" font-size="11.5">Page 16 KB &gt; khối ghi nguyên tử của thiết bị (thường 4 KB):</text>
+<text x="38" y="452" font-size="11.5">mất điện giữa bước c để lại page nửa cũ nửa mới.</text>
+<text x="38" y="470" font-size="11.5">Redo của InnoDB mô tả thay đổi so với page HỢP LỆ,</text>
+<text x="38" y="488" font-size="11.5">nên không áp được lên page rách.</text>
+<text class="tred" x="38" y="506" font-size="11.5">Recovery: checksum sai → lấy bản trong doublewrite → áp redo.</text>
+<text x="38" y="524" font-size="11.5">PostgreSQL giải cùng bài toán bằng full-page image trong WAL.</text>
+<rect class="white" x="484" y="386" width="452" height="74" rx="8"/>
+<text class="b" x="498" y="408" font-size="12.5">Change buffer</text>
+<text x="498" y="426" font-size="11.5">Page lá của secondary index chưa nằm trong buffer pool:</text>
+<text x="498" y="442" font-size="11.5">ghi thay đổi vào change buffer, trộn (merge) khi page được đọc vào.</text>
+<text class="tamber s" x="498" y="456" font-size="11">Mặc định: all (8.0) → none (8.4)</text>
+<rect class="white" x="484" y="470" width="452" height="74" rx="8"/>
+<text class="b" x="498" y="492" font-size="12.5">Adaptive hash index</text>
+<text x="498" y="510" font-size="11.5">Hash (tiền tố khoá → record trong page) dựng tự động cho page nóng,</text>
+<text x="498" y="526" font-size="11.5">bỏ qua việc dò B-tree từ gốc.</text>
+<text class="tamber s" x="498" y="540" font-size="11">Mặc định: ON (8.0) → OFF (8.4)</text>
+</svg>

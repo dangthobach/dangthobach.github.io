@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>MVCC của InnoDB: chuỗi phiên bản qua undo log và read view</title><desc>Record trong clustered index trỏ bằng roll pointer tới các bản ghi undo; read view quyết định phiên bản nào nhìn thấy được</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">MVCC: bản mới nhất nằm trong page, bản cũ dựng lại từ undo log</text>
+<text class="m b" x="24" y="66" font-size="11.5">CLUSTERED INDEX (page lá)</text>
+<rect class="green" x="24" y="78" width="270" height="84" rx="6"/>
+<text class="s c k" x="159" y="98" font-size="12.5">id = 10   ·   note = &#x27;n3&#x27;</text>
+<rect class="white" x="36" y="110" width="116" height="40" rx="4"/>
+<text class="tred b c" x="94" y="127" font-size="10.5">DB_TRX_ID</text>
+<text class="s c k" x="94" y="143">130</text>
+<rect class="white" x="166" y="110" width="116" height="40" rx="4"/>
+<text class="tred b c" x="224" y="127" font-size="10.5">DB_ROLL_PTR</text>
+<text class="s c" x="224" y="143">→ undo</text>
+<text class="m c" x="159" y="180" font-size="11.5">cập nhật TẠI CHỖ: luôn là bản mới nhất</text>
+<text class="m b" x="350" y="66" font-size="11.5">UNDO LOG (trong undo tablespace, thuộc rollback segment)</text>
+<rect class="amber" x="350" y="78" width="176" height="84" rx="6"/>
+<text class="s c" x="438" y="98">ghi bởi trx 130</text>
+<text class="c k" x="438" y="118">note cũ = &#x27;n2&#x27;</text>
+<text class="m c" x="438" y="138" font-size="11.5">trx_id cũ = 120</text>
+<text class="m c" x="438" y="154" font-size="10.5">roll_ptr →</text>
+<line x1="526" y1="120" x2="550" y2="120" marker-end="url(#a)"/>
+<rect class="amber" x="550" y="78" width="176" height="84" rx="6"/>
+<text class="s c" x="638" y="98">ghi bởi trx 120</text>
+<text class="c k" x="638" y="118">note cũ = &#x27;n1&#x27;</text>
+<text class="m c" x="638" y="138" font-size="11.5">trx_id cũ = 100</text>
+<text class="m c" x="638" y="154" font-size="10.5">roll_ptr →</text>
+<line x1="726" y1="120" x2="750" y2="120" marker-end="url(#a)"/>
+<rect class="gray" x="750" y="78" width="176" height="84" rx="6"/>
+<text class="s c" x="838" y="98">ghi bởi trx 100</text>
+<text class="c k" x="838" y="118">(insert undo)</text>
+<text class="m c" x="838" y="138" font-size="11.5">không có bản trước</text>
+<line x1="294" y1="120" x2="350" y2="120" marker-end="url(#a)"/>
+<text class="m c" x="650" y="180" font-size="11.5">Đọc bản cũ = đi dọc chuỗi và áp ngược từng undo record: O(số phiên bản)</text>
+<text class="m b" x="24" y="222" font-size="11.5">READ VIEW (chụp lúc đọc lần đầu ở REPEATABLE READ, mỗi câu lệnh ở READ COMMITTED)</text>
+<rect class="white" x="24" y="234" width="912" height="74" rx="8"/>
+<line x1="60" y1="276" x2="900" y2="276" marker-end="url(#a)"/>
+<text class="m" x="60" y="256" font-size="11">trx id nhỏ</text>
+<text class="m" x="840" y="256" font-size="11">trx id lớn</text>
+<rect class="green" x="60" y="266" width="250" height="20" rx="3"/>
+<rect class="amber" x="310" y="266" width="300" height="20" rx="3"/>
+<rect class="red" x="610" y="266" width="250" height="20" rx="3"/>
+<text class="s c" x="185" y="281" font-size="11.5">&lt; up_limit_id: THẤY</text>
+<text class="s c" x="460" y="281" font-size="11.5">giữa: thấy nếu KHÔNG nằm trong m_ids</text>
+<text class="s c" x="735" y="281" font-size="11.5">≥ low_limit_id: KHÔNG thấy</text>
+<text class="m c k" x="310" y="302" font-size="11">up_limit_id = 110</text>
+<text class="m c k" x="610" y="302" font-size="11">low_limit_id = 131</text>
+<rect class="gray" x="24" y="324" width="440" height="160" rx="8"/>
+<text class="b" x="38" y="346" font-size="12.5">Hai view đọc cùng record (trx 100, 120, 130 đều đã commit)</text>
+<text class="s" x="38" y="366" font-size="11.5">View A: m_ids = {110}, low_limit_id = 131 (như trục trên)</text>
+<text x="38" y="385" font-size="11.5">  trx_id 130: không ≥ 131, không ∈ m_ids → THẤY &#x27;n3&#x27;</text>
+<text class="s" x="38" y="404" font-size="11.5">View B (chụp sớm hơn): m_ids = {110, 120}, low_limit_id = 121</text>
+<text x="38" y="423" font-size="11.5">  1. trx_id 130 ≥ 121 → không thấy, theo roll_ptr</text>
+<text x="38" y="442" font-size="11.5">  2. &#x27;n2&#x27; do trx 120 ghi, 120 ∈ m_ids → đi tiếp</text>
+<text x="38" y="461" font-size="11.5">  3. &#x27;n1&#x27; do trx 100 ghi, 100 &lt; 110 → THẤY &#x27;n1&#x27;</text>
+<rect class="white" x="484" y="324" width="452" height="160" rx="8"/>
+<text class="b" x="498" y="346" font-size="12.5">Purge và history list</text>
+<text x="498" y="366" font-size="11.5">• Undo của UPDATE/DELETE phải giữ tới khi KHÔNG còn read view nào cần.</text>
+<text x="498" y="385" font-size="11.5">• Transaction commit → undo log của nó vào history list.</text>
+<text x="498" y="404" font-size="11.5">• Purge thread đi từ đầu history list: xoá record đã delete-mark,</text>
+<text x="498" y="423" font-size="11.5">   xoá entry secondary index cũ, rồi giải phóng undo.</text>
+<text class="tred" x="498" y="442" font-size="11.5">• Một read view cũ nhất chặn purge của TẤT CẢ bảng.</text>
+<text x="498" y="461" font-size="11.5">• PostgreSQL: bản cũ nằm ngay trong heap, VACUUM dọn theo bảng.</text>
+</svg>

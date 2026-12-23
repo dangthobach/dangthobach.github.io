@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Rollover, alias và tiering</title><desc>Data stream cuộn qua các backing index, dữ liệu già đi qua các tier, hết hạn thì xoá cả index</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Dữ liệu theo thời gian: cuộn index thay vì đổi số shard</text>
+<rect class="gray" x="24" y="62" width="150" height="56" rx="8"/>
+<text class="s c" x="99" y="85.7">Ứng dụng ghi</text>
+<text class="m c" x="99" y="102.7">vào tên logs-app</text>
+<rect class="gray" x="24" y="150" width="150" height="56" rx="8"/>
+<text class="s c" x="99" y="173.7">Ứng dụng đọc</text>
+<text class="m c" x="99" y="190.7">qua cùng tên đó</text>
+<rect class="white" x="210" y="56" width="726" height="160" rx="8"/>
+<text class="b" x="226" y="78" font-size="12.5">Data stream / alias “logs-app”  →  nhiều backing index, mỗi index có số shard cố định</text>
+<rect class="amber" x="226" y="92" width="160" height="84" rx="8"/>
+<text class="s c k" x="306" y="112">…-000031</text>
+<text class="m c" x="306" y="132" font-size="11">tier: warm</text>
+<text class="m c" x="306" y="152" font-size="11.5">chỉ đọc</text>
+<rect class="amber" x="402" y="92" width="160" height="84" rx="8"/>
+<text class="s c k" x="482" y="112">…-000032</text>
+<text class="m c" x="482" y="132" font-size="11">tier: warm</text>
+<text class="m c" x="482" y="152" font-size="11.5">chỉ đọc</text>
+<rect class="blue" x="578" y="92" width="160" height="84" rx="8"/>
+<text class="s c k" x="658" y="112">…-000033</text>
+<text class="m c" x="658" y="132" font-size="11">tier: hot</text>
+<text class="m c" x="658" y="152" font-size="11.5">chỉ đọc</text>
+<rect class="green" x="754" y="92" width="160" height="84" rx="8"/>
+<text class="s c k" x="834" y="112">…-000034</text>
+<text class="m c" x="834" y="132" font-size="11">tier: hot</text>
+<text class="tgreen b c" x="834" y="152" font-size="11.5">WRITE INDEX</text>
+<path d="M174 78 L200 78 L200 44 L834 44 L834 90" marker-end="url(#a)"/>
+<text class="m c" x="660" y="40" font-size="11">ghi chỉ vào write index</text>
+<line x1="174" y1="178" x2="224" y2="150" marker-end="url(#a)"/>
+<text class="m" x="226" y="200" font-size="11">đọc: tản ra mọi backing index (lọc sớm theo khoảng thời gian)</text>
+<text class="tgreen b" x="700" y="200" font-size="11.5">ROLLOVER → tạo …-000035</text>
+<text class="b" x="24" y="246" font-size="12.5">Vòng đời theo tier</text>
+<rect class="blue" x="24" y="258" width="168" height="88" rx="8"/>
+<text class="b c" x="108" y="280" font-size="13">HOT</text>
+<text class="m c" x="108" y="300" font-size="11">SSD, ghi + tìm nhiều</text>
+<text class="m c" x="108" y="318" font-size="11">primary + replica</text>
+<line x1="192" y1="302" x2="206" y2="302" marker-end="url(#a)"/>
+<rect class="amber" x="208" y="258" width="168" height="88" rx="8"/>
+<text class="b c" x="292" y="280" font-size="13">WARM</text>
+<text class="m c" x="292" y="300" font-size="11">ít truy vấn hơn</text>
+<text class="m c" x="292" y="318" font-size="11">có thể shrink, force merge</text>
+<line x1="376" y1="302" x2="390" y2="302" marker-end="url(#a)"/>
+<rect class="purple" x="392" y="258" width="168" height="88" rx="8"/>
+<text class="b c" x="476" y="280" font-size="13">COLD</text>
+<text class="m c" x="476" y="300" font-size="11">hiếm khi tìm</text>
+<text class="m c" x="476" y="318" font-size="11">searchable snapshot gắn đầy đủ</text>
+<line x1="560" y1="302" x2="574" y2="302" marker-end="url(#a)"/>
+<rect class="gray" x="576" y="258" width="168" height="88" rx="8"/>
+<text class="b c" x="660" y="280" font-size="13">FROZEN</text>
+<text class="m c" x="660" y="300" font-size="11">gần như không tìm</text>
+<text class="m c" x="660" y="318" font-size="11">snapshot gắn một phần,</text>
+<text class="m c" x="660" y="334" font-size="11">tải dữ liệu khi cần</text>
+<line x1="744" y1="302" x2="758" y2="302" marker-end="url(#a)"/>
+<rect class="red" x="760" y="258" width="168" height="88" rx="8"/>
+<text class="b c" x="844" y="280" font-size="13">XOÁ</text>
+<text class="m c" x="844" y="300" font-size="11">hết hạn lưu</text>
+<text class="m c" x="844" y="318" font-size="11">DELETE cả index</text>
+<rect class="white" x="24" y="362" width="446" height="122" rx="8"/>
+<text class="b" x="40" y="384" font-size="12.5">Vì sao không đổi số primary shard tại chỗ</text>
+<text class="k" x="40" y="406" font-size="11.5">shard = hash(routing) % số_shard</text>
+<text class="m" x="40" y="425" font-size="11.5">5 → 6 shard: 83,4% doc phải đổi shard (tôi tính trên 200 000 ID)</text>
+<text class="m" x="40" y="444" font-size="11.5">5 → 10 shard: 50% đổi, và chỉ sang shard s + 5 → split làm được</text>
+<text class="m" x="40" y="463" font-size="11.5">→ đổi tuỳ ý = reindex; rollover tránh hẳn câu hỏi này</text>
+<rect class="white" x="490" y="362" width="446" height="122" rx="8"/>
+<text class="b" x="506" y="384" font-size="12.5">Con số định cỡ (khuyến nghị của tài liệu)</text>
+<text class="m" x="506" y="406" font-size="11.5">• 10–50 GB mỗi shard; dưới 200 triệu doc mỗi shard</text>
+<text class="m" x="506" y="425" font-size="11.5">• trần cứng của Lucene: 2 147 483 519 doc (kể cả doc đã xoá)</text>
+<text class="m" x="506" y="444" font-size="11.5">• tối đa 1000 shard không-frozen mỗi node</text>
+<text class="m" x="506" y="463" font-size="11.5">• master: ít nhất 1 GB heap cho mỗi 3000 index</text>
+</svg>

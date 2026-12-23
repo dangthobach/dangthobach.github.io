@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Rollback sau khi primary cũ quay lại</title><desc>Primary cũ nhận ghi w:1 khi bị cô lập, đa số bầu primary mới, primary cũ quay lại tìm điểm chung và cuộn lùi</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="480" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Rollback: ghi w: 1 trên primary bị cô lập biến mất như thế nào</text>
+<text class="s" x="24" y="70" font-size="12.5">① Mạng tách đôi. A (primary term 4) chỉ còn một mình nhưng chưa biết.</text>
+<text class="b" x="24" y="108" font-size="12.5">A (cô lập)</text>
+<rect class="gray" x="230" y="84" width="92" height="38" rx="4" stroke-width="1"/>
+<text class="s c k" x="276" y="108">t4 · base</text>
+<rect class="red" x="328" y="84" width="92" height="38" rx="4" stroke-width="1"/>
+<text class="s c k" x="374" y="108">t4 · A2</text>
+<rect class="red" x="426" y="84" width="92" height="38" rx="4" stroke-width="1"/>
+<text class="s c k" x="472" y="108">t4 · B2</text>
+<text class="m" x="532" y="108" font-size="11.5">A2, B2 ghi w: 1 → client nhận OK</text>
+<text class="b" x="24" y="154" font-size="12.5">B, C (đa số)</text>
+<rect class="gray" x="230" y="130" width="92" height="38" rx="4" stroke-width="1"/>
+<text class="s c k" x="276" y="154">t4 · base</text>
+<text class="m" x="336" y="154" font-size="11.5">không nhận được A2, B2</text>
+<text class="s" x="24" y="196" font-size="12.5">② Sau electionTimeoutMillis (10 giây) B, C bầu primary mới ở term 5 và nhận ghi.</text>
+<text class="b" x="24" y="234" font-size="12.5">B (primary term 5)</text>
+<rect class="gray" x="230" y="210" width="92" height="38" rx="4" stroke-width="1"/>
+<text class="s c k" x="276" y="234">t4 · base</text>
+<rect class="green" x="328" y="210" width="92" height="38" rx="4" stroke-width="1"/>
+<text class="s c k" x="374" y="234">t5 · C2</text>
+<text class="m" x="434" y="234" font-size="11.5">C2 ghi w: &quot;majority&quot; → đã commit</text>
+<text class="s" x="24" y="276" font-size="12.5">③ A quay lại, thấy term 5 &gt; 4, chọn sync source và so oplog: điểm chung là &quot;t4 · base&quot;.</text>
+<rect class="white" x="24" y="292" width="912" height="170" rx="8" stroke-dasharray="6 4"/>
+<rect class="red" x="40" y="312" width="166" height="72" rx="6"/>
+<circle class="tgray" cx="42" cy="314" r="10"/>
+<text class="w b c" x="42" y="318" font-size="11.5">1</text>
+<text class="s c" x="123" y="348" font-size="11">Vào trạng thái ROLLBACK;</text>
+<text class="m c" x="123" y="366" font-size="10.5">mọi thao tác của client bị huỷ</text>
+<line x1="207" y1="348" x2="217" y2="348" marker-end="url(#a)"/>
+<rect class="amber" x="218" y="312" width="166" height="72" rx="6"/>
+<circle class="tgray" cx="220" cy="314" r="10"/>
+<text class="w b c" x="220" y="318" font-size="11.5">2</text>
+<text class="s c" x="301" y="348" font-size="11">Ghi tài liệu bị bỏ ra file</text>
+<text class="m c" x="301" y="366" font-size="10.5">&lt;dbpath&gt;/rollback/&lt;uuid&gt;/*.bson</text>
+<line x1="385" y1="348" x2="395" y2="348" marker-end="url(#a)"/>
+<rect class="blue" x="396" y="312" width="166" height="72" rx="6"/>
+<circle class="tgray" cx="398" cy="314" r="10"/>
+<text class="w b c" x="398" y="318" font-size="11.5">3</text>
+<text class="s c" x="479" y="348" font-size="11">Storage engine cuộn về</text>
+<text class="m c" x="479" y="366" font-size="10.5">stable timestamp (≤ điểm chung)</text>
+<line x1="563" y1="348" x2="573" y2="348" marker-end="url(#a)"/>
+<rect class="blue" x="574" y="312" width="166" height="72" rx="6"/>
+<circle class="tgray" cx="576" cy="314" r="10"/>
+<text class="w b c" x="576" y="318" font-size="11.5">4</text>
+<text class="s c" x="657" y="348" font-size="11">Cắt oplog sau điểm chung;</text>
+<text class="m c" x="657" y="366" font-size="10.5">phát lại oplog tới điểm chung</text>
+<line x1="741" y1="348" x2="751" y2="348" marker-end="url(#a)"/>
+<rect class="green" x="752" y="312" width="166" height="72" rx="6"/>
+<circle class="tgray" cx="754" cy="314" r="10"/>
+<text class="w b c" x="754" y="318" font-size="11.5">5</text>
+<text class="s c" x="835" y="348" font-size="11">Thành SECONDARY, kéo C2</text>
+<text class="m c" x="835" y="366" font-size="10.5">từ primary mới</text>
+<text class="tred b" x="40" y="412" font-size="12.5">Kết quả: A2 và B2 không còn trong dữ liệu của bất kỳ node nào, dù client đã nhận OK.</text>
+<text class="m" x="40" y="436">Chúng chỉ còn trong file rollback trên A. Xoá tài liệu và drop collection bị rollback thì KHÔNG được ghi ra file.</text>
+</svg>

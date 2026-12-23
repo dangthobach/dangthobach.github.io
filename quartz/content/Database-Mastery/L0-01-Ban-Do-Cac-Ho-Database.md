@@ -13,7 +13,7 @@ aliases: [Bản đồ các họ database, Database families map, Phân loại da
 
 # L0-01 — Bản đồ các họ database: mô hình dữ liệu, cách lưu, cách nhân bản
 
-> **Bài này dành cho ai?** Bạn đã dùng thành thạo một relational database (ví dụ PostgreSQL trong PDMS) và muốn có **một khung phân loại** để đặt mọi database khác vào đúng chỗ, thay vì nhớ từng sản phẩm như một danh sách rời rạc.
+> **Bài này dành cho ai?** Bạn đã dùng thành thạo một relational database (ví dụ PostgreSQL) và muốn có **một khung phân loại** để đặt mọi database khác vào đúng chỗ, thay vì nhớ từng sản phẩm như một danh sách rời rạc.
 > Thuộc series [[Database-Mastery/00-Hub-Database-Mastery]]. Đây là bài mở đầu; mỗi họ có track chuyên sâu riêng.
 
 > [!question] Đọc xong bạn trả lời được 5 câu này
@@ -21,7 +21,7 @@ aliases: [Bản đồ các họ database, Database families map, Phân loại da
 > 2. Vì sao cùng một bảng hồ sơ mà PostgreSQL, Cassandra, ClickHouse và Elasticsearch đặt byte trên đĩa theo bốn kiểu khác hẳn nhau?
 > 3. Vì sao ClickHouse đếm 1 tỷ dòng nhanh nhưng sửa 1 dòng lại đắt?
 > 4. Khi một node chết, database nào có thể mất ghi đã được xác nhận, và vì sao?
-> 5. Một hệ thống như PDMS nên giữ dữ liệu gốc ở đâu và nhân bản phục vụ đọc ra những họ nào?
+> 5. Một hệ thống nghiệp vụ điển hình nên giữ dữ liệu gốc ở đâu và nhân bản phục vụ đọc ra những họ nào?
 
 > [!summary] TL;DR (6 dòng)
 > 1. Mọi database là câu trả lời cho **ba câu hỏi độc lập**: dữ liệu có hình dạng gì (mô hình), byte nằm trên đĩa thế nào (lưu trữ), nhiều máy đồng ý với nhau ra sao (nhân bản).
@@ -186,30 +186,29 @@ Bài L0-02 (dự kiến) sẽ mở rộng bảng này thành quy trình chọn c
 
 ---
 
-## 6. Áp dụng vào PDMS / VPBank
+## 6. Một kiến trúc polyglot điển hình
 
 > [!note] Mức chắc chắn
-> Phần này là **đề xuất áp khung** vào một hệ thống quản lý hồ sơ kiểu PDMS, dựa trên stack đã biết (PostgreSQL, Kafka, Redis). Nó không mô tả kiến trúc hiện hành của PDMS.
+> Phần này là **kiến trúc minh hoạ** cho cách ghép các họ database quanh một bản ghi gốc. Nó không mô tả một hệ thống cụ thể nào; các nhánh ghi "nếu cần" chỉ nên thêm khi đo được nhu cầu.
 
 ```
                  ┌──────────────────────────────┐
-   ghi nghiệp vụ │  PostgreSQL = BẢN GHI GỐC    │  hồ sơ, trạng thái, phân quyền
+   ghi nghiệp vụ │  Relational = BẢN GHI GỐC    │  đơn hàng, trạng thái, phân quyền
    ─────────────►│  (ACID, constraint, audit)   │
                  └──────────────┬───────────────┘
-                                │ WAL → Debezium → Kafka
+                                │ log thay đổi → CDC → message broker
         ┌───────────────┬───────┴────────┬──────────────────┐
         ▼               ▼                ▼                  ▼
-   Redis            Elasticsearch    Read model          Kho phân tích
-   cache, lock,     tìm hồ sơ        dạng tài liệu       báo cáo tổng hợp
-   rate limit       theo nội dung    (nếu cần)           (nếu cần)
+   Cache            Search           Read model          Kho phân tích
+   key-value        tìm kiếm         dạng tài liệu       báo cáo tổng hợp
+   trong RAM        toàn văn         (nếu cần)           (nếu cần)
 ```
 
-- **Bản ghi gốc ở relational.** Hồ sơ, trạng thái workflow, quyền truy cập cần giao dịch và ràng buộc. Mọi họ khác là **bản dẫn xuất**, có thể dựng lại từ gốc.
-- **Đồng bộ một chiều qua log.** Dùng CDC thay vì ghi kép từ ứng dụng: [[Microservices-Patterns/Debezium-CDC-Deep-Dive]] · [[Microservices-Patterns/Transactional-Outbox]].
-- **Redis** cho thứ tái tạo được: cache quyền, lease cho job dài ([[Deep-Research-Articles/06-Lease-fencing-token-va-idempotency-cho-job-dai]]), và phải thiết kế cho trường hợp cache lệch gốc ([[Database-Patterns/PostgreSQL/11-PostgreSQL-Redis-Consistency]]).
-- **Search** cho tra cứu hồ sơ theo nội dung. Lưu ý lọc theo quyền phải được dịch sang truy vấn của search engine: [[Microservices-Patterns/AuthZ-Platform-Dynamic-5-Layer-Design]].
-- **Read model dạng tài liệu** đã có hướng dẫn dựng: [[Microservices-Patterns/Debezium-Postgres-to-MongoDB-Guide]].
-- **Báo cáo nặng** không nên chạy trên primary OLTP: transaction dài giữ horizon và làm bảng phình (cơ chế ở [[Database-Patterns/PostgreSQL/19-Heap-CTID-Vacuum]] mục 5).
+- **Bản ghi gốc ở relational.** Đơn hàng, trạng thái xử lý, quyền truy cập cần giao dịch và ràng buộc. Mọi họ khác là **bản dẫn xuất**, có thể dựng lại từ gốc.
+- **Đồng bộ một chiều qua log, không ghi kép.** Ứng dụng chỉ ghi vào bản ghi gốc; các hệ khác nhận thay đổi từ log (CDC hoặc outbox). Ghi kép từ ứng dụng vào hai hệ không có giao dịch chung, nên một lần lỗi giữa chừng là hai bên lệch nhau mà không ai biết.
+- **Cache chỉ chứa thứ dựng lại được.** Mất toàn bộ cache thì hệ thống chậm đi chứ không sai; phải thiết kế sẵn cho trường hợp cache lệch so với gốc (TTL, vô hiệu hoá theo sự kiện).
+- **Search là chỉ mục dẫn xuất.** Nó phục vụ tra cứu theo nội dung, chậm hơn gốc một nhịp và có thể dựng lại từ đầu. Điều kiện lọc theo quyền phải được dịch sang truy vấn của search engine, không lọc sau ở ứng dụng.
+- **Báo cáo nặng không chạy trên primary OLTP.** Truy vấn dài tranh I/O và bộ nhớ với giao dịch, và trên engine MVCC còn giữ lại các phiên bản cũ khiến bảng phình. Đưa chúng sang replica hoặc kho phân tích.
 
 ---
 
@@ -306,7 +305,7 @@ Bài L0-02 (dự kiến) sẽ mở rộng bảng này thành quy trình chọn c
 - **P5** — Y. Malkov, D. Yashunin, *Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs*, IEEE TPAMI.
 - **P6** — M. Athanassoulis và cộng sự, *Designing Access Methods: The RUM Conjecture*, EDBT 2016.
 
-> Lưu ý trung thực: bài này là **bản đồ**, mỗi dòng về một họ database chỉ nêu đặc điểm đã có nguồn ở bảng trên. Số liệu mặc định (granule 8192, chunk 7 ngày, 3 bản sao) lấy từ tài liệu tại ngày 2026-12-23 và có thể đổi theo phiên bản. Sơ đồ PDMS ở mục 6 là đề xuất, không phải mô tả hệ thống đang chạy.
+> Lưu ý trung thực: bài này là **bản đồ**, mỗi dòng về một họ database chỉ nêu đặc điểm đã có nguồn ở bảng trên. Số liệu mặc định (granule 8192, chunk 7 ngày, 3 bản sao) lấy từ tài liệu tại ngày 2026-12-23 và có thể đổi theo phiên bản. Sơ đồ ở mục 6 là kiến trúc minh hoạ, không phải mô tả hệ thống đang chạy.
 
 
 ## Đính chính phạm vi nguồn (2026-12-23)
