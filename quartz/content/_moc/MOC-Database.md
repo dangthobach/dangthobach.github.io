@@ -125,3 +125,13 @@ updated: 2026-05-06
   → page · buffer pool · page split · change buffer · phân mảnh nối thành một mạch; cơ chế nền của bài ID strategy phía trên.
 - [[Database-Patterns/PostgreSQL/19-Heap-CTID-Vacuum|Heap, CTID và VACUUM (Database)]]
   → PostgreSQL không xếp bảng theo PK: UPDATE tạo tuple mới, index trỏ CTID, vacuum dọn xác; vì sao bảng phình và index-only scan vẫn chạm bảng.
+
+
+## Bổ sung (2026-12-23) — Series Database Mastery
+
+> Hub mới gom toàn bộ kiến thức database theo 4 tầng (bản đồ → nền tảng → từng họ database → ứng dụng và vận hành). MOC này vẫn giữ nguyên; các link cũ không đổi.
+
+- [[Database-Mastery/00-Hub-Database-Mastery|Database Mastery — Hub]] — lộ trình đánh số từ cơ bản đến chuyên sâu, trạng thái từng bài.
+- [[Database-Mastery/01-Ban-Do-Bai-Cu|Bản đồ bài cũ → vị trí mới]] — mỗi bài database cũ thuộc ô nào, cặp nào nghi trùng.
+- [[Database-Mastery/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — 10 họ, 4 cách xếp dữ liệu trên đĩa, 3 mô hình nhân bản.
+- [[Database-Mastery/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 — Redis: kiến trúc và cơ chế bên trong]] — event loop, encoding, RDB/AOF, replication, cluster; có lab đã chạy.

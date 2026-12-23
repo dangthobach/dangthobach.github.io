@@ -133,3 +133,9 @@ tags: []
 ## Bổ sung (2026-11-02) — Heap, CTID và VACUUM
 
 - [[Database-Patterns/PostgreSQL/19-Heap-CTID-Vacuum|19 — Heap, CTID và VACUUM]] — PostgreSQL không xếp bảng theo primary key: UPDATE tạo tuple mới, index trỏ CTID, vacuum dọn xác; vì sao bảng phình và index-only scan vẫn chạm bảng. Có 4 lab tự chạy + câu hỏi tự kiểm tra.
+
+
+## Bổ sung (2026-12-23) — Series Database Mastery
+
+- [[Database-Mastery/00-Hub-Database-Mastery|Database Mastery — Hub]] — 20 bài PostgreSQL ở hub này là trục chính của họ Relational; hub mới xếp chúng theo 4 bậc (cơ bản → trung cấp → internals → thực chiến) và liệt kê các khoảng trống còn thiếu (replication/HA, partitioning, backup/PITR).
+- [[Database-Mastery/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — PostgreSQL đứng ở đâu so với 9 họ còn lại.

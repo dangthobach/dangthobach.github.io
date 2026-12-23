@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Redis persistence: RDB snapshot và AOF nhiều phần</title><desc>Fork với copy-on-write khi chụp RDB, và cấu trúc AOF gồm base, incr, manifest</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="440" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Hai cơ chế bền vững: chụp ảnh (RDB) và nhật ký lệnh (AOF)</text>
+<rect class="white" x="16" y="52" width="456" height="372" rx="8"/>
+<text class="b" x="32" y="78" font-size="14">RDB: fork + copy-on-write</text>
+<rect class="red" x="32" y="96" width="196" height="44" rx="8"/>
+<text class="s c" x="130" y="113.7">Tiến trình cha</text>
+<text class="m c" x="130" y="130.7">vẫn phục vụ client</text>
+<rect class="purple" x="260" y="96" width="196" height="44" rx="8"/>
+<text class="s c" x="358" y="113.7">Tiến trình con</text>
+<text class="m c" x="358" y="130.7">chỉ ghi dump.rdb</text>
+<text class="m c" x="244" y="216" font-size="11.5">Sau fork(): hai tiến trình dùng chung trang nhớ</text>
+<rect class="gray" x="150" y="162" width="58" height="34" rx="5"/>
+<text class="c" x="179" y="182.8" font-size="11">trang A</text>
+<rect class="gray" x="216" y="162" width="58" height="34" rx="5"/>
+<text class="c" x="245" y="182.8" font-size="11">trang B</text>
+<rect class="gray" x="282" y="162" width="58" height="34" rx="5"/>
+<text class="c" x="311" y="182.8" font-size="11">trang C</text>
+<path d="M130,140 L166,160" marker-end="url(#a)"/>
+<path d="M358,140 L326,160" marker-end="url(#a)"/>
+<text class="m c" x="244" y="246" font-size="11.5">Cha ghi vào trang B → kernel chép riêng trang đó</text>
+<rect class="red" x="60" y="258" width="74" height="34" rx="5"/>
+<text class="c" x="97" y="278.9" font-size="11">trang B′</text>
+<rect class="purple" x="190" y="258" width="58" height="34" rx="5"/>
+<text class="c" x="219" y="278.9" font-size="11">trang A</text>
+<rect class="purple" x="256" y="258" width="58" height="34" rx="5"/>
+<text class="c" x="285" y="278.9" font-size="11">trang B</text>
+<rect class="purple" x="322" y="258" width="58" height="34" rx="5"/>
+<text class="c" x="351" y="278.9" font-size="11">trang C</text>
+<text class="m c" x="97" y="310" font-size="10.5">của cha (mới)</text>
+<text class="m c" x="285" y="310" font-size="10.5">con vẫn thấy ảnh cũ, nhất quán</text>
+<rect class="amber" x="190" y="330" width="190" height="40" rx="8"/>
+<text class="c" x="285" y="354" font-size="11.5">dump.rdb (tại thời điểm fork)</text>
+<line x1="285" y1="294" x2="285" y2="328" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text class="m" x="32" y="402">Ghi càng nhiều trong lúc chụp, RAM phụ trội càng lớn.</text>
+<rect class="white" x="488" y="52" width="456" height="372" rx="8"/>
+<text class="b" x="504" y="78" font-size="14">AOF nhiều phần (từ Redis 7.0)</text>
+<rect class="gray" x="504" y="100" width="130" height="44" rx="8"/>
+<text class="s c" x="569" y="117.7">Lệnh ghi</text>
+<text class="m c" x="569" y="134.7">SET, HSET, ...</text>
+<rect class="amber" x="666" y="100" width="120" height="44" rx="8"/>
+<text class="s c" x="726" y="126.2">AOF buffer</text>
+<rect class="amber" x="818" y="100" width="110" height="44" rx="8"/>
+<text class="s c" x="873" y="117.7">fsync</text>
+<text class="m c" x="873" y="134.7">everysec</text>
+<line x1="634" y1="122" x2="664" y2="122" marker-end="url(#a)"/>
+<line x1="786" y1="122" x2="816" y2="122" marker-end="url(#a)"/>
+<rect class="white" x="504" y="176" width="424" height="160" rx="8" stroke-dasharray="6 4"/>
+<text class="b k" x="520" y="198">thư mục appendonlydir/</text>
+<rect class="purple" x="520" y="212" width="124" height="52" rx="8"/>
+<text class="s c" x="582" y="233.8" font-size="11.5">base</text>
+<text class="m c" x="582" y="250.3" font-size="11.5">ảnh RDB lúc rewrite</text>
+<rect class="amber" x="662" y="212" width="124" height="52" rx="8"/>
+<text class="s c" x="724" y="233.8" font-size="11.5">incr</text>
+<text class="m c" x="724" y="250.3" font-size="11.5">lệnh từ sau base</text>
+<rect class="gray" x="804" y="212" width="108" height="52" rx="8"/>
+<text class="s c" x="858" y="233.8" font-size="11.5">manifest</text>
+<text class="m c" x="858" y="250.3" font-size="11.5">danh sách file</text>
+<text class="m c" x="716" y="292" font-size="11.5">Khởi động lại: nạp base rồi phát lại incr.</text>
+<text class="m c" x="716" y="310" font-size="11.5">Rewrite: con viết base mới, cha mở incr mới,</text>
+<text class="m c" x="716" y="326" font-size="11.5">đổi manifest nguyên tử.</text>
+<line x1="872" y1="144" x2="724" y2="210" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text class="m" x="504" y="366">always: an toàn nhất, chậm nhất</text>
+<text class="m" x="504" y="384">everysec (mặc định): mất tối đa khoảng 1 giây</text>
+<text class="m" x="504" y="402">no: để hệ điều hành tự flush</text>
+</svg>

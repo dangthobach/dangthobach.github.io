@@ -241,3 +241,10 @@ SORT updated DESC
 - Giới hạn công cụ: patch theo heading thất bại với tiêu đề chứa ký tự đặc biệt (dấu gạch dài, tiếng Việt); sửa phần giữa file của note do tôi tạo phải ghi lại cả file.
 - Bước tiếp theo theo thứ tự đã duyệt: P3 cho stack PDMS (Java / Spring Boot 4 / Hibernate / PostgreSQL / Kafka / Camunda).
 - 2026-10-25 — **P3 bắt đầu:** lập [[_moc/VAULT-P3-VERSION-BASELINE]] (baseline phiên bản Java, Spring Boot, Hibernate, PostgreSQL, Kafka, Camunda, Solid, kèm nguồn chính hoặc thứ cấp). Chưa đối chiếu với nội dung note; bước tiếp theo là trích claim gắn version theo từng công nghệ, bắt đầu từ Camunda.
+
+
+## 10. Database Mastery (2026-12-23)
+
+- Tạo thư mục `Database-Mastery/` gồm: [[Database-Mastery/00-Hub-Database-Mastery]], [[Database-Mastery/01-Ban-Do-Bai-Cu]], [[Database-Mastery/L0-01-Ban-Do-Cac-Ho-Database]], [[Database-Mastery/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong]] và 5 file SVG trong `Database-Mastery/assets/`.
+- Chỉ tạo mới và append: thêm mục "Bổ sung (2026-12-23)" vào cuối `_moc/MOC-Database`, `_moc/MOC-Database-Internals`, `Database-Patterns/00-Hub-Database-Persistence`, `Database-Patterns/PostgreSQL/00-PostgreSQL-Hub`. Không đổi tên, di chuyển, gộp hay sửa dòng cũ của bài nào; không bump `updated` của note cũ.
+- Việc mở cho P2/P4: 3 cặp nghi trùng PostgreSQL/04–06 ↔ `concepts/`, cụm sharding, cụm index (danh sách ở mục 9 của bản đồ bài cũ).
