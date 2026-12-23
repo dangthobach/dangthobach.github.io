@@ -1,5 +1,6 @@
 import { PageLayout, SharedLayout } from "./quartz/cfg"
 import * as Component from "./quartz/components"
+import { QuartzComponent } from "./quartz/components/types"
 
 const knowledgeExplorer = () =>
   Component.Explorer({
@@ -55,6 +56,10 @@ const knowledgeExplorer = () =>
     },
   })
 
+// The home page is an article index; the reading aids do not apply to it.
+const notOnHome = (component: QuartzComponent) =>
+  Component.ConditionalRender({ component, condition: (page) => page.fileData.slug !== "index" })
+
 // components shared across all pages
 export const sharedPageComponents: SharedLayout = {
   head: Component.Head(),
@@ -71,10 +76,6 @@ export const sharedPageComponents: SharedLayout = {
 // components for pages that display a single page (e.g. a single note)
 export const defaultContentPageLayout: PageLayout = {
   beforeBody: [
-    Component.ConditionalRender({
-      component: Component.FeaturedResearch(),
-      condition: (page) => ["index", "HOME"].includes(page.fileData.slug ?? ""),
-    }),
     Component.ConditionalRender({
       component: Component.Breadcrumbs(),
       condition: (page) => page.fileData.slug !== "index",
@@ -109,11 +110,13 @@ export const defaultContentPageLayout: PageLayout = {
     knowledgeExplorer(),
   ],
   right: [
-    Component.DesktopOnly(Component.TableOfContents()),
-    Component.Backlinks(),
-    Component.Graph({
-      localGraph: { depth: 1, showTags: false, focusOnHover: true, scale: 1 },
-    }),
+    notOnHome(Component.DesktopOnly(Component.TableOfContents())),
+    notOnHome(Component.Backlinks()),
+    notOnHome(
+      Component.Graph({
+        localGraph: { depth: 1, showTags: false, focusOnHover: true, scale: 1 },
+      }),
+    ),
   ],
 }
 

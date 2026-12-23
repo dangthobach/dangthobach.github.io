@@ -5,8 +5,8 @@ import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } fro
 const destinations = [
   {
     slug: "index" as FullSlug,
-    label: "Focus",
-    description: "Dashboard & current work",
+    label: "Trang chủ",
+    description: "Tất cả bài viết",
     icon: "focus",
   },
   {
@@ -16,9 +16,9 @@ const destinations = [
     icon: "map",
   },
   {
-    slug: "JVM-Frameworks-2026" as FullSlug,
-    label: "Study tracks",
-    description: "Structured learning paths",
+    slug: "Deep-Research-Articles" as FullSlug,
+    label: "Deep research",
+    description: "Phân tích chuyên sâu",
     icon: "study",
   },
 ] as const
