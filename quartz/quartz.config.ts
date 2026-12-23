@@ -73,6 +73,7 @@ const config: QuartzConfig = {
       }),
       Plugin.GitHubFlavoredMarkdown(),
       Plugin.TableOfContents(),
+      Plugin.HeadingTitle(),
       // Match Obsidian behavior: a basename link first resolves to the nearest
       // note, while folder-qualified links retain their explicit destination.
       Plugin.CrawlLinks({ markdownLinkResolution: "shortest" }),
