@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Định tuyến trong sharded cluster</title><desc>mongos dùng bảng định tuyến lấy từ config server để gửi truy vấn tới một shard hoặc tới mọi shard</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Sharded cluster: ai giữ gì, truy vấn đi đâu</text>
+<rect class="gray" x="24" y="96" width="120" height="56" rx="8"/>
+<text class="s c" x="84" y="119.6" font-size="12.5">Ứng dụng</text>
+<text class="m c" x="84" y="137.1" font-size="12.5">driver</text>
+<rect class="blue" x="196" y="64" width="250" height="128" rx="8"/>
+<text class="b c" x="321" y="88" font-size="12.5">mongos (không có trạng thái bền)</text>
+<rect class="white" x="210" y="102" width="222" height="38" rx="8"/>
+<text class="s c" x="321" y="116.8" font-size="11">Bảng định tuyến (cache)</text>
+<text class="m c" x="321" y="132.8" font-size="11">khoảng shard key → shard, kèm version</text>
+<rect class="white" x="210" y="146" width="222" height="36" rx="8"/>
+<text class="s c" x="321" y="167.8" font-size="11">Gộp kết quả: sort, limit, skip</text>
+<line x1="144" y1="124" x2="194" y2="124" marker-end="url(#a)"/>
+<rect class="amber" x="540" y="64" width="396" height="128" rx="8"/>
+<text class="b c" x="738" y="88" font-size="12.5">Config server replica set (CSRS)</text>
+<text class="m" x="556" y="112" font-size="11.5">config.chunks: mọi khoảng [min, max) và shard chứa nó</text>
+<text class="m" x="556" y="130" font-size="11.5">config.collections, databases, shards, settings</text>
+<text class="m" x="556" y="148" font-size="11.5">Đọc và ghi ở đây luôn dùng &quot;majority&quot;</text>
+<text class="s" x="556" y="170" font-size="11.5">Balancer chạy trên primary của CSRS</text>
+<line x1="538" y1="120" x2="448" y2="120" marker-end="url(#a)"/>
+<text class="m c" x="493" y="112" font-size="11.5">làm mới</text>
+<rect class="purple" x="196" y="262" width="236" height="64" rx="8"/>
+<text class="b c" x="314" y="286" font-size="12.5">Shard A (replica set)</text>
+<text class="m c k" x="314" y="306" font-size="11.5">ts ∈ [MinKey, 100)</text>
+<rect class="purple" x="446" y="262" width="236" height="64" rx="8"/>
+<text class="b c" x="564" y="286" font-size="12.5">Shard B (replica set)</text>
+<text class="m c k" x="564" y="306" font-size="11.5">ts ∈ [100, 200)</text>
+<rect class="purple" x="696" y="262" width="236" height="64" rx="8"/>
+<text class="b c" x="814" y="286" font-size="12.5">Shard C (replica set)</text>
+<text class="m c k" x="814" y="306" font-size="11.5">ts ∈ [200, MaxKey)</text>
+<line x1="300" y1="192" x2="300" y2="260" marker-end="url(#a)"/>
+<text class="tgreen s c" x="240" y="224" font-size="11.5">find({ts: 42})</text>
+<text class="m c" x="240" y="240" font-size="11">1 shard: TARGETED</text>
+<line x1="380" y1="192" x2="400" y2="260" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="388.2" y1="192" x2="564" y2="260" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<line x1="400" y1="192" x2="800" y2="260" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="tred s c" x="800" y="210" font-size="11.5">find({customer: 7}): không có shard key</text>
+<text class="m c" x="800" y="226" font-size="11">mọi shard: SCATTER-GATHER</text>
+<rect class="white" x="24" y="346" width="912" height="138" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="40" y="370" font-size="13">Bốn luật định tuyến</text>
+<text class="m" x="40" y="394">• Có shard key (hoặc tiền tố của compound shard key) trong bộ lọc → chỉ tới các shard chứa khoảng đó.</text>
+<text class="m" x="40" y="416">• Không có → gửi mọi shard, chờ tất cả, rồi gộp. Thêm shard KHÔNG làm loại truy vấn này nhanh hơn.</text>
+<text class="m" x="40" y="438">• sort: mỗi shard tự sort, mongos trộn. limit: đẩy xuống shard rồi áp lại. skip: KHÔNG đẩy xuống; shard nhận limit + skip.</text>
+<text class="m" x="40" y="460">• Shard từ chối yêu cầu mang version định tuyến cũ; mongos làm mới bảng rồi gửi lại (trong suốt với client).</text>
+</svg>

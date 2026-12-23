@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường đi của một câu SQL qua parser, rewriter, planner</title><desc>Các giai đoạn xử lý truy vấn và dữ liệu mà planner dùng</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="430" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Từ chuỗi SQL tới plan: ba giai đoạn và những gì planner được biết</text>
+<rect class="gray" x="24" y="60" width="150" height="70" rx="8"/>
+<text class="s c" x="99" y="81.9" font-size="12.5">Chuỗi SQL</text>
+<text class="m c" x="99" y="99.4" font-size="12.5">SELECT … JOIN …</text>
+<text class="m c" x="99" y="116.9" font-size="12.5">WHERE …</text>
+<rect class="blue" x="210" y="60" width="160" height="70" rx="8"/>
+<text class="s c" x="290" y="81.9" font-size="12.5">1. Parser + analyzer</text>
+<text class="m c" x="290" y="99.4" font-size="12.5">cú pháp → parse tree</text>
+<text class="m c" x="290" y="116.9" font-size="12.5">tra catalog → query tree</text>
+<rect class="blue" x="396" y="60" width="160" height="70" rx="8"/>
+<text class="s c" x="476" y="81.9" font-size="12.5">2. Rewriter</text>
+<text class="m c" x="476" y="99.4" font-size="12.5">mở view, áp rule</text>
+<text class="m c" x="476" y="116.9" font-size="12.5">vẫn là query tree</text>
+<rect class="purple" x="582" y="60" width="180" height="70" rx="8"/>
+<text class="s c" x="672" y="81.9" font-size="12.5">3. Planner / optimizer</text>
+<text class="m c" x="672" y="99.4" font-size="12.5">sinh path, ước lượng</text>
+<text class="m c" x="672" y="116.9" font-size="12.5">chọn path rẻ nhất</text>
+<rect class="green" x="790" y="60" width="146" height="70" rx="8"/>
+<text class="s c" x="863" y="81.9" font-size="12.5">Executor</text>
+<text class="m c" x="863" y="99.4" font-size="12.5">chạy plan tree</text>
+<text class="m c" x="863" y="116.9" font-size="12.5">trả hàng</text>
+<line x1="174" y1="95" x2="208" y2="95" marker-end="url(#a)"/>
+<line x1="370" y1="95" x2="394" y2="95" marker-end="url(#a)"/>
+<line x1="556" y1="95" x2="580" y2="95" marker-end="url(#a)"/>
+<line x1="762" y1="95" x2="788" y2="95" marker-end="url(#a)"/>
+<rect class="white" x="396" y="170" width="540" height="236" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="412" y="194" font-size="13">Bên trong planner (với mỗi truy vấn)</text>
+<rect class="purple" x="412" y="208" width="160" height="74" rx="8"/>
+<text class="s c" x="492" y="232.2">a. Scan path</text>
+<text class="m c" x="492" y="249.2">mỗi bảng: seq scan,</text>
+<text class="m c" x="492" y="266.2">index scan, bitmap…</text>
+<rect class="purple" x="590" y="208" width="160" height="74" rx="8"/>
+<text class="s c" x="670" y="232.2">b. Join search</text>
+<text class="m c" x="670" y="249.2">thứ tự + thuật toán</text>
+<text class="m c" x="670" y="266.2">DP hoặc heuristic</text>
+<rect class="purple" x="768" y="208" width="152" height="74" rx="8"/>
+<text class="s c" x="844" y="232.2">c. Tầng trên</text>
+<text class="m c" x="844" y="249.2">GROUP BY, sort,</text>
+<text class="m c" x="844" y="266.2">LIMIT, parallel</text>
+<line x1="572" y1="245" x2="588" y2="245" marker-end="url(#a)"/>
+<line x1="750" y1="245" x2="766" y2="245" marker-end="url(#a)"/>
+<rect class="amber" x="412" y="306" width="508" height="38" rx="8"/>
+<text class="s c" x="666" y="329.4" font-size="12.5">cost(path) = Σ (số trang × giá trang) + Σ (số hàng ước lượng × giá CPU)</text>
+<text class="m" x="412" y="368">Số hàng ước lượng (cardinality) là đầu vào của cost. Sai ở đây thì mọi phép so sánh</text>
+<text class="m" x="412" y="386">cost phía sau đều so sánh trên con số sai.</text>
+<rect class="amber" x="24" y="208" width="330" height="60" rx="8"/>
+<text class="s c" x="189" y="233.7">Thống kê từ ANALYZE (lấy mẫu)</text>
+<text class="m c" x="189" y="250.7">số hàng, số trang, MCV, histogram, n_distinct</text>
+<rect class="amber" x="24" y="290" width="330" height="50" rx="8"/>
+<text class="s c" x="189" y="310.7">Hằng số giá</text>
+<text class="m c" x="189" y="327.7">seq_page_cost, random_page_cost, cpu_*_cost</text>
+<rect class="gray" x="24" y="362" width="330" height="44" rx="8"/>
+<text class="s c" x="189" y="388.2">Catalog: index, ràng buộc, kiểu dữ liệu</text>
+<line x1="354" y1="238" x2="410" y2="238" marker-end="url(#a)"/>
+<line x1="354" y1="315" x2="410" y2="322" marker-end="url(#a)"/>
+<line x1="354" y1="384" x2="394" y2="384" marker-end="url(#a)"/>
+<line x1="672" y1="132" x2="672" y2="168" marker-end="url(#a)"/>
+<text class="m c" x="712" y="154" font-size="11.5">query tree</text>
+</svg>

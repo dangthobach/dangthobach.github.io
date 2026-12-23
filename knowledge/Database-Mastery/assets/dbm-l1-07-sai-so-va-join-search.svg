@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Sai số nhân lên qua join và bảng quy hoạch động</title><desc>Q-error tích luỹ theo số join; DP theo tập con</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="480" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Vì sao sai số lớn dần theo số join, và join search theo tập con</text>
+<rect class="white" x="24" y="54" width="440" height="410" rx="8"/>
+<text class="b" x="40" y="78" font-size="13">A. Sai số ước lượng nhân với nhau</text>
+<text class="m" x="40" y="100" font-size="11.5">|A ⋈ B| = |A| × |B| × sel(join). Mỗi thừa số lệch q lần</text>
+<text class="m" x="40" y="116" font-size="11.5">thì sau k bước, kết quả có thể lệch tới q^k lần.</text>
+<rect class="red" x="70" y="346" width="56" height="14" rx="3"/>
+<text class="m c" x="98" y="378" font-size="11.5">1 bảng</text>
+<text class="tred b c" x="98" y="338">3×</text>
+<rect class="red" x="162" y="318" width="56" height="42" rx="3"/>
+<text class="m c" x="190" y="378" font-size="11.5">1 join</text>
+<text class="tred b c" x="190" y="310">9×</text>
+<rect class="red" x="254" y="262" width="56" height="98" rx="3"/>
+<text class="m c" x="282" y="378" font-size="11.5">2 join</text>
+<text class="tred b c" x="282" y="254">27×</text>
+<rect class="red" x="346" y="150" width="56" height="210" rx="3"/>
+<text class="m c" x="374" y="378" font-size="11.5">3 join</text>
+<text class="tred b c" x="374" y="142">81×</text>
+<line x1="56" y1="360" x2="440" y2="360"/>
+<text class="m" x="40" y="402" font-size="11.5">Ví dụ q = 3 ở mỗi bước. Leis et al. (2015) đo trên JOB:</text>
+<text class="m" x="40" y="420" font-size="11.5">PostgreSQL lệch ≥ 10 lần ở 16% kết quả 1 join,</text>
+<text class="m" x="40" y="438" font-size="11.5">32% với 2 join, 52% với 3 join; đa số là ước lượng THẤP.</text>
+<rect class="white" x="480" y="54" width="456" height="410" rx="8"/>
+<text class="b" x="496" y="78" font-size="13">B. Quy hoạch động theo tập con (Selinger 1979)</text>
+<text class="b" x="496" y="120">Tầng 1</text>
+<rect class="purple" x="556" y="100" width="78" height="30" rx="8"/>
+<text class="s c" x="595" y="119.2">{A}</text>
+<rect class="purple" x="644" y="100" width="78" height="30" rx="8"/>
+<text class="s c" x="683" y="119.2">{B}</text>
+<rect class="purple" x="732" y="100" width="78" height="30" rx="8"/>
+<text class="s c" x="771" y="119.2">{C}</text>
+<rect class="purple" x="820" y="100" width="78" height="30" rx="8"/>
+<text class="s c" x="859" y="119.2">{D}</text>
+<text class="m" x="556" y="148" font-size="11">cách scan rẻ nhất mỗi bảng</text>
+<line x1="918" y1="116" x2="918" y2="182" marker-end="url(#a)"/>
+<text class="b" x="496" y="192">Tầng 2</text>
+<rect class="purple" x="556" y="172" width="78" height="30" rx="8"/>
+<text class="s c" x="595" y="191.2">{AB}</text>
+<rect class="purple" x="644" y="172" width="78" height="30" rx="8"/>
+<text class="s c" x="683" y="191.2">{AC}</text>
+<rect class="purple" x="732" y="172" width="78" height="30" rx="8"/>
+<text class="s c" x="771" y="191.2">{BC}</text>
+<rect class="purple" x="820" y="172" width="78" height="30" rx="8"/>
+<text class="s c" x="859" y="191.2">{CD}</text>
+<text class="m" x="556" y="220" font-size="11">ghép 2 tập tầng dưới, giữ plan rẻ nhất</text>
+<line x1="918" y1="188" x2="918" y2="254" marker-end="url(#a)"/>
+<text class="b" x="496" y="264">Tầng 3</text>
+<rect class="purple" x="556" y="244" width="78" height="30" rx="8"/>
+<text class="s c" x="595" y="263.2">{ABC}</text>
+<rect class="purple" x="644" y="244" width="78" height="30" rx="8"/>
+<text class="s c" x="683" y="263.2">{ACD}</text>
+<rect class="purple" x="732" y="244" width="78" height="30" rx="8"/>
+<text class="s c" x="771" y="263.2">{BCD}</text>
+<text class="m" x="556" y="292" font-size="11">{ABC} = tốt nhất của {AB}⋈C, {AC}⋈B, {BC}⋈A</text>
+<line x1="918" y1="260" x2="918" y2="326" marker-end="url(#a)"/>
+<text class="b" x="496" y="336">Tầng 4</text>
+<rect class="green" x="556" y="316" width="78" height="30" rx="8"/>
+<text class="s c" x="595" y="335.2">{ABCD}</text>
+<text class="m" x="556" y="364" font-size="11">plan cuối</text>
+<text class="m" x="496" y="396" font-size="11.5">Nguyên lý tối ưu: plan tốt nhất của một tập chỉ cần plan</text>
+<text class="m" x="496" y="412" font-size="11.5">tốt nhất của các tập con (cộng thêm “thứ tự sắp xếp có ích”).</text>
+<text class="m" x="496" y="434" font-size="11.5">Số tập con 2^n, số thứ tự n!. Lab: 8 bảng lập plan 20 ms,</text>
+<text class="m" x="496" y="450" font-size="11.5">12 bảng 2 128 ms (DP) so với 86 ms (GEQO).</text>
+</svg>

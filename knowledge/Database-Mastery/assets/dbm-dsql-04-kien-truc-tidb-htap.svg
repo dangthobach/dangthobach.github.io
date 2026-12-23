@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Kiến trúc TiDB và HTAP qua Raft learner</title><desc>TiDB server không trạng thái, PD cấp timestamp và điều phối, TiKV lưu hàng theo Region với Raft, TiFlash là learner dạng cột</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">TiDB: SQL không trạng thái + PD + TiKV (hàng) + TiFlash (cột, Raft learner)</text>
+<rect class="blue" x="24" y="56" width="138" height="50" rx="8"/>
+<text class="s c" x="93" y="76.7">TiDB server</text>
+<text class="m c" x="93" y="93.7">SQL, không trạng thái</text>
+<rect class="blue" x="174" y="56" width="138" height="50" rx="8"/>
+<text class="s c" x="243" y="76.7">TiDB server</text>
+<text class="m c" x="243" y="93.7">SQL, không trạng thái</text>
+<rect class="blue" x="324" y="56" width="138" height="50" rx="8"/>
+<text class="s c" x="393" y="76.7">TiDB server</text>
+<text class="m c" x="393" y="93.7">SQL, không trạng thái</text>
+<rect class="amber" x="540" y="52" width="396" height="96" rx="8"/>
+<text class="b c" x="738" y="74" font-size="13">PD (Placement Driver), 3 node</text>
+<text x="554" y="96" font-size="11.5">• TSO: 46 bit mili-giây + 18 bit logic, không bao giờ lùi</text>
+<text x="554" y="114" font-size="11.5">• Bản đồ Region → store; ra lệnh tách, gộp, dời leader</text>
+<text x="554" y="132" font-size="11.5">• Mọi giao dịch xin start_ts (và commit_ts) ở đây</text>
+<line x1="464" y1="80" x2="538" y2="80" marker-end="url(#a)"/>
+<text class="m c" x="501" y="74" font-size="11.5">TSO</text>
+<rect class="white" x="16" y="186" width="928" height="218" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="32" y="208" font-size="12.5">Một Region (mặc định 256 MiB) = một nhóm Raft</text>
+<rect class="purple" x="32" y="226" width="164" height="104" rx="8"/>
+<text class="b c" x="114" y="248" font-size="13">TiKV 1</text>
+<text class="c" x="114" y="268">follower</text>
+<text class="m c" x="114" y="288" font-size="11.5">lưu theo HÀNG</text>
+<text class="m c" x="114" y="305" font-size="11">RocksDB: CF default,</text>
+<text class="m c" x="114" y="320" font-size="11">lock, write</text>
+<rect class="purple" x="212" y="226" width="164" height="104" rx="8"/>
+<text class="b c" x="294" y="248" font-size="13">TiKV 2</text>
+<text class="c" x="294" y="268">follower</text>
+<text class="m c" x="294" y="288" font-size="11.5">lưu theo HÀNG</text>
+<text class="m c" x="294" y="305" font-size="11">RocksDB: CF default,</text>
+<text class="m c" x="294" y="320" font-size="11">lock, write</text>
+<rect class="purple" x="392" y="226" width="164" height="104" rx="8" stroke-width="2.6"/>
+<text class="b c" x="474" y="248" font-size="13">TiKV 3</text>
+<text class="b c" x="474" y="268">LEADER</text>
+<text class="m c" x="474" y="288" font-size="11.5">lưu theo HÀNG</text>
+<text class="m c" x="474" y="305" font-size="11">RocksDB: CF default,</text>
+<text class="m c" x="474" y="320" font-size="11">lock, write</text>
+<path d="M474,330 L474,342 L294,342 L294,332" marker-end="url(#a)"/>
+<path d="M294,342 L114,342 L114,332" marker-end="url(#a)"/>
+<text class="m c" x="204" y="356" font-size="11">leader gửi log cho follower</text>
+<rect class="green" x="690" y="226" width="238" height="112" rx="8"/>
+<text class="b c" x="809" y="248" font-size="13">TiFlash</text>
+<text class="b c" x="809" y="268">LEARNER (không bỏ phiếu)</text>
+<text class="m c" x="809" y="290" font-size="11.5">lưu theo CỘT</text>
+<text class="m c" x="809" y="308" font-size="11">nhận log bất đồng bộ; chậm hay</text>
+<text class="m c" x="809" y="324" font-size="11">chết không ảnh hưởng ghi</text>
+<line x1="556" y1="262" x2="688" y2="262" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="m c" x="622" y="254" font-size="11">log Raft</text>
+<line x1="688" y1="306" x2="558" y2="306" marker-end="url(#a)"/>
+<text class="m c" x="622" y="324" font-size="11">hỏi tiến độ</text>
+<text x="32" y="374" font-size="11.5">Ghi: leader + 1 follower ghi log là xong (quorum 2/3). TiFlash không nằm trong quorum.</text>
+<text x="32" y="392" font-size="11.5">Đọc ở TiFlash: trước mỗi lần đọc, hỏi leader đã commit tới đâu, chờ bắt kịp, rồi đọc snapshot tại ts ⇒ cùng mức nhất quán với TiKV.</text>
+<path d="M243,106 L243,176 L474,176 L474,224" marker-end="url(#a)"/>
+<text x="40" y="150" font-size="11.5">OLTP: tra điểm, quét index, ghi</text>
+<text x="40" y="166" font-size="11.5">→ tới LEADER của Region</text>
+<path d="M420,106 L420,158 L809,158 L809,224" marker-end="url(#a)"/>
+<text x="600" y="174" font-size="11.5">OLAP: quét cột, gộp nhóm</text>
+<text class="m" x="24" y="428">Optimizer chọn TiKV, TiFlash hoặc cả hai cho một truy vấn theo ước lượng chi phí. Bảng phải được khai báo replica TiFlash mới có bản cột.</text>
+<text class="m" x="24" y="450">Điểm tập trung duy nhất trên đường nóng là TSO ở PD: mọi giao dịch tốn ít nhất một khứ hồi tới PD leader; PD leader chết thì không cấp được</text>
+<text class="m" x="24" y="470">timestamp cho tới khi bầu xong leader mới.</text>
+</svg>

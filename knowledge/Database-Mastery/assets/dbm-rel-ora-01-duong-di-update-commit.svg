@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường đi của UPDATE tới COMMIT trong Oracle</title><desc>Server process sửa undo block và data block trong buffer cache, sinh redo vào redo log buffer; COMMIT chờ LGWR ghi redo; DBWn ghi block sau</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="640" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">UPDATE … rồi COMMIT: cái gì được ghi, theo thứ tự nào</text>
+<rect class="purple" x="24" y="150" width="150" height="84" rx="8"/>
+<text class="s c" x="99" y="187.6" font-size="12.5">Server process</text>
+<text class="m c" x="99" y="205.1" font-size="12.5">của session</text>
+<rect class="blue" x="24" y="300" width="150" height="62" rx="8"/>
+<text class="s c" x="99" y="326.7">Shared pool</text>
+<text class="m c" x="99" y="343.7">cursor + plan</text>
+<rect class="blue" x="212" y="62" width="430" height="230" rx="8"/>
+<text class="b" x="228" y="82" font-size="12.5">Database buffer cache</text>
+<rect class="white" x="228" y="92" width="190" height="60" rx="8"/>
+<text class="s c" x="323" y="117.8" font-size="11.5">Undo segment header</text>
+<text class="m c" x="323" y="134.3" font-size="11.5">transaction table: slot mới</text>
+<rect class="white" x="436" y="92" width="190" height="60" rx="8"/>
+<text class="s c" x="531" y="117.8" font-size="11.5">Undo block</text>
+<text class="m c" x="531" y="134.3" font-size="11.5">before image của hàng</text>
+<rect class="white" x="228" y="206" width="398" height="70" rx="8"/>
+<text class="s c" x="427" y="228.5" font-size="11.5">Data block (current mode)</text>
+<text class="m c" x="427" y="245" font-size="11.5">ITL entry mới · lock byte của hàng · giá trị mới</text>
+<text class="m c" x="427" y="261.5" font-size="11.5">cả ba buffer đều thành dirty</text>
+<rect class="amber" x="686" y="62" width="258" height="90" rx="8"/>
+<text class="b" x="702" y="82" font-size="12.5">Redo log buffer</text>
+<rect class="white" x="700" y="90" width="230" height="50" rx="8"/>
+<text class="c" x="815" y="110.8" font-size="11">redo record = các change vector</text>
+<text class="m c" x="815" y="126.8" font-size="11">undo header + undo block + data block</text>
+<rect class="amber" x="726" y="206" width="178" height="60" rx="8"/>
+<text class="s c" x="815" y="231.6" font-size="12.5">LGWR</text>
+<text class="m c" x="815" y="249.1" font-size="12.5">ghi tuần tự, đồng bộ</text>
+<rect class="amber" x="330" y="344" width="180" height="56" rx="8"/>
+<text class="s c" x="420" y="367.6" font-size="12.5">DBWn</text>
+<text class="m c" x="420" y="385.1" font-size="12.5">ghi sau, theo lô</text>
+<rect class="green" x="212" y="440" width="430" height="74" rx="8"/>
+<text class="b" x="228" y="462" font-size="12.5">Data files (kể cả undo tablespace)</text>
+<text class="m" x="228" y="482" font-size="11.5">block trên đĩa có thể cũ hơn buffer rất lâu,</text>
+<text class="m" x="228" y="498" font-size="11.5">và có thể chứa thay đổi CHƯA commit</text>
+<rect class="green" x="686" y="440" width="258" height="74" rx="8"/>
+<text class="b" x="702" y="462" font-size="12.5">Online redo log (group hiện hành)</text>
+<text class="m" x="702" y="482" font-size="11.5">commit record + commit SCN nằm ở đây</text>
+<text class="m" x="702" y="498" font-size="11.5">= thời điểm transaction thật sự bền</text>
+<line x1="99" y1="234" x2="99" y2="298" marker-end="url(#a)"/>
+<circle class="tblue" cx="118" cy="266" r="10"/>
+<text class="w b c" x="118" y="270" font-size="11.5">1</text>
+<line x1="174" y1="170" x2="226" y2="126" marker-end="url(#a)"/>
+<circle class="tblue" cx="214" cy="162" r="10"/>
+<text class="w b c" x="214" y="166" font-size="11.5">2</text>
+<line x1="174" y1="216" x2="226" y2="236" marker-end="url(#a)"/>
+<circle class="tblue" cx="192" cy="248" r="10"/>
+<text class="w b c" x="192" y="252" font-size="11.5">4</text>
+<path d="M99,150 L99,48 L815,48 L815,60" marker-end="url(#a)"/>
+<circle class="tblue" cx="460" cy="48" r="10"/>
+<text class="w b c" x="460" y="52" font-size="11.5">3</text>
+<line x1="815" y1="152" x2="815" y2="204" marker-end="url(#a)"/>
+<circle class="tblue" cx="834" cy="178" r="10"/>
+<text class="w b c" x="834" y="182" font-size="11.5">5</text>
+<line x1="815" y1="266" x2="815" y2="438" marker-end="url(#a)"/>
+<circle class="tblue" cx="834" cy="350" r="10"/>
+<text class="w b c" x="834" y="354" font-size="11.5">6</text>
+<line x1="420" y1="276" x2="420" y2="342" marker-end="url(#a)"/>
+<line x1="420" y1="400" x2="420" y2="438" marker-end="url(#a)"/>
+<circle class="tblue" cx="440" cy="420" r="10"/>
+<text class="w b c" x="440" y="424" font-size="11.5">7</text>
+<path d="M512,362 C580,340 660,300 724,252" marker-end="url(#a)"/>
+<text class="m" x="628" y="332" font-size="11">DBWn chờ LGWR ghi redo</text>
+<text class="m" x="628" y="346" font-size="11">của block trước (write-ahead)</text>
+<text x="24" y="540" font-size="11.5">1  Parse: tìm cursor trong shared pool (soft parse) hoặc tối ưu mới (hard parse).</text>
+<text x="24" y="554.5" font-size="11.5">2  Gán transaction vào một undo segment, lấy một slot trong transaction table → có XID.</text>
+<text x="24" y="569" font-size="11.5">3  Sinh redo record mô tả thay đổi của undo block và data block, chép vào redo log buffer.</text>
+<text x="24" y="583.5" font-size="11.5">4  Áp thay đổi vào buffer: ghi before image vào undo block, sửa hàng + ITL + lock byte trong data block.</text>
+<text x="24" y="598" font-size="11.5">5  COMMIT: ghi commit SCN vào transaction table, sinh commit record; báo LGWR.</text>
+<text x="24" y="612.5" font-size="11.5">6  LGWR ghi redo buffer xuống online redo log; xong mới trả “Commit complete” cho client.</text>
+<text x="24" y="627" font-size="11.5">7  DBWn ghi buffer bẩn xuống data file vào lúc khác (cần buffer sạch, hoặc đẩy checkpoint).</text>
+</svg>

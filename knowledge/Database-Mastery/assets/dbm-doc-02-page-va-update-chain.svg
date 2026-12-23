@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Một leaf page WiredTiger trong cache</title><desc>Ảnh đĩa, mảng WT_ROW, update chain mới nhất ở đầu, skip list cho key mới, và reconciliation ghi ra data file và history store</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="540" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Một leaf page trong cache: ảnh đĩa bất biến + thay đổi treo bên ngoài</text>
+<rect class="white" x="16" y="52" width="928" height="300" rx="8"/>
+<rect class="gray" x="32" y="70" width="220" height="264" rx="6"/>
+<text class="b c" x="142" y="92">Ảnh đĩa (đã giải nén)</text>
+<text class="m" x="44" y="110" font-size="11">không bao giờ sửa tại chỗ</text>
+<rect class="white" x="44" y="124" width="196" height="44" rx="4" stroke-width="1"/>
+<text class="s c k" x="142" y="142">key 10</text>
+<text class="m c k" x="142" y="159" font-size="11.5">v = A</text>
+<rect class="white" x="44" y="190" width="196" height="44" rx="4" stroke-width="1"/>
+<text class="s c k" x="142" y="208">key 20</text>
+<text class="m c k" x="142" y="225" font-size="11.5">v = B</text>
+<rect class="white" x="44" y="256" width="196" height="44" rx="4" stroke-width="1"/>
+<text class="s c k" x="142" y="274">key 30</text>
+<text class="m c k" x="142" y="291" font-size="11.5">v = C</text>
+<text class="b" x="280" y="92" font-size="12.5">Update chain của key 20 (đầu danh sách = mới nhất)</text>
+<line x1="242" y1="212" x2="278" y2="212" marker-end="url(#a)"/>
+<rect class="amber" x="280" y="180" width="150" height="64" rx="6"/>
+<text class="b c k" x="355" y="199" font-size="11.5">txn 97</text>
+<text class="c k" x="355" y="216" font-size="11.5">v = B3</text>
+<text class="m c" x="355" y="233" font-size="11">chưa commit</text>
+<line x1="432" y1="212" x2="458" y2="212" marker-end="url(#a)"/>
+<rect class="green" x="460" y="180" width="150" height="64" rx="6"/>
+<text class="b c k" x="535" y="199" font-size="11.5">txn 90, ts 80</text>
+<text class="c k" x="535" y="216" font-size="11.5">v = B2</text>
+<text class="m c" x="535" y="233" font-size="11">đã commit</text>
+<line x1="612" y1="212" x2="638" y2="212" marker-end="url(#a)"/>
+<rect class="green" x="640" y="180" width="150" height="64" rx="6"/>
+<text class="b c k" x="715" y="199" font-size="11.5">txn 71, ts 70</text>
+<text class="c k" x="715" y="216" font-size="11.5">v = B1</text>
+<text class="m c" x="715" y="233" font-size="11">đã commit</text>
+<line x1="792" y1="212" x2="816" y2="212" marker-end="url(#a)"/>
+<rect class="gray" x="820" y="190" width="98" height="44" rx="8"/>
+<text class="s c" x="869" y="207.8" font-size="11.5">ảnh đĩa</text>
+<text class="m c" x="869" y="224.3" font-size="11.5">v = B</text>
+<text class="m" x="280" y="124">Người đọc đi từ đầu chain, dừng ở bản đầu tiên nhìn thấy được</text>
+<text class="m" x="280" y="142">(txn id không nằm trong snapshot và timestamp ≤ read timestamp).</text>
+<text class="m" x="280" y="160">Không thấy bản nào: lấy ảnh đĩa; vẫn không: tra history store.</text>
+<text class="b" x="280" y="276" font-size="12.5">Key mới (15, 17 chèn giữa 10 và 20): vào skip list của khe giữa hai key cũ</text>
+<rect class="blue" x="280" y="290" width="90" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="325" y="308">key 15</text>
+<rect class="blue" x="373" y="290" width="90" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="418" y="308">key 17</text>
+<text class="m" x="476" y="309" font-size="11.5">mỗi khe một skip list (WT_INSERT), mỗi nút lại có update chain riêng</text>
+<text class="b" x="24" y="382" font-size="14">Reconciliation (khi eviction hoặc checkpoint ghi page này)</text>
+<rect class="amber" x="24" y="400" width="170" height="60" rx="8"/>
+<text class="s c" x="109" y="425.7">Page bẩn</text>
+<text class="m c" x="109" y="442.7">ảnh đĩa + chain</text>
+<line x1="196" y1="418" x2="300" y2="418" marker-end="url(#a)"/>
+<line x1="196" y1="444" x2="300" y2="490" marker-end="url(#a)"/>
+<rect class="green" x="304" y="396" width="290" height="48" rx="8"/>
+<text class="s c" x="449" y="415.7">Data file: block MỚI (copy-on-write)</text>
+<text class="m c" x="449" y="432.7">key 20 = B2  (bản commit mới nhất)</text>
+<rect class="purple" x="304" y="468" width="290" height="48" rx="8"/>
+<text class="s c" x="449" y="487.7">History store  WiredTigerHS.wt</text>
+<text class="m c" x="449" y="504.7">(btree, key 20, ts 70) → B1, stop ts 80</text>
+<rect class="red" x="624" y="396" width="312" height="48" rx="8"/>
+<text class="s c" x="780" y="415.8" font-size="11.5">B3 chưa commit: không được chọn</text>
+<text class="m c" x="780" y="432.3" font-size="11.5">làm giá trị ghi ra data file</text>
+<rect class="gray" x="624" y="468" width="312" height="48" rx="8"/>
+<text class="s c" x="780" y="487.8" font-size="11.5">Bản cũ hơn oldest timestamp và không ai</text>
+<text class="m c" x="780" y="504.3" font-size="11.5">còn đọc: bỏ luôn, không vào history store</text>
+</svg>

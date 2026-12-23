@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường đi đọc ghi qua buffer pool</title><desc>Từ backend qua bảng băm buffer, pin, latch, WAL, tới page cache hệ điều hành và đĩa</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Đường đi của một lần đọc và một lần ghi page (mô hình PostgreSQL)</text>
+<rect class="gray" x="24" y="96" width="120" height="56" rx="8"/>
+<text class="s c" x="84" y="119.8" font-size="11.5">Backend</text>
+<text class="m c" x="84" y="136.3" font-size="11.5">cần page (rel, blk)</text>
+<rect class="blue" x="180" y="56" width="560" height="300" rx="8"/>
+<text class="b c" x="460" y="78" font-size="13.5">Buffer pool (shared memory)</text>
+<rect class="white" x="196" y="96" width="150" height="56" rx="8"/>
+<text class="s c" x="271" y="119.8" font-size="11.5">Bảng băm</text>
+<text class="m c" x="271" y="136.3" font-size="11.5">(rel, blk) → buffer</text>
+<rect class="white" x="382" y="96" width="150" height="56" rx="8"/>
+<text class="s c" x="457" y="119.8" font-size="11.5">Trúng: pin</text>
+<text class="m c" x="457" y="136.3" font-size="11.5">usage_count + 1</text>
+<rect class="white" x="568" y="96" width="156" height="56" rx="8"/>
+<text class="s c" x="646" y="119.8" font-size="11.5">Content lock</text>
+<text class="m c" x="646" y="136.3" font-size="11.5">shared đọc · excl ghi</text>
+<rect class="white" x="196" y="196" width="150" height="62" rx="8"/>
+<text class="s c" x="271" y="214.5" font-size="11.5">Trượt: tìm nạn nhân</text>
+<text class="m c" x="271" y="231" font-size="11.5">clock-sweep, bỏ qua</text>
+<text class="m c" x="271" y="247.5" font-size="11.5">buffer đang pin</text>
+<rect class="amber" x="382" y="196" width="150" height="62" rx="8"/>
+<text class="s c" x="457" y="214.5" font-size="11.5">Nạn nhân bẩn?</text>
+<text class="m c" x="457" y="231" font-size="11.5">flush WAL tới pd_lsn</text>
+<text class="m c" x="457" y="247.5" font-size="11.5">rồi mới ghi page ra</text>
+<rect class="white" x="568" y="196" width="156" height="62" rx="8"/>
+<text class="s c" x="646" y="214.5" font-size="11.5">Đọc page vào buffer</text>
+<text class="m c" x="646" y="231" font-size="11.5">kiểm checksum</text>
+<text class="m c" x="646" y="247.5" font-size="11.5">gắn tag mới, pin</text>
+<rect class="white" x="196" y="294" width="244" height="48" rx="8"/>
+<text class="s c" x="318" y="313.8" font-size="11.5">Buffer bẩn nằm chờ</text>
+<text class="m c" x="318" y="330.3" font-size="11.5">không ghi đĩa lúc COMMIT</text>
+<rect class="green" x="480" y="294" width="244" height="48" rx="8"/>
+<text class="s c" x="602" y="313.8" font-size="11.5">Sửa page (giữ excl lock)</text>
+<text class="m c" x="602" y="330.3" font-size="11.5">ghi WAL record → đặt pd_lsn → dirty</text>
+<line x1="144" y1="124" x2="194" y2="124" marker-end="url(#a)"/>
+<circle class="tblue" cx="168" cy="108" r="10"/>
+<text class="w b c" x="168" y="112" font-size="11.5">1</text>
+<line x1="346" y1="124" x2="380" y2="124" marker-end="url(#a)"/>
+<text class="m c" x="363" y="118" font-size="11.5">có</text>
+<circle class="tblue" cx="364" cy="146" r="10"/>
+<text class="w b c" x="364" y="150" font-size="11.5">2</text>
+<line x1="532" y1="124" x2="566" y2="124" marker-end="url(#a)"/>
+<circle class="tblue" cx="550" cy="146" r="10"/>
+<text class="w b c" x="550" y="150" font-size="11.5">3</text>
+<line x1="271" y1="152" x2="271" y2="194" marker-end="url(#a)"/>
+<text class="m c" x="295" y="177" font-size="11.5">không</text>
+<circle class="tblue" cx="250" cy="174" r="10"/>
+<text class="w b c" x="250" y="178" font-size="11.5">4</text>
+<line x1="346" y1="227" x2="380" y2="227" marker-end="url(#a)"/>
+<circle class="tblue" cx="364" cy="210" r="10"/>
+<text class="w b c" x="364" y="214" font-size="11.5">5</text>
+<line x1="532" y1="227" x2="566" y2="227" marker-end="url(#a)"/>
+<circle class="tblue" cx="550" cy="210" r="10"/>
+<text class="w b c" x="550" y="214" font-size="11.5">6</text>
+<line x1="646" y1="196" x2="646" y2="154" marker-end="url(#a)"/>
+<circle class="tgreen" cx="480" cy="294" r="10"/>
+<text class="w b c" x="480" y="298" font-size="11.5">7</text>
+<line x1="478" y1="318" x2="442" y2="318" marker-end="url(#a)"/>
+<rect class="amber" x="780" y="294" width="160" height="48" rx="8"/>
+<text class="s c" x="860" y="313.8" font-size="11.5">WAL buffer</text>
+<text class="m c" x="860" y="330.3" font-size="11.5">bản ghi thay đổi</text>
+<line x1="724" y1="318" x2="778" y2="318" marker-end="url(#a)"/>
+<rect class="purple" x="780" y="96" width="160" height="162" rx="8"/>
+<text class="b c" x="860" y="118">Ai ghi buffer bẩn ra?</text>
+<text class="s" x="792" y="142" font-size="11">checkpointer: tất cả,</text>
+<text class="m" x="792" y="160" font-size="11">theo chu kỳ</text>
+<text class="s" x="792" y="178" font-size="11">background writer:</text>
+<text class="m" x="792" y="196" font-size="11">buffer sắp bị đuổi</text>
+<text class="s" x="792" y="214" font-size="11">backend: khi nạn nhân</text>
+<text class="m" x="792" y="232" font-size="11">nó chọn đang bẩn</text>
+<rect class="gray" x="24" y="384" width="916" height="74" rx="8"/>
+<text class="b" x="40" y="406" font-size="13">Hệ điều hành</text>
+<rect class="white" x="196" y="396" width="244" height="50" rx="8"/>
+<text class="s c" x="318" y="416.8" font-size="11.5">OS page cache</text>
+<text class="m c" x="318" y="433.3" font-size="11.5">đọc trúng ở đây không tốn I/O đĩa</text>
+<rect class="white" x="480" y="396" width="244" height="50" rx="8"/>
+<text class="s c" x="602" y="416.8" font-size="11.5">File dữ liệu trên đĩa</text>
+<text class="m c" x="602" y="433.3" font-size="11.5">bền sau khi fsync trả về</text>
+<rect class="amber" x="780" y="396" width="150" height="50" rx="8"/>
+<text class="s c" x="855" y="416.8" font-size="11.5">File WAL</text>
+<text class="m c" x="855" y="433.3" font-size="11.5">fsync lúc COMMIT</text>
+<line x1="440" y1="421" x2="478" y2="421" marker-end="url(#a)"/>
+<line x1="318" y1="342" x2="318" y2="394" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="m c" x="358" y="372" font-size="11.5">write() trễ</text>
+<line x1="858" y1="342" x2="858" y2="394" marker-end="url(#a)"/>
+<text class="m c" x="814" y="372" font-size="11.5">write + fsync</text>
+<path d="M196,421 L162,421 L162,276 L646,276 L646,260" marker-end="url(#a)"/>
+<text class="m c" x="126" y="372" font-size="11.5">read()</text>
+<text class="m" x="24" y="484">Đọc: 1→2→3 nếu trúng; 1→4→5→6→3 nếu trượt. Ghi: sau bước 3 với excl lock, bước 7 chỉ sửa trong RAM và sinh WAL.</text>
+<text class="m" x="24" y="502">Lúc COMMIT chỉ WAL được fsync; page dữ liệu ra đĩa sau. Nét đứt = ghi trễ, không đồng bộ với lệnh SQL.</text>
+<text class="s" x="24" y="530">Quy tắc WAL nằm ở bước 5: page mang pd_lsn = X chỉ được ghi ra khi WAL đã bền tới X.</text>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>fork và copy-on-write khi chụp RDB</title><desc>Tiến trình cha và con dùng chung trang nhớ; trang bị ghi sau fork mới được chép; số đo thực tế trên Redis 7.0.15</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="440" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">fork() + copy-on-write: RAM phụ trội tỷ lệ với số TRANG bị ghi, không phải số lệnh</text>
+<rect class="red" x="24" y="60" width="200" height="54" rx="8"/>
+<text class="s c" x="124" y="82.7">Cha (main thread)</text>
+<text class="m c" x="124" y="99.7">tiếp tục nhận lệnh ghi</text>
+<rect class="green" x="736" y="60" width="200" height="54" rx="8"/>
+<text class="s c" x="836" y="82.7">Con (BGSAVE)</text>
+<text class="m c" x="836" y="99.7">đọc ảnh tại thời điểm fork</text>
+<text class="s c" x="480" y="84">① fork(): chỉ chép BẢNG TRANG (8 byte / trang 4 KB)</text>
+<text class="m c" x="480" y="102" font-size="11.5">đo được: 19,5 ms cho 537 MB dữ liệu</text>
+<rect class="gray" x="250" y="150" width="84" height="44" rx="8"/>
+<text class="s c" x="292" y="167.8" font-size="11">trang A</text>
+<text class="m c" x="292" y="183.8" font-size="11">dùng chung</text>
+<rect class="amber" x="350" y="150" width="84" height="44" rx="8"/>
+<text class="s c" x="392" y="167.8" font-size="11">trang B</text>
+<text class="m c" x="392" y="183.8" font-size="11">bản gốc</text>
+<rect class="gray" x="450" y="150" width="84" height="44" rx="8"/>
+<text class="s c" x="492" y="167.8" font-size="11">trang C</text>
+<text class="m c" x="492" y="183.8" font-size="11">dùng chung</text>
+<rect class="gray" x="550" y="150" width="84" height="44" rx="8"/>
+<text class="s c" x="592" y="167.8" font-size="11">trang D</text>
+<text class="m c" x="592" y="183.8" font-size="11">dùng chung</text>
+<rect class="gray" x="650" y="150" width="84" height="44" rx="8"/>
+<text class="s c" x="692" y="167.8" font-size="11">trang E</text>
+<text class="m c" x="692" y="183.8" font-size="11">dùng chung</text>
+<line x1="170" y1="114" x2="248" y2="166" marker-end="url(#a)"/>
+<line x1="790" y1="114" x2="736" y2="166" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text class="m c" x="492" y="214" font-size="11.5">Bộ nhớ vật lý: sau fork cả hai tiến trình cùng ánh xạ tới các trang này (chỉ đọc)</text>
+<rect class="red" x="60" y="236" width="120" height="44" rx="8"/>
+<text class="s c" x="120" y="253.8" font-size="11">trang B′</text>
+<text class="m c" x="120" y="269.9" font-size="11">bản chép riêng</text>
+<line x1="110" y1="114" x2="118" y2="234" marker-end="url(#a)"/>
+<text class="tred s" x="24" y="304" font-size="11.5">② cha SET vào trang B → kernel chép B thành B′</text>
+<text class="m" x="24" y="320" font-size="11.5">con vẫn thấy B cũ; RAM tăng thêm đúng một trang</text>
+<rect class="white" x="430" y="232" width="506" height="192" rx="8"/>
+<text class="b" x="446" y="256" font-size="12.5">Đo trên Redis 7.0.15, 3 triệu key × 100 byte (537–753 MB)</text>
+<text x="446" y="280">Không ghi trong lúc chụp</text>
+<rect class="green" x="446" y="288" width="6" height="14" rx="3" stroke-width="1"/>
+<text class="tgreen b" x="462" y="300">1 MB</text>
+<text x="446" y="324">1,5 triệu SET tạo key MỚI</text>
+<rect class="amber" x="446" y="332" width="30" height="14" rx="3" stroke-width="1"/>
+<text class="tamber b" x="486" y="344">33 MB</text>
+<text x="446" y="368">1,5 triệu SET ĐÈ key cũ, ngẫu nhiên</text>
+<rect class="red" x="446" y="376" width="300" height="14" rx="3" stroke-width="1"/>
+<text class="tred b" x="756" y="388">505 MB</text>
+<text class="m" x="446" y="414" font-size="11.5">Cùng số lệnh ghi, khác nhau 15 lần: quyết định là ghi có rải khắp các trang cũ hay không.</text>
+<text class="b" x="24" y="372">Transparent huge pages: trang 2 MB thay vì 4 KB</text>
+<text class="m" x="24" y="390">→ một byte bị ghi làm chép cả 2 MB.</text>
+<text class="m" x="24" y="408">Redis tự tắt THP cho tiến trình (disable-thp yes).</text>
+</svg>

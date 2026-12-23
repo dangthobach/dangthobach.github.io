@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" width="960" height="580" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Ba cách cài MVCC</title><desc>So sánh Oracle, InnoDB và PostgreSQL: phiên bản cũ nằm ở đâu, ai dọn, truy vấn dài gây hậu quả gì</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="580" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Phiên bản cũ nằm ở đâu: Oracle, InnoDB, PostgreSQL</text>
+<rect class="white" x="24" y="52" width="296" height="512" rx="8"/>
+<rect class="red" x="24" y="52" width="296" height="32" rx="8"/>
+<text class="b c" x="172" y="73" font-size="14">Oracle</text>
+<rect class="white" x="332" y="52" width="296" height="512" rx="8"/>
+<rect class="blue" x="332" y="52" width="296" height="32" rx="8"/>
+<text class="b c" x="480" y="73" font-size="14">MySQL InnoDB</text>
+<rect class="white" x="640" y="52" width="296" height="512" rx="8"/>
+<rect class="green" x="640" y="52" width="296" height="32" rx="8"/>
+<text class="b c" x="788" y="73" font-size="14">PostgreSQL</text>
+<rect class="white" x="36" y="98" width="132" height="64" rx="8"/>
+<text class="s c" x="102" y="117.8" font-size="11">Data block</text>
+<text class="m c" x="102" y="133.8" font-size="11">hàng mới nhất</text>
+<text class="m c" x="102" y="149.8" font-size="11">+ ITL ở header</text>
+<rect class="purple" x="188" y="98" width="120" height="64" rx="8"/>
+<text class="s c" x="248" y="117.8" font-size="11">Undo segment</text>
+<text class="m c" x="248" y="133.8" font-size="11">ảnh cũ theo</text>
+<text class="m c" x="248" y="149.8" font-size="11">từng thay đổi</text>
+<line x1="168" y1="130" x2="186" y2="130" marker-end="url(#a)"/>
+<rect class="white" x="344" y="98" width="150" height="64" rx="8"/>
+<text class="s c" x="419" y="117.8" font-size="11">Clustered index</text>
+<text class="m c" x="419" y="133.8" font-size="11">bản ghi mới nhất +</text>
+<text class="m c" x="419" y="149.8" font-size="11">DB_TRX_ID, DB_ROLL_PTR</text>
+<rect class="purple" x="510" y="98" width="106" height="64" rx="8"/>
+<text class="s c" x="563" y="117.8" font-size="11">Undo log</text>
+<text class="m c" x="563" y="133.8" font-size="11">bản cũ của</text>
+<text class="m c" x="563" y="149.8" font-size="11">từng hàng</text>
+<line x1="494" y1="130" x2="508" y2="130" marker-end="url(#a)"/>
+<rect class="white" x="652" y="98" width="272" height="64" rx="8"/>
+<text class="s" x="664" y="116" font-size="11">Heap page: mọi phiên bản nằm chung</text>
+<rect class="gray" x="660" y="124" width="82" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="701" y="142" font-size="10.5">v1 xmax=90</text>
+<rect class="gray" x="748" y="124" width="82" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="789" y="142" font-size="10.5">v2 xmax=97</text>
+<rect class="gray" x="836" y="124" width="82" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="877" y="142" font-size="10.5">v3 sống</text>
+<text class="tred b" x="38" y="192" font-size="9.5">ĐƠN VỊ DỰNG LẠI</text>
+<text x="38" y="210" font-size="11.5">Cả block: chép block, áp undo</text>
+<text x="38" y="226" font-size="11.5">lùi tới snapshot SCN</text>
+<text class="tblue b" x="346" y="192" font-size="9.5">ĐƠN VỊ DỰNG LẠI</text>
+<text x="346" y="210" font-size="11.5">Từng hàng: theo DB_ROLL_PTR</text>
+<text x="346" y="226" font-size="11.5">lùi trong undo log</text>
+<text class="tgreen b" x="654" y="192" font-size="9.5">ĐƠN VỊ DỰNG LẠI</text>
+<text x="654" y="210" font-size="11.5">Không dựng: duyệt các tuple,</text>
+<text x="654" y="226" font-size="11.5">chọn bản nhìn thấy (xmin/xmax)</text>
+<line x1="36" y1="244" x2="308" y2="244" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="344" y1="244" x2="616" y2="244" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="652" y1="244" x2="924" y2="244" style="stroke:#D5DAE0;stroke-width:1"/>
+<text class="tred b" x="38" y="266" font-size="9.5">INDEX</text>
+<text x="38" y="284" font-size="11.5">Index block cũng có ITL và</text>
+<text x="38" y="300" font-size="11.5">được dựng CR như data block ◇</text>
+<text class="tblue b" x="346" y="266" font-size="9.5">INDEX</text>
+<text x="346" y="284" font-size="11.5">Secondary index không có trx id;</text>
+<text x="346" y="300" font-size="11.5">nghi ngờ thì tra clustered index</text>
+<text class="tgreen b" x="654" y="266" font-size="9.5">INDEX</text>
+<text x="654" y="284" font-size="11.5">Index trỏ tới mọi phiên bản;</text>
+<text x="654" y="300" font-size="11.5">phải ghé heap hoặc visibility map ◇</text>
+<line x1="36" y1="318" x2="308" y2="318" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="344" y1="318" x2="616" y2="318" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="652" y1="318" x2="924" y2="318" style="stroke:#D5DAE0;stroke-width:1"/>
+<text class="tred b" x="38" y="340" font-size="9.5">AI DỌN</text>
+<text x="38" y="358" font-size="11.5">Không ai: undo là vòng tròn,</text>
+<text x="38" y="374" font-size="11.5">hết retention thì bị ghi đè</text>
+<text class="tblue b" x="346" y="340" font-size="9.5">AI DỌN</text>
+<text x="346" y="358" font-size="11.5">Purge thread, khi không còn</text>
+<text x="346" y="374" font-size="11.5">snapshot nào cần</text>
+<text class="tgreen b" x="654" y="340" font-size="9.5">AI DỌN</text>
+<text x="654" y="358" font-size="11.5">VACUUM, khi không còn</text>
+<text x="654" y="374" font-size="11.5">snapshot nào cần ◇</text>
+<line x1="36" y1="392" x2="308" y2="392" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="344" y1="392" x2="616" y2="392" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="652" y1="392" x2="924" y2="392" style="stroke:#D5DAE0;stroke-width:1"/>
+<text class="tred b" x="38" y="414" font-size="9.5">TRUY VẤN DÀI GÂY RA</text>
+<text x="38" y="432" font-size="11.5">Chính nó có thể chết:</text>
+<text x="38" y="448" font-size="11.5">ORA-01555</text>
+<text class="tblue b" x="346" y="414" font-size="9.5">TRUY VẤN DÀI GÂY RA</text>
+<text x="346" y="432" font-size="11.5">Undo không purge được,</text>
+<text x="346" y="448" font-size="11.5">undo tablespace phình</text>
+<text class="tgreen b" x="654" y="414" font-size="9.5">TRUY VẤN DÀI GÂY RA</text>
+<text x="654" y="432" font-size="11.5">Tuple chết không dọn được,</text>
+<text x="654" y="448" font-size="11.5">bảng và index phình ◇</text>
+<line x1="36" y1="466" x2="308" y2="466" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="344" y1="466" x2="616" y2="466" style="stroke:#D5DAE0;stroke-width:1"/>
+<line x1="652" y1="466" x2="924" y2="466" style="stroke:#D5DAE0;stroke-width:1"/>
+<text class="tred b" x="38" y="488" font-size="9.5">ROLLBACK</text>
+<text x="38" y="506" font-size="11.5">Áp undo ngược lại:</text>
+<text x="38" y="522" font-size="11.5">tốn theo lượng đã sửa</text>
+<text class="tblue b" x="346" y="488" font-size="9.5">ROLLBACK</text>
+<text x="346" y="506" font-size="11.5">Áp undo ngược lại ◇</text>
+<text class="tgreen b" x="654" y="488" font-size="9.5">ROLLBACK</text>
+<text x="654" y="506" font-size="11.5">Gần như tức thì; rác để</text>
+<text x="654" y="522" font-size="11.5">VACUUM dọn ◇</text>
+</svg>

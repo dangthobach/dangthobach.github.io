@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Materialized view là trigger trên insert</title><desc>Mỗi block được chèn đi qua bảng nguồn rồi lần lượt qua từng materialized view; view chỉ thấy block đó</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="480" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Incremental materialized view: một trigger chạy SELECT trên đúng block vừa chèn</text>
+<rect class="gray" x="24" y="150" width="120" height="60" rx="8"/>
+<text class="s c" x="84" y="175.7">INSERT</text>
+<text class="m c" x="84" y="192.7">1 block: 1000 hàng</text>
+<rect class="blue" x="190" y="64" width="220" height="240" rx="8"/>
+<text class="b c" x="300" y="86" font-size="13">Bảng nguồn raw</text>
+<rect class="white" x="206" y="100" width="188" height="48" rx="8"/>
+<text class="s c" x="300" y="119.8" font-size="11.5">① Ghi part mới</text>
+<text class="m c" x="300" y="136.3" font-size="11.5">block vào bảng nguồn</text>
+<rect class="gray" x="206" y="164" width="188" height="124" rx="6" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="s c" x="300" y="184" font-size="11">2 triệu hàng đã có từ trước</text>
+<text class="m c" x="300" y="204" font-size="11">View KHÔNG đọc phần này.</text>
+<text class="m c" x="300" y="222" font-size="11">count() trong view = 1000,</text>
+<text class="m c" x="300" y="238" font-size="11">không phải 2 001 000.</text>
+<text class="m c" x="300" y="266" font-size="11">Sửa/xoá ở đây cũng không</text>
+<text class="m c" x="300" y="280" font-size="11">lan sang bảng đích.</text>
+<line x1="144" y1="172" x2="204" y2="128" marker-end="url(#a)"/>
+<rect class="green" x="470" y="64" width="474" height="74" rx="8"/>
+<text class="b" x="486" y="86" font-size="12.5">② mv_daily → daily (AggregatingMergeTree)</text>
+<text class="k" x="486" y="105" font-size="10.5">SELECT day, count(), uniqState(user) … GROUP BY day</text>
+<text x="486" y="124" font-size="11.5">Thêm 1 hàng trạng thái cho mỗi (block, khoá)</text>
+<line x1="410" y1="124" x2="468" y2="101" marker-end="url(#a)"/>
+<rect class="amber" x="470" y="150" width="474" height="74" rx="8"/>
+<text class="b" x="486" y="172" font-size="12.5">③ mv_join → joined</text>
+<text class="k" x="486" y="191" font-size="10.5">… FROM raw LEFT JOIN dim ON …</text>
+<text x="486" y="210" font-size="11.5">Chỉ raw kích hoạt; dim được đọc tại lúc insert</text>
+<line x1="410" y1="124" x2="468" y2="187" marker-end="url(#a)"/>
+<rect class="red" x="470" y="236" width="474" height="74" rx="8"/>
+<text class="b" x="486" y="258" font-size="12.5">④ mv_bad → bad_target</text>
+<text class="k" x="486" y="277" font-size="10.5">SELECT throwIf(…) …</text>
+<text x="486" y="296" font-size="11.5">Lỗi ở đây: client nhận lỗi, ①②③ ĐÃ ghi xong</text>
+<line x1="410" y1="124" x2="468" y2="273" marker-end="url(#a)"/>
+<text class="m c" x="440" y="318" font-size="10.5">mặc định chạy tuần tự (parallel_view_processing = 0)</text>
+<rect class="white" x="16" y="336" width="928" height="132" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="32" y="360" font-size="13">Bốn hệ quả của &quot;trigger trên block&quot;</text>
+<text class="m" x="32" y="382">1. Kết quả trong bảng đích là kết quả TỪNG PHẦN theo block: đọc phải gộp lại (sum, -Merge) như ở OLAP-03.</text>
+<text class="m" x="32" y="400">2. Dữ liệu có trước khi tạo view không tự vào bảng đích; phải backfill riêng.</text>
+<text class="m" x="32" y="418">3. Bảng bên phải của JOIN đổi sau này không làm lại các hàng đã ghi (lab: hàng chèn trước khi có dim có tier rỗng).</text>
+<text class="m" x="32" y="436">4. Không có giao dịch bao quanh bảng nguồn và các view: lỗi giữa chừng để lại trạng thái ghi một phần;</text>
+<text class="m" x="32" y="454">   retry cả lô chỉ an toàn nhờ khử trùng lặp block ở từng bảng.</text>
+</svg>

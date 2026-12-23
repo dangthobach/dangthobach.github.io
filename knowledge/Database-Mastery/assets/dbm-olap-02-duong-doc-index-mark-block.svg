@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường đọc trong một part MergeTree</title><desc>Từ primary index thưa qua mark file tới block nén của từng cột</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Từ khoá tới byte: primary index → mark → block nén → granule</text>
+<text class="m k" x="24" y="56">WHERE tenant = 42 AND ts trong ngày 10/01, bảng ORDER BY (tenant, ts)</text>
+<rect class="blue" x="16" y="72" width="250" height="330" rx="8"/>
+<circle class="tblue" cx="34" cy="92" r="10"/>
+<text class="w b c" x="34" y="96" font-size="11.5">1</text>
+<text class="b" x="52" y="96" font-size="12.5">primary.cidx (trong RAM)</text>
+<text class="m c" x="141" y="116" font-size="11">1 dòng cho mỗi granule</text>
+<rect class="white" x="30" y="128" width="222" height="36" rx="4" stroke-width="1"/>
+<text class="s" x="40" y="150" font-size="11">mark 55</text>
+<text class="k" x="104" y="150" font-size="10.5">(41, 20/01 08:10)</text>
+<rect class="white" x="30" y="172" width="222" height="36" rx="4" stroke-width="1"/>
+<text class="s" x="40" y="194" font-size="11">mark 56</text>
+<text class="k" x="104" y="194" font-size="10.5">(42, 05/01 03:02)</text>
+<rect class="amber" x="30" y="216" width="222" height="36" rx="4" stroke-width="1"/>
+<text class="s" x="40" y="238" font-size="11">mark 57</text>
+<text class="k" x="104" y="238" font-size="10.5">(42, 09/01 22:47)</text>
+<rect class="white" x="30" y="260" width="222" height="36" rx="4" stroke-width="1"/>
+<text class="s" x="40" y="282" font-size="11">mark 58</text>
+<text class="k" x="104" y="282" font-size="10.5">(42, 14/01 17:30)</text>
+<rect class="white" x="30" y="304" width="222" height="36" rx="4" stroke-width="1"/>
+<text class="s" x="40" y="326" font-size="11">mark 59</text>
+<text class="k" x="104" y="326" font-size="10.5">(43, 02/01 11:15)</text>
+<text class="m c" x="141" y="362" font-size="11">Tìm nhị phân trên khoá đầu granule</text>
+<text class="tamber s c" x="141" y="378" font-size="11">→ chọn khoảng mark [57, 58)</text>
+<rect class="purple" x="292" y="72" width="250" height="330" rx="8"/>
+<circle class="tblue" cx="310" cy="92" r="10"/>
+<text class="w b c" x="310" y="96" font-size="11.5">2</text>
+<text class="b" x="328" y="96" font-size="12.5">ts.cmrk2 (mark của 1 cột)</text>
+<text class="m c" x="417" y="116" font-size="11">mỗi mark: 2 offset + số hàng</text>
+<rect class="white" x="306" y="128" width="222" height="50" rx="4" stroke-width="1"/>
+<text class="s" x="316" y="148" font-size="11">mark 56</text>
+<text class="k" x="316" y="166" font-size="10">file nén @18 402 · trong block @0</text>
+<rect class="amber" x="306" y="186" width="222" height="50" rx="4" stroke-width="1"/>
+<text class="s" x="316" y="206" font-size="11">mark 57</text>
+<text class="k" x="316" y="224" font-size="10">file nén @18 402 · trong block @32 768</text>
+<rect class="white" x="306" y="244" width="222" height="50" rx="4" stroke-width="1"/>
+<text class="s" x="316" y="264" font-size="11">mark 58</text>
+<text class="k" x="316" y="282" font-size="10">file nén @23 961 · trong block @0</text>
+<text class="m c" x="417" y="330" font-size="10.5">offset 1: block nén bắt đầu ở đâu trong .bin</text>
+<text class="m c" x="417" y="346" font-size="10.5">offset 2: granule bắt đầu ở đâu sau giải nén</text>
+<text class="tpurple s c" x="417" y="378" font-size="11">Mỗi cột có file mark riêng</text>
+<rect class="green" x="568" y="72" width="376" height="330" rx="8"/>
+<circle class="tblue" cx="586" cy="92" r="10"/>
+<text class="w b c" x="586" y="96" font-size="11.5">3</text>
+<text class="b" x="604" y="96" font-size="12.5">ts.bin: các block nén độc lập</text>
+<rect class="white" x="584" y="118" width="150" height="50" rx="4" stroke-width="1"/>
+<text class="s c k" x="659" y="140" font-size="10.5">block nén @12 010</text>
+<text class="m c" x="659" y="156" font-size="9.5">checksum + codec + dữ liệu</text>
+<rect class="amber" x="584" y="180" width="150" height="50" rx="4" stroke-width="1"/>
+<text class="s c k" x="659" y="202" font-size="10.5">block nén @18 402</text>
+<text class="m c" x="659" y="218" font-size="9.5">checksum + codec + dữ liệu</text>
+<rect class="white" x="584" y="242" width="150" height="50" rx="4" stroke-width="1"/>
+<text class="s c k" x="659" y="264" font-size="10.5">block nén @23 961</text>
+<text class="m c" x="659" y="280" font-size="9.5">checksum + codec + dữ liệu</text>
+<line x1="734" y1="205" x2="772" y2="205" marker-end="url(#a)"/>
+<text class="m c" x="852" y="140" font-size="10.5">giải nén →</text>
+<rect class="white" x="776" y="150" width="152" height="110" rx="6"/>
+<text class="tgreen b c" x="852" y="168" font-size="10.5">block đã giải nén</text>
+<rect class="gray" x="786" y="176" width="132" height="32" rx="3" stroke-width="1"/>
+<text class="m c" x="852" y="196" font-size="10.5">granule 56 (bỏ)</text>
+<rect class="amber" x="786" y="214" width="132" height="36" rx="3" stroke-width="1"/>
+<text class="s c" x="852" y="236" font-size="10.5">granule 57: 8192 hàng</text>
+<circle class="tblue" cx="586" cy="330" r="10"/>
+<text class="w b c" x="586" y="334" font-size="11.5">4</text>
+<text x="604" y="334" font-size="11.5">Lặp lại 2–3 cho từng cột truy vấn cần;</text>
+<text x="604" y="352" font-size="11.5">hàng thứ i của các cột khớp nhau theo vị trí.</text>
+<text class="tgreen s" x="604" y="378" font-size="11">Đơn vị đọc nhỏ nhất: 1 granule, không phải 1 hàng</text>
+<line x1="266" y1="238" x2="290" y2="238" marker-end="url(#a)"/>
+<line x1="542" y1="238" x2="566" y2="238" marker-end="url(#a)"/>
+<rect class="white" x="16" y="414" width="928" height="94" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="32" y="438" font-size="13">Đo trên lab (bảng 4 triệu hàng; sau partition và min-max còn 1 part, 136 granule)</text>
+<text class="m" x="32" y="460">Lọc theo tiền tố khoá (tenant = 42 AND ts trong 1 ngày): tìm nhị phân, đọc 1/136 granule.</text>
+<text class="m" x="32" y="478">Lọc chỉ theo cột thứ hai (ts trong 1 giờ): generic exclusion search, vẫn đọc 135/136 granule.</text>
+<text class="m" x="32" y="496">Lọc theo cột ngoài khoá (user_id = …): 491/491 granule; thêm bloom filter index còn 20/491.</text>
+</svg>

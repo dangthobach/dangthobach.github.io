@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Ba đường đọc ghi trong Spanner</title><desc>Giao dịch đọc ghi tới leader, strong read ở replica gần phải hỏi leader, stale read phục vụ tại chỗ</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Ba đường đi: giao dịch đọc-ghi, strong read, stale read</text>
+<rect class="gray" x="25" y="50" width="170" height="40" rx="8"/>
+<text class="s c" x="110" y="74.2">Client ở châu Á</text>
+<rect class="gray" x="109" y="90" width="2" height="400" rx="0" stroke-width="1"/>
+<rect class="green" x="395" y="50" width="170" height="40" rx="8"/>
+<text class="s c" x="480" y="65.7">Replica gần client</text>
+<text class="m c" x="480" y="82.7">read-only, không bỏ phiếu</text>
+<rect class="gray" x="479" y="90" width="2" height="400" rx="0" stroke-width="1"/>
+<rect class="purple" x="755" y="50" width="170" height="40" rx="8"/>
+<text class="s c" x="840" y="65.7">Leader của split</text>
+<text class="m c" x="840" y="82.7">vùng leader, cách ~100 ms</text>
+<rect class="gray" x="839" y="90" width="2" height="400" rx="0" stroke-width="1"/>
+<rect class="purple" x="16" y="100" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="117" font-size="11.5">A. Giao dịch đọc-ghi: luôn tới leader (khoá, Paxos, commit wait). Replica gần không giúp được.</text>
+<line x1="116" y1="146" x2="834" y2="146" marker-end="url(#a)"/>
+<text class="m c" x="300" y="140" font-size="11.5">đọc có khoá + COMMIT</text>
+<circle class="tpurple" cx="134" cy="134" r="10"/>
+<text class="w b c" x="134" y="138" font-size="11.5">1</text>
+<line x1="834" y1="172" x2="116" y2="172" marker-end="url(#a)"/>
+<text class="m c" x="660" y="166" font-size="11.5">OK sau quorum + commit wait</text>
+<rect class="amber" x="16" y="190" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="207" font-size="11.5">B. Strong read (mặc định): dữ liệu lấy tại chỗ, nhưng phải biết mình đã đủ mới chưa</text>
+<line x1="116" y1="236" x2="474" y2="236" marker-end="url(#a)"/>
+<text class="m c" x="315" y="230" font-size="11.5">đọc tại t = TT.now().latest</text>
+<circle class="tamber" cx="128" cy="224" r="10"/>
+<text class="w b c" x="128" y="228" font-size="11.5">1</text>
+<line x1="486" y1="262" x2="834" y2="262" marker-end="url(#a)"/>
+<text class="m c" x="680" y="256" font-size="11.5">“tôi cần apply tới đâu cho t?”</text>
+<circle class="tamber" cx="498" cy="250" r="10"/>
+<text class="w b c" x="498" y="254" font-size="11.5">2</text>
+<line x1="834" y1="288" x2="486" y2="288" marker-end="url(#a)"/>
+<text class="m c" x="660" y="282" font-size="11.5">vị trí log mới nhất</text>
+<text class="tamber" x="494" y="308" font-size="11.5">③ chờ apply tới vị trí đó</text>
+<line x1="474" y1="332" x2="116" y2="332" marker-end="url(#a)"/>
+<text class="m c" x="295" y="326" font-size="11.5">dữ liệu (1 khứ hồi tới leader, không khoá)</text>
+<rect class="green" x="16" y="350" width="928" height="26" rx="4" stroke-width="1"/>
+<text class="s" x="28" y="367" font-size="11.5">C. Stale read (cũ ≥ ~10–15 giây): replica tự biết t ≤ t_safe của nó, không hỏi ai</text>
+<line x1="116" y1="396" x2="474" y2="396" marker-end="url(#a)"/>
+<text class="m c" x="315" y="390" font-size="11.5">đọc tại t = now − 15 s</text>
+<circle class="tgreen" cx="128" cy="384" r="10"/>
+<text class="w b c" x="128" y="388" font-size="11.5">1</text>
+<text class="tgreen" x="494" y="416" font-size="11.5">t ≤ t_safe → trả ngay</text>
+<line x1="474" y1="440" x2="116" y2="440" marker-end="url(#a)"/>
+<text class="m c" x="295" y="434" font-size="11.5">dữ liệu (chỉ khứ hồi nội vùng)</text>
+<text class="m" x="660" y="424" font-size="11">leader đẩy mốc an toàn sang replica</text>
+<text class="m" x="660" y="440" font-size="11">theo chu kỳ khoảng 10 giây</text>
+<line x1="834" y1="462" x2="486" y2="462" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="m" x="24" y="510">Cả ba đều nhất quán: B và C đọc một snapshot tại đúng một timestamp. Khác nhau ở chỗ snapshot mới tới đâu và phải trả bao nhiêu khứ hồi.</text>
+</svg>

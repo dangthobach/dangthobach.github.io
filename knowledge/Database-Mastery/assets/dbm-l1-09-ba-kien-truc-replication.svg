@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Ba kiến trúc replication</title><desc>Single-leader, multi-leader và leaderless</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="450" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Ba kiến trúc replication: ai được nhận ghi, và xung đột xuất hiện ở đâu</text>
+<rect class="white" x="24" y="54" width="296" height="380" rx="8"/>
+<text class="b" x="38" y="78" font-size="13.5">A. Single-leader</text>
+<text class="m" x="38" y="96" font-size="11.5">một nút nhận ghi, log chảy một chiều</text>
+<rect class="blue" x="112" y="116" width="120" height="40" rx="8"/>
+<text class="s c" x="172" y="140.4" font-size="12.5">Leader</text>
+<rect class="green" x="44" y="226" width="110" height="40" rx="8"/>
+<text class="s c" x="99" y="250.2">Follower 1</text>
+<rect class="gray" x="190" y="226" width="110" height="40" rx="8"/>
+<text class="s c" x="245" y="250.2">Follower 2</text>
+<line x1="150" y1="156" x2="104" y2="224" marker-end="url(#a)"/>
+<text class="m c" x="105" y="194" font-size="11.5">sync</text>
+<line x1="196" y1="156" x2="242" y2="224" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="m c" x="245" y="194" font-size="11.5">async</text>
+<text class="m" x="38" y="296" font-size="11.5">Thứ tự ghi do leader quyết: không xung đột.</text>
+<text class="m" x="38" y="314" font-size="11.5">Follower async có thể trễ: đọc thấy dữ liệu cũ.</text>
+<text class="m" x="38" y="332" font-size="11.5">Leader chết: phải bầu lại, có thể mất ghi</text>
+<text class="m" x="38" y="348" font-size="11.5">chưa kịp chuyển đi.</text>
+<text class="s" x="38" y="376" font-size="11.5">PostgreSQL, MySQL, MongoDB, Redis</text>
+<rect class="white" x="332" y="54" width="296" height="380" rx="8"/>
+<text class="b" x="346" y="78" font-size="13.5">B. Multi-leader</text>
+<text class="m" x="346" y="96" font-size="11.5">nhiều nút nhận ghi, chép chéo cho nhau</text>
+<rect class="blue" x="352" y="150" width="110" height="44" rx="8"/>
+<text class="s c" x="407" y="167.7">Leader A</text>
+<text class="m c" x="407" y="184.7">x = 1</text>
+<rect class="blue" x="498" y="150" width="110" height="44" rx="8"/>
+<text class="s c" x="553" y="167.7">Leader B</text>
+<text class="m c" x="553" y="184.7">x = 2</text>
+<line x1="462" y1="162" x2="496" y2="162" marker-end="url(#a)"/>
+<line x1="496" y1="182" x2="462" y2="182" marker-end="url(#a)"/>
+<rect class="red" x="400" y="226" width="160" height="40" rx="8"/>
+<text class="s c" x="480" y="250.4" font-size="12.5">Xung đột: x = ?</text>
+<line x1="420" y1="194" x2="452" y2="224" marker-end="url(#a)"/>
+<line x1="540" y1="194" x2="508" y2="224" marker-end="url(#a)"/>
+<text class="m" x="346" y="296" font-size="11.5">Hai ghi đồng thời lên cùng khoá ở hai nơi.</text>
+<text class="m" x="346" y="314" font-size="11.5">Phải có luật hội tụ: LWW (mất một ghi),</text>
+<text class="m" x="346" y="332" font-size="11.5">CRDT (gộp theo kiểu dữ liệu), hoặc đẩy</text>
+<text class="m" x="346" y="348" font-size="11.5">cho ứng dụng tự gộp.</text>
+<text class="s" x="346" y="376" font-size="11.5">Đa vùng ghi cục bộ; thiết bị offline</text>
+<rect class="white" x="640" y="54" width="296" height="380" rx="8"/>
+<text class="b" x="654" y="78" font-size="13.5">C. Leaderless (quorum)</text>
+<text class="m" x="654" y="96" font-size="11.5">client ghi/đọc thẳng nhiều replica</text>
+<rect class="gray" x="728" y="112" width="120" height="34" rx="8"/>
+<text class="s c" x="788" y="133.4" font-size="12.5">Client</text>
+<rect class="green" x="656" y="206" width="84" height="44" rx="8"/>
+<text class="s c" x="698" y="223.8" font-size="11.5">Replica 1</text>
+<text class="m c" x="698" y="240.3" font-size="11.5">v2</text>
+<rect class="green" x="748" y="206" width="84" height="44" rx="8"/>
+<text class="s c" x="790" y="223.8" font-size="11.5">Replica 2</text>
+<text class="m c" x="790" y="240.3" font-size="11.5">v2</text>
+<rect class="amber" x="840" y="206" width="84" height="44" rx="8"/>
+<text class="s c" x="882" y="223.8" font-size="11.5">Replica 3</text>
+<text class="m c" x="882" y="240.3" font-size="11.5">v1 (cũ)</text>
+<line x1="760" y1="146" x2="700" y2="204" marker-end="url(#a)"/>
+<line x1="788" y1="146" x2="788" y2="204" marker-end="url(#a)"/>
+<line x1="816" y1="146" x2="880" y2="204" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<text class="s" x="654" y="176" font-size="11">N=3, W=2</text>
+<text class="m" x="862" y="176" font-size="11">lỡ ghi</text>
+<text class="m" x="654" y="280" font-size="11.5">Ghi thành công khi W nút xác nhận; đọc hỏi R nút,</text>
+<text class="m" x="654" y="296" font-size="11.5">lấy bản mới nhất. R + W &gt; N ⇒ hai tập giao nhau.</text>
+<text class="m" x="654" y="316" font-size="11.5">Bản cũ được vá bằng read repair, hinted</text>
+<text class="m" x="654" y="332" font-size="11.5">handoff, anti-entropy (Merkle tree).</text>
+<text class="m" x="654" y="352" font-size="11.5">Ghi đồng thời vẫn xung đột như B.</text>
+<text class="s" x="654" y="376" font-size="11.5">Dynamo, Cassandra, Riak</text>
+</svg>

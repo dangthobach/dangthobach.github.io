@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Base backup, WAL archive và point-in-time recovery</title><desc>Base backup cộng chuỗi WAL liên tục cho phép khôi phục tới mọi thời điểm sau khi backup kết thúc; recovery mở timeline mới</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="440" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">PITR = một base backup + chuỗi WAL liên tục từ lúc backup bắt đầu</text>
+<text class="tamber b" x="24" y="70">WAL archive</text>
+<text class="m" x="24" y="86" font-size="11">timeline 1</text>
+<rect class="amber" x="130" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="170" y="80">…0B</text>
+<rect class="amber" x="218" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="258" y="80">…0C</text>
+<rect class="amber" x="306" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="346" y="80">…0D</text>
+<rect class="amber" x="394" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="434" y="80">…0E</text>
+<rect class="amber" x="482" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="522" y="80">…0F</text>
+<rect class="amber" x="570" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="610" y="80">…10</text>
+<rect class="amber" x="658" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="698" y="80">…11</text>
+<rect class="amber" x="746" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="786" y="80">…12</text>
+<rect class="amber" x="834" y="58" width="80" height="34" rx="5"/>
+<text class="c k" x="874" y="80">…13</text>
+<text class="tblue b" x="24" y="140">Base backup</text>
+<text class="m" x="24" y="156" font-size="11">file dữ liệu, chép</text>
+<text class="m" x="24" y="171" font-size="11">khi đang có ghi</text>
+<rect class="blue" x="218" y="124" width="150" height="44" rx="6"/>
+<text class="s c" x="293" y="143">pg_basebackup</text>
+<text class="m c" x="293" y="159" font-size="11">start … stop</text>
+<path d="M 218 124 L 218 96" marker-end="url(#a)"/>
+<path d="M 368 124 L 368 96" marker-end="url(#a)"/>
+<text class="m c" x="218" y="188" font-size="10">START WAL LOCATION</text>
+<text class="m c" x="218" y="201" font-size="10">(backup_label)</text>
+<text class="s c" x="368" y="188" font-size="10">điểm nhất quán</text>
+<text class="m c" x="368" y="201" font-size="10">sớm nhất khôi phục được</text>
+<rect class="red" x="130" y="214" width="238" height="26" rx="5" stroke-dasharray="5 3"/>
+<text class="c" x="249" y="232" font-size="11">không khôi phục được tới đây</text>
+<rect class="green" x="368" y="214" width="554" height="26" rx="5"/>
+<text class="s c" x="510" y="232" font-size="11.5">khôi phục được tới bất kỳ điểm nào</text>
+<text class="m c" x="815" y="232" font-size="11.5">(nếu WAL không thủng)</text>
+<line x1="700" y1="50" x2="700" y2="246" style="stroke:#C2413B;stroke-width:2;stroke-dasharray:6 4"/>
+<text class="tred b c" x="700" y="46" font-size="11.5">lỗi: DELETE nhầm</text>
+<line x1="660" y1="50" x2="660" y2="300" style="stroke:#1E8E5A;stroke-width:2"/>
+<text class="tgreen b c" x="610" y="46" font-size="11.5">recovery target</text>
+<text class="tpurple b" x="24" y="300">Sau recovery</text>
+<text class="m" x="24" y="316" font-size="11">timeline 2</text>
+<path d="M 660 300 L 922 300" style="stroke:#6B4FBB;stroke-width:5"/>
+<text class="m c k" x="790" y="290" font-size="11">WAL mới: 00000002…  + 00000002.history</text>
+<text class="m c" x="790" y="322" font-size="11">WAL cũ của timeline 1 sau target vẫn còn trong archive</text>
+<rect class="white" x="24" y="356" width="168" height="58" rx="8"/>
+<text class="s c" x="108" y="380.8" font-size="11.5">Chép base backup</text>
+<text class="m c" x="108" y="397.3" font-size="11.5">vào data directory rỗng</text>
+<circle class="tpurple" cx="34" cy="356" r="10"/>
+<text class="w b c" x="34" y="360" font-size="11.5">1</text>
+<line x1="192" y1="385" x2="207" y2="385" marker-end="url(#a)"/>
+<rect class="white" x="208" y="356" width="168" height="58" rx="8"/>
+<text class="s c" x="292" y="380.8" font-size="11.5">restore_command</text>
+<text class="m c" x="292" y="397.3" font-size="11.5">+ recovery target</text>
+<circle class="tpurple" cx="218" cy="356" r="10"/>
+<text class="w b c" x="218" y="360" font-size="11.5">2</text>
+<line x1="376" y1="385" x2="391" y2="385" marker-end="url(#a)"/>
+<rect class="white" x="392" y="356" width="168" height="58" rx="8"/>
+<text class="s c" x="476" y="380.8" font-size="11.5">touch recovery.signal</text>
+<text class="m c" x="476" y="397.3" font-size="11.5">rồi khởi động</text>
+<circle class="tpurple" cx="402" cy="356" r="10"/>
+<text class="w b c" x="402" y="360" font-size="11.5">3</text>
+<line x1="560" y1="385" x2="575" y2="385" marker-end="url(#a)"/>
+<rect class="white" x="576" y="356" width="168" height="58" rx="8"/>
+<text class="s c" x="660" y="380.8" font-size="11.5">Replay WAL từ</text>
+<text class="m c" x="660" y="397.3" font-size="11.5">START tới target</text>
+<circle class="tpurple" cx="586" cy="356" r="10"/>
+<text class="w b c" x="586" y="360" font-size="11.5">4</text>
+<line x1="744" y1="385" x2="759" y2="385" marker-end="url(#a)"/>
+<rect class="white" x="760" y="356" width="168" height="58" rx="8"/>
+<text class="s c" x="844" y="380.8" font-size="11.5">pause / promote</text>
+<text class="m c" x="844" y="397.3" font-size="11.5">→ timeline mới</text>
+<circle class="tpurple" cx="770" cy="356" r="10"/>
+<text class="w b c" x="770" y="360" font-size="11.5">5</text>
+</svg>

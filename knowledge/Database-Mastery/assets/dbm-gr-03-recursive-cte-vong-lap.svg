@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Recursive CTE: vòng lặp working table</title><desc>Cách PostgreSQL đánh giá WITH RECURSIVE bằng working table và intermediate table, và ba cách chặn chu trình</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">WITH RECURSIVE thật ra là một vòng lặp, không phải đệ quy</text>
+<rect class="white" x="16" y="52" width="300" height="452" rx="8"/>
+<text class="b" x="32" y="76" font-size="13">Đồ thị mẫu (có chu trình)</text>
+<rect class="green" x="56" y="112" width="48" height="36" rx="8"/>
+<text class="s c" x="80" y="134.9" font-size="14">A</text>
+<rect class="green" x="206" y="112" width="48" height="36" rx="8"/>
+<text class="s c" x="230" y="134.9" font-size="14">B</text>
+<rect class="green" x="206" y="232" width="48" height="36" rx="8"/>
+<text class="s c" x="230" y="254.9" font-size="14">C</text>
+<rect class="green" x="56" y="232" width="48" height="36" rx="8"/>
+<text class="s c" x="80" y="254.9" font-size="14">D</text>
+<line x1="104" y1="130" x2="206" y2="130" marker-end="url(#a)"/>
+<line x1="230" y1="148" x2="230" y2="232" marker-end="url(#a)"/>
+<line x1="206" y1="250" x2="104" y2="250" marker-end="url(#a)"/>
+<line x1="80" y1="148" x2="80" y2="232" marker-end="url(#a)"/>
+<line x1="210" y1="236" x2="100" y2="146" marker-end="url(#a)"/>
+<text class="tred s c" x="186" y="186" font-size="11.5">C → A</text>
+<text x="32" y="300">Cạnh C → A đóng chu trình A → B → C → A.</text>
+<text class="s" x="32" y="330">Truy vấn: mọi node tới được từ A</text>
+<text class="k" x="32" y="352" font-size="11.5">WITH RECURSIVE w(node) AS (</text>
+<text class="k" x="32" y="369" font-size="11.5">  SELECT &#x27;A&#x27;            -- neo</text>
+<text class="k" x="32" y="386" font-size="11.5">  UNION [ALL]</text>
+<text class="k" x="32" y="403" font-size="11.5">  SELECT e.dst          -- bước</text>
+<text class="k" x="32" y="420" font-size="11.5">  FROM w JOIN edge e</text>
+<text class="k" x="32" y="437" font-size="11.5">    ON e.src = w.node</text>
+<text class="k" x="32" y="454" font-size="11.5">) SELECT * FROM w;</text>
+<text class="tblue s" x="32" y="488" font-size="11.5">&#x27;w&#x27; trong bước = working table, không phải cả kết quả</text>
+<rect class="white" x="332" y="52" width="612" height="230" rx="8"/>
+<text class="b" x="348" y="76" font-size="13">Thuật toán đánh giá</text>
+<rect class="blue" x="348" y="92" width="150" height="52" rx="8"/>
+<text class="s c" x="423" y="113.7">Chạy nhánh neo</text>
+<text class="m c" x="423" y="130.7">→ result + working</text>
+<circle class="tblue" cx="348" cy="92" r="10"/>
+<text class="w b c" x="348" y="96" font-size="11.5">1</text>
+<rect class="gray" x="540" y="92" width="170" height="52" rx="8"/>
+<text class="s c" x="625" y="113.7">Working table rỗng?</text>
+<text class="m c" x="625" y="130.7">có → dừng</text>
+<circle class="tgray" cx="540" cy="92" r="10"/>
+<text class="w b c" x="540" y="96" font-size="11.5">2</text>
+<rect class="amber" x="752" y="92" width="176" height="52" rx="8"/>
+<text class="s c" x="840" y="113.7">Chạy nhánh bước</text>
+<text class="m c" x="840" y="130.7">với w := working table</text>
+<circle class="tamber" cx="752" cy="92" r="10"/>
+<text class="w b c" x="752" y="96" font-size="11.5">3</text>
+<rect class="green" x="752" y="176" width="176" height="52" rx="8"/>
+<text class="s c" x="840" y="197.7">Hàng mới → result</text>
+<text class="m c" x="840" y="214.7">+ intermediate table</text>
+<circle class="tgreen" cx="752" cy="176" r="10"/>
+<text class="w b c" x="752" y="180" font-size="11.5">4</text>
+<rect class="purple" x="540" y="176" width="170" height="52" rx="8"/>
+<text class="s c" x="625" y="197.7">working := intermediate</text>
+<text class="m c" x="625" y="214.7">intermediate := rỗng</text>
+<circle class="tpurple" cx="540" cy="176" r="10"/>
+<text class="w b c" x="540" y="180" font-size="11.5">5</text>
+<line x1="498" y1="118" x2="540" y2="118" marker-end="url(#a)"/>
+<line x1="710" y1="118" x2="752" y2="118" marker-end="url(#a)"/>
+<text class="m c" x="731" y="112" font-size="11.5">chưa</text>
+<line x1="840" y1="144" x2="840" y2="176" marker-end="url(#a)"/>
+<line x1="752" y1="202" x2="710" y2="202" marker-end="url(#a)"/>
+<line x1="625" y1="176" x2="625" y2="144" marker-end="url(#a)"/>
+<text x="348" y="188" font-size="11.5">UNION: ở bước 1 và 4, loại hàng</text>
+<text x="348" y="204" font-size="11.5">trùng với BẤT KỲ hàng nào</text>
+<text x="348" y="220" font-size="11.5">đã có trong result.</text>
+<text x="348" y="244" font-size="11.5">UNION ALL: không loại gì.</text>
+<text class="m" x="348" y="268" font-size="11.5">Thứ tự sinh ra là theo tầng (BFS), nhưng tài liệu coi đó là chi tiết cài đặt.</text>
+<rect class="white" x="332" y="298" width="612" height="206" rx="8"/>
+<text class="b" x="348" y="322" font-size="13">Working table qua các vòng, và ba cách chặn chu trình</text>
+<text class="m b" x="348" y="346" font-size="11">vòng</text>
+<text class="m b" x="400" y="346" font-size="11">UNION ALL</text>
+<text class="m b" x="520" y="346" font-size="11">UNION trên (node)</text>
+<text class="m b" x="650" y="346" font-size="11">UNION trên (node, depth)</text>
+<text class="m b" x="800" y="346" font-size="11">CYCLE node SET is_cycle</text>
+<text class="k" x="348" y="368" font-size="11.5">0</text>
+<text class="k" x="400" y="368" font-size="11.5">A</text>
+<text class="k" x="520" y="368" font-size="11.5">A</text>
+<text class="k" x="650" y="368" font-size="11.5">(A,0)</text>
+<text class="k" x="800" y="368" font-size="11.5">A</text>
+<text class="k" x="348" y="388" font-size="11.5">1</text>
+<text class="k" x="400" y="388" font-size="11.5">B, D</text>
+<text class="k" x="520" y="388" font-size="11.5">B, D</text>
+<text class="k" x="650" y="388" font-size="11.5">(B,1) (D,1)</text>
+<text class="k" x="800" y="388" font-size="11.5">B, D</text>
+<text class="k" x="348" y="408" font-size="11.5">2</text>
+<text class="k" x="400" y="408" font-size="11.5">C</text>
+<text class="k" x="520" y="408" font-size="11.5">C</text>
+<text class="k" x="650" y="408" font-size="11.5">(C,2)</text>
+<text class="k" x="800" y="408" font-size="11.5">C</text>
+<text class="k" x="348" y="428" font-size="11.5">3</text>
+<text class="k" x="400" y="428" font-size="11.5">A, D</text>
+<text class="tgreen s k" x="520" y="428" font-size="11.5">∅ → dừng</text>
+<text class="k" x="650" y="428" font-size="11.5">(A,3) (D,3)</text>
+<text class="k" x="800" y="428" font-size="11.5">A✗, D</text>
+<text class="k" x="348" y="448" font-size="11.5">4</text>
+<text class="k" x="400" y="448" font-size="11.5">B, D</text>
+<text class="k" x="650" y="448" font-size="11.5">(B,4) (D,4)</text>
+<text class="tgreen s k" x="800" y="448" font-size="11.5">∅ → dừng</text>
+<text class="k" x="348" y="468" font-size="11.5">…</text>
+<text class="tred s k" x="400" y="468" font-size="11.5">lặp mãi</text>
+<text class="tred s k" x="650" y="468" font-size="11.5">lặp mãi</text>
+<text class="m" x="348" y="494" font-size="11">A✗ = hàng được trả về với is_cycle = true và không được mở rộng tiếp. Kết quả lab: PostgreSQL 16.16.</text>
+</svg>

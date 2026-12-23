@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>ARIES ba pha</title><desc>Ví dụ log bảy bản ghi, checkpoint mờ, crash, rồi analysis, redo, undo với CLR</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">ARIES: một log, ba lượt đi (analysis → redo → undo)</text>
+<text class="m b" x="24" y="64" font-size="9.5">LOG TRƯỚC CRASH (LSN tăng dần →)</text>
+<rect class="blue" x="24" y="72" width="112" height="58" rx="6"/>
+<text class="b c k" x="80" y="90" font-size="11">LSN 10</text>
+<text class="s c" x="80" y="106" font-size="11.5">T1 sửa P1</text>
+<text class="m c" x="80" y="122" font-size="11">A: 100→90</text>
+<rect class="green" x="144" y="72" width="112" height="58" rx="6"/>
+<text class="b c k" x="200" y="90" font-size="11">LSN 20</text>
+<text class="s c" x="200" y="106" font-size="11.5">T2 sửa P3</text>
+<text class="m c" x="200" y="122" font-size="11">C: 5→6</text>
+<rect class="gray" x="264" y="72" width="112" height="58" rx="6"/>
+<text class="b c k" x="320" y="90" font-size="11">LSN 30</text>
+<text class="s c" x="320" y="106" font-size="11.5">CHECKPOINT</text>
+<text class="m c" x="320" y="122" font-size="11">TT, DPT</text>
+<rect class="blue" x="384" y="72" width="112" height="58" rx="6"/>
+<text class="b c k" x="440" y="90" font-size="11">LSN 40</text>
+<text class="s c" x="440" y="106" font-size="11.5">T1 sửa P2</text>
+<text class="m c" x="440" y="122" font-size="11">B: 50→70</text>
+<rect class="green" x="504" y="72" width="112" height="58" rx="6"/>
+<text class="b c k" x="560" y="90" font-size="11">LSN 50</text>
+<text class="s c" x="560" y="106" font-size="11.5">T2 COMMIT</text>
+<text class="m c" x="560" y="122" font-size="11"></text>
+<rect class="purple" x="624" y="72" width="112" height="58" rx="6"/>
+<text class="b c k" x="680" y="90" font-size="11">LSN 60</text>
+<text class="s c" x="680" y="106" font-size="11.5">T3 sửa P2</text>
+<text class="m c" x="680" y="122" font-size="11">B: 70→80</text>
+<rect class="blue" x="744" y="72" width="112" height="58" rx="6"/>
+<text class="b c k" x="800" y="90" font-size="11">LSN 70</text>
+<text class="s c" x="800" y="106" font-size="11.5">T1 sửa P1</text>
+<text class="m c" x="800" y="122" font-size="11">A: 90→85</text>
+<rect class="red" x="874" y="72" width="58" height="58" rx="6"/>
+<text class="tred b c" x="903" y="98" font-size="11.5">CRASH</text>
+<text class="m c" x="903" y="114" font-size="10">mất RAM</text>
+<text class="tamber b" x="24" y="160" font-size="12.5">1 Analysis</text>
+<line x1="320" y1="156" x2="850" y2="156" marker-end="url(#a)"/>
+<text class="m c" x="580" y="150" font-size="11">từ checkpoint tới cuối log: dựng lại bảng transaction và bảng page bẩn</text>
+<text class="tgreen b" x="24" y="192" font-size="12.5">2 Redo</text>
+<line x1="80" y1="188" x2="850" y2="188" marker-end="url(#a)"/>
+<text class="m c" x="450" y="182" font-size="11">từ recLSN nhỏ nhất (10): lặp lại lịch sử, kể cả của transaction sẽ bị huỷ</text>
+<text class="tred b" x="24" y="224" font-size="12.5">3 Undo</text>
+<line x1="850" y1="220" x2="80" y2="220" marker-end="url(#a)"/>
+<text class="m c" x="450" y="214" font-size="11">đi lùi theo prevLSN của T1 và T3 (kẻ thua), mỗi bước ghi một CLR</text>
+<rect class="amber" x="24" y="246" width="290" height="150" rx="8"/>
+<text class="b" x="40" y="268" font-size="12.5">Sau analysis</text>
+<text class="b" x="40" y="290" font-size="11">Bảng transaction (lastLSN)</text>
+<text class="k" x="40" y="308" font-size="11">T1 → 70</text>
+<text class="k" x="110" y="308" font-size="11">T3 → 60</text>
+<text class="m" x="180" y="308" font-size="10.5">(T2 commit: bỏ)</text>
+<text class="b" x="40" y="334" font-size="11">Bảng page bẩn (recLSN)</text>
+<text class="k" x="40" y="352" font-size="11">P1 → 10</text>
+<text class="k" x="110" y="352" font-size="11">P3 → 20</text>
+<text class="k" x="180" y="352" font-size="11">P2 → 40</text>
+<text class="m" x="40" y="378" font-size="10.5">recLSN = LSN đầu tiên làm page bẩn</text>
+<rect class="green" x="326" y="246" width="324" height="150" rx="8"/>
+<text class="b" x="342" y="268" font-size="12.5">Redo: so LSN bản ghi với pageLSN trên đĩa</text>
+<text class="m b" x="342" y="290" font-size="10.5">LSN</text>
+<text class="m b" x="392" y="290" font-size="10.5">page</text>
+<text class="m b" x="446" y="290" font-size="10.5">pageLSN</text>
+<text class="m b" x="530" y="290" font-size="10.5">quyết định</text>
+<text class="k" x="342" y="308" font-size="11">10</text>
+<text class="k" x="392" y="308" font-size="11">P1</text>
+<text class="k" x="446" y="308" font-size="11">0</text>
+<text class="k" x="530" y="308" font-size="11">làm lại</text>
+<text class="k" x="342" y="325" font-size="11">20</text>
+<text class="k" x="392" y="325" font-size="11">P3</text>
+<text class="k" x="446" y="325" font-size="11">0</text>
+<text class="k" x="530" y="325" font-size="11">làm lại</text>
+<text class="k" x="342" y="342" font-size="11">40</text>
+<text class="k" x="392" y="342" font-size="11">P2</text>
+<text class="k" x="446" y="342" font-size="11">60</text>
+<text class="k" x="530" y="342" font-size="11">bỏ qua</text>
+<text class="k" x="342" y="359" font-size="11">60</text>
+<text class="k" x="392" y="359" font-size="11">P2</text>
+<text class="k" x="446" y="359" font-size="11">60</text>
+<text class="k" x="530" y="359" font-size="11">bỏ qua</text>
+<text class="k" x="342" y="376" font-size="11">70</text>
+<text class="k" x="392" y="376" font-size="11">P1</text>
+<text class="k" x="446" y="376" font-size="11">10</text>
+<text class="k" x="530" y="376" font-size="11">làm lại</text>
+<rect class="red" x="662" y="246" width="274" height="150" rx="8"/>
+<text class="b" x="678" y="268" font-size="12.5">Undo: ghi CLR, không bao giờ undo CLR</text>
+<text class="k" x="678" y="292" font-size="10.5">80</text>
+<text class="k" x="708" y="292" font-size="10.5">huỷ 70</text>
+<text class="k" x="786" y="292" font-size="10.5">A:85→90</text>
+<text class="k" x="856" y="292" font-size="10.5">next 40</text>
+<text class="k" x="678" y="314" font-size="10.5">90</text>
+<text class="k" x="708" y="314" font-size="10.5">huỷ 60</text>
+<text class="k" x="786" y="314" font-size="10.5">B:80→70</text>
+<text class="k" x="856" y="314" font-size="10.5">T3 xong</text>
+<text class="k" x="678" y="336" font-size="10.5">100</text>
+<text class="k" x="708" y="336" font-size="10.5">huỷ 40</text>
+<text class="k" x="786" y="336" font-size="10.5">B:70→50</text>
+<text class="k" x="856" y="336" font-size="10.5">next 10</text>
+<text class="k" x="678" y="358" font-size="10.5">110</text>
+<text class="k" x="708" y="358" font-size="10.5">huỷ 10</text>
+<text class="k" x="786" y="358" font-size="10.5">A:90→100</text>
+<text class="k" x="856" y="358" font-size="10.5">T1 xong</text>
+<text class="m" x="678" y="384" font-size="10.5">next = undoNextLSN, mốc làm tiếp nếu lại crash</text>
+<rect class="white" x="24" y="412" width="912" height="132" rx="8"/>
+<text class="b" x="40" y="434" font-size="12.5">Trạng thái ba page qua từng mốc</text>
+<text class="m b" x="200" y="456" font-size="11">Trên đĩa lúc crash</text>
+<text class="m b" x="440" y="456" font-size="11">Sau redo (= RAM lúc crash)</text>
+<text class="m b" x="700" y="456" font-size="11">Sau undo (kết quả đúng)</text>
+<text class="k" x="40" y="476" font-size="11.5">P1 (A)</text>
+<text class="k" x="200" y="476" font-size="11.5">100, pageLSN 0</text>
+<text class="k" x="440" y="476" font-size="11.5">85, pageLSN 70</text>
+<text class="k" x="700" y="476" font-size="11.5">100</text>
+<text class="k" x="40" y="496" font-size="11.5">P2 (B)</text>
+<text class="k" x="200" y="496" font-size="11.5">80, pageLSN 60  ← steal</text>
+<text class="k" x="440" y="496" font-size="11.5">80, pageLSN 60</text>
+<text class="k" x="700" y="496" font-size="11.5">50</text>
+<text class="k" x="40" y="516" font-size="11.5">P3 (C)</text>
+<text class="k" x="200" y="516" font-size="11.5">5, pageLSN 0  ← no-force</text>
+<text class="k" x="440" y="516" font-size="11.5">6, pageLSN 20</text>
+<text class="k" x="700" y="516" font-size="11.5">6  (T2 đã commit, giữ)</text>
+<text class="m" x="40" y="536" font-size="11">P2 ra đĩa khi còn mang thay đổi chưa commit của T1, T3 (steal) → cần undo. P3 chưa ra đĩa dù T2 đã commit (no-force) → cần redo.</text>
+</svg>

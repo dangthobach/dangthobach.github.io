@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 486" width="960" height="486" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Redo log, LSN, checkpoint và crash recovery</title><desc>Trục LSN với checkpoint, flushed và current; năm bước crash recovery</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="486" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Redo log: trục LSN, checkpoint và các bước crash recovery</text>
+<text class="m b" x="24" y="66" font-size="11.5">TRỤC LSN (số byte redo đã sinh, chỉ tăng) — số liệu chụp trong lab lúc đang tải nặng</text>
+<rect class="gray" x="24" y="84" width="300" height="40" rx="4"/>
+<rect class="amber" x="324" y="84" width="380" height="40" rx="4"/>
+<rect class="red" x="704" y="84" width="60" height="40" rx="4"/>
+<rect class="white" x="764" y="84" width="172" height="40" rx="4" stroke-dasharray="4 3"/>
+<text class="s c" x="174" y="108" font-size="11.5">đã checkpoint: tái sử dụng được</text>
+<text class="s c" x="514" y="108" font-size="11.5">redo còn cần cho recovery</text>
+<text class="m c" x="850" y="108" font-size="11.5">chưa sinh</text>
+<line x1="324" y1="160" x2="324" y2="126" marker-end="url(#a)"/>
+<line x1="704" y1="160" x2="704" y2="126" marker-end="url(#a)"/>
+<line x1="764" y1="160" x2="764" y2="126" marker-end="url(#a)"/>
+<text class="b c" x="190" y="176">Last checkpoint at</text>
+<text class="tblue s c k" x="190" y="194">345 554 711</text>
+<text class="m c" x="190" y="211" font-size="11">mọi page sửa trước LSN này đã nằm trên đĩa</text>
+<text class="b c" x="560" y="176">Log flushed up to</text>
+<text class="tblue s c k" x="560" y="194">366 352 334</text>
+<text class="m c" x="560" y="211" font-size="11">redo đã fsync: COMMIT trước mốc này là bền</text>
+<text class="b c" x="812" y="176">Log sequence number</text>
+<text class="tblue s c k" x="812" y="194">366 352 643</text>
+<text class="m c" x="812" y="211" font-size="11">redo mới nhất trong log buffer</text>
+<text class="m c" x="514" y="142" font-size="11">checkpoint age ≈ 20,8 MB / capacity 100 MB</text>
+<text class="m b" x="24" y="246" font-size="11.5">NĂM BƯỚC CRASH RECOVERY</text>
+<rect class="blue" x="24" y="258" width="912" height="34" rx="6"/>
+<circle class="tblue" cx="44" cy="275" r="10"/>
+<text class="w b c" x="44" y="279" font-size="11.5">1</text>
+<text class="b" x="64" y="280" font-size="12.5">Tìm tablespace</text>
+<text x="290" y="280">quét thư mục dữ liệu, khớp với redo</text>
+<rect class="amber" x="24" y="298" width="912" height="34" rx="6"/>
+<circle class="tamber" cx="44" cy="315" r="10"/>
+<text class="w b c" x="44" y="319" font-size="11.5">2</text>
+<text class="b" x="64" y="320" font-size="12.5">Áp redo từ checkpoint</text>
+<text x="290" y="320">sửa page rách bằng doublewrite trước; đưa mọi page về trạng thái lúc crash</text>
+<rect class="red" x="24" y="338" width="912" height="34" rx="6"/>
+<circle class="tred" cx="44" cy="355" r="10"/>
+<text class="w b c" x="44" y="359" font-size="11.5">3</text>
+<text class="b" x="64" y="360" font-size="12.5">Đối chiếu binlog</text>
+<text x="290" y="360">trx PREPARED có XID trong binlog → commit; không có → rollback</text>
+<rect class="purple" x="24" y="378" width="912" height="34" rx="6"/>
+<circle class="tpurple" cx="44" cy="395" r="10"/>
+<text class="w b c" x="44" y="399" font-size="11.5">4</text>
+<text class="b" x="64" y="400" font-size="12.5">Rollback trx dở dang</text>
+<text x="290" y="400">chạy NỀN bằng undo, song song với kết nối mới</text>
+<rect class="gray" x="24" y="418" width="912" height="34" rx="6"/>
+<circle class="tblue" cx="44" cy="435" r="10"/>
+<text class="w b c" x="44" y="439" font-size="11.5">5</text>
+<text class="b" x="64" y="440" font-size="12.5">Merge change buffer, purge</text>
+<text x="290" y="440">việc nền như lúc chạy bình thường</text>
+<text class="tpurple s" x="24" y="474" font-size="11.5">Bước 1–3 xong mới nhận kết nối. Lab: sẵn sàng sau 2,3 s; transaction 200 000 hàng chưa commit vẫn đang ROLLING BACK.</text>
+</svg>

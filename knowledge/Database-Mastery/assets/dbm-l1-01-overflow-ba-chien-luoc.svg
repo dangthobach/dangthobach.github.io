@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Ba cách xử lý giá trị quá lớn</title><desc>PostgreSQL TOAST, InnoDB off-page, Oracle row chaining và migration</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="430" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Khi một hàng không vừa page: ba chiến lược overflow</text>
+<rect class="white" x="24" y="52" width="296" height="300" rx="8"/>
+<rect class="blue" x="24" y="52" width="296" height="40" rx="8"/>
+<text class="b c" x="172" y="70" font-size="13.5">PostgreSQL: TOAST</text>
+<text class="m c" x="172" y="86" font-size="10.5">hàng &gt; ~2 kB thì nén, rồi đẩy ra bảng phụ</text>
+<rect class="white" x="40" y="106" width="264" height="54" rx="8"/>
+<text class="s c" x="172" y="128.8" font-size="11.5">Heap tuple</text>
+<text class="m c" x="172" y="145.3" font-size="11.5">id | con trỏ TOAST 18 byte</text>
+<line x1="172" y1="160" x2="172" y2="186" marker-end="url(#a)"/>
+<rect class="blue" x="40" y="188" width="264" height="96" rx="6"/>
+<text class="b c" x="172" y="206" font-size="11.5">Bảng TOAST riêng (cũng là heap)</text>
+<rect class="white" x="50" y="216" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="78" y="235" font-size="10.5">seq 0</text>
+<rect class="white" x="112" y="216" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="140" y="235" font-size="10.5">seq 1</text>
+<rect class="white" x="174" y="216" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="202" y="235" font-size="10.5">seq 2</text>
+<rect class="white" x="236" y="216" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="264" y="235" font-size="10.5">seq 3</text>
+<text class="m c" x="172" y="268" font-size="10.5">chunk ≤ ~2000 byte, index (chunk_id, chunk_seq)</text>
+<text class="m" x="40" y="306" font-size="11.5">Đọc cột lớn = thêm một lần dò index</text>
+<text class="m" x="40" y="324" font-size="11.5">TOAST. Không SELECT cột đó thì không tốn.</text>
+<rect class="white" x="332" y="52" width="296" height="300" rx="8"/>
+<rect class="amber" x="332" y="52" width="296" height="40" rx="8"/>
+<text class="b c" x="480" y="70" font-size="13.5">InnoDB: off-page</text>
+<text class="m c" x="480" y="86" font-size="10.5">hàng phải &lt; ~1/2 page (16 kB mặc định)</text>
+<rect class="white" x="348" y="106" width="264" height="54" rx="8"/>
+<text class="s c" x="480" y="128.8" font-size="11.5">Record trong clustered index</text>
+<text class="m c" x="480" y="145.3" font-size="11.5">PK | con trỏ 20 byte (DYNAMIC)</text>
+<line x1="480" y1="160" x2="480" y2="186" marker-end="url(#a)"/>
+<rect class="amber" x="348" y="188" width="264" height="96" rx="6"/>
+<text class="b c" x="480" y="206" font-size="11.5">Chuỗi overflow page riêng từng cột</text>
+<rect class="white" x="362" y="216" width="68" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="396" y="235" font-size="10.5">page</text>
+<line x1="430" y1="231" x2="444" y2="231" marker-end="url(#a)"/>
+<rect class="white" x="446" y="216" width="68" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="480" y="235" font-size="10.5">page</text>
+<line x1="514" y1="231" x2="528" y2="231" marker-end="url(#a)"/>
+<rect class="white" x="530" y="216" width="68" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="564" y="235" font-size="10.5">page</text>
+<text class="m c" x="480" y="268" font-size="10.5">COMPACT/REDUNDANT: giữ thêm 768 byte đầu tại chỗ</text>
+<text class="m" x="348" y="306" font-size="11.5">Lá B-tree chứa cả hàng, nên hàng to làm</text>
+<text class="m" x="348" y="324" font-size="11.5">fan-out giảm: InnoDB buộc ≥ 2 hàng mỗi page.</text>
+<rect class="white" x="640" y="52" width="296" height="300" rx="8"/>
+<rect class="purple" x="640" y="52" width="296" height="40" rx="8"/>
+<text class="b c" x="788" y="70" font-size="13.5">Oracle: chaining / migration</text>
+<text class="m c" x="788" y="86" font-size="10.5">rowid không đổi trong cả hai trường hợp</text>
+<rect class="white" x="656" y="106" width="128" height="54" rx="8"/>
+<text class="s c" x="720" y="128.8" font-size="11.5">Block A</text>
+<text class="m c" x="720" y="145.3" font-size="11.5">mảnh hàng 1</text>
+<rect class="white" x="808" y="106" width="112" height="54" rx="8"/>
+<text class="s c" x="864" y="128.8" font-size="11.5">Block B</text>
+<text class="m c" x="864" y="145.3" font-size="11.5">mảnh hàng 2</text>
+<line x1="784" y1="133" x2="806" y2="133" marker-end="url(#a)"/>
+<text class="m c" x="788" y="180" font-size="10.5">Chaining: hàng quá lớn ngay khi INSERT</text>
+<rect class="white" x="656" y="200" width="128" height="54" rx="8"/>
+<text class="s c" x="720" y="222.8" font-size="11.5">Block A</text>
+<text class="m c" x="720" y="239.3" font-size="11.5">con trỏ chuyển tiếp</text>
+<rect class="white" x="808" y="200" width="112" height="54" rx="8"/>
+<text class="s c" x="864" y="222.8" font-size="11.5">Block C</text>
+<text class="m c" x="864" y="239.3" font-size="11.5">cả hàng</text>
+<line x1="784" y1="227" x2="806" y2="227" marker-end="url(#a)"/>
+<text class="m c" x="788" y="274" font-size="10.5">Migration: UPDATE làm hàng lớn lên, hết chỗ</text>
+<text class="m" x="656" y="306" font-size="11.5">PCTFREE dành sẵn chỗ trống trong block</text>
+<text class="m" x="656" y="324" font-size="11.5">để UPDATE nở tại chỗ, tránh migration.</text>
+<rect class="gray" x="24" y="368" width="912" height="46" rx="8"/>
+<text x="40" y="388">Điểm chung: page có kích thước cố định, nên giá trị lớn luôn được thay bằng một con trỏ nhỏ trong hàng.</text>
+<text x="40" y="405">Khác nhau ở chỗ dữ liệu tràn nằm đâu và ai trả giá: người đọc cột lớn (TOAST, off-page) hay mọi lần đọc hàng (migration).</text>
+</svg>

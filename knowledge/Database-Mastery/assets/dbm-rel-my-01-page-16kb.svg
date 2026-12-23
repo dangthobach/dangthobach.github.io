@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Cấu trúc page 16 KB của InnoDB</title><desc>Tablespace chia thành extent và page; bên trong một page INDEX gồm FIL header, page header, infimum, supremum, record, vùng trống, page directory và FIL trailer</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="600" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Từ tablespace xuống tới từng record trong page INDEX 16 KB</text>
+<text class="m b" x="24" y="66" font-size="11.5">PHÂN CẤP KHÔNG GIAN</text>
+<rect class="blue" x="24" y="78" width="250" height="50" rx="8"/>
+<text class="s c" x="149" y="98.6" font-size="12.5">Tablespace (file .ibd)</text>
+<text class="m c" x="149" y="116.1" font-size="12.5">mỗi bảng một file (file-per-table)</text>
+<line x1="149" y1="128" x2="149" y2="150" marker-end="url(#a)"/>
+<rect class="purple" x="24" y="150" width="250" height="50" rx="8"/>
+<text class="s c" x="149" y="170.6" font-size="12.5">Segment</text>
+<text class="m c" x="149" y="188.1" font-size="12.5">mỗi index 2 segment: lá và không-lá</text>
+<line x1="149" y1="200" x2="149" y2="222" marker-end="url(#a)"/>
+<rect class="green" x="24" y="222" width="250" height="50" rx="8"/>
+<text class="s c" x="149" y="242.6" font-size="12.5">Extent = 1 MB</text>
+<text class="m c" x="149" y="260.1" font-size="12.5">64 page liên tiếp (page 16 KB)</text>
+<line x1="149" y1="272" x2="149" y2="294" marker-end="url(#a)"/>
+<rect class="amber" x="24" y="294" width="250" height="50" rx="8"/>
+<text class="s c" x="149" y="314.6" font-size="12.5">Page = 16 384 byte</text>
+<text class="m c" x="149" y="332.1" font-size="12.5">đơn vị đọc/ghi và đơn vị latch</text>
+<text class="m b" x="24" y="372" font-size="11.5">MẤY PAGE ĐẦU CỦA FILE .ibd (lab)</text>
+<rect class="gray" x="24" y="382" width="34" height="26" rx="5"/>
+<text class="b c" x="41" y="399">0</text>
+<text x="66" y="399">FSP_HDR: quản lý extent</text>
+<rect class="gray" x="24" y="414" width="34" height="26" rx="5"/>
+<text class="b c" x="41" y="431">1</text>
+<text x="66" y="431">IBUF_BITMAP</text>
+<rect class="gray" x="24" y="446" width="34" height="26" rx="5"/>
+<text class="b c" x="41" y="463">2</text>
+<text x="66" y="463">INODE: mô tả segment</text>
+<rect class="gray" x="24" y="478" width="34" height="26" rx="5"/>
+<text class="b c" x="41" y="495">3</text>
+<text x="66" y="495">SDI: metadata bảng</text>
+<rect class="amber" x="24" y="510" width="34" height="26" rx="5"/>
+<text class="b c" x="41" y="527">4</text>
+<text x="66" y="527">INDEX: gốc clustered index</text>
+<rect class="amber" x="24" y="542" width="34" height="26" rx="5"/>
+<text class="b c" x="41" y="559">5</text>
+<text x="66" y="559">INDEX: gốc secondary index</text>
+<text class="m b" x="320" y="66" font-size="11.5">BÊN TRONG MỘT PAGE INDEX</text>
+<rect class="blue" x="320" y="78" width="340" height="46" rx="4"/>
+<text class="s" x="332" y="98" font-size="12.5">FIL header · 38 byte</text>
+<text class="m" x="332" y="115" font-size="11">checksum, số page, prev/next, LSN, kiểu page, space id</text>
+<rect class="purple" x="320" y="124" width="340" height="46" rx="4"/>
+<text class="s" x="332" y="144" font-size="12.5">Page header · 36 byte (+ 2×10 byte FSEG)</text>
+<text class="m" x="332" y="161" font-size="11">số slot, heap top, số record, level, index id</text>
+<rect class="gray" x="320" y="170" width="340" height="40" rx="4"/>
+<text class="s" x="332" y="187" font-size="12.5">infimum (offset 99) · supremum (offset 112)</text>
+<text class="m" x="332" y="204" font-size="11">hai record giả: cận dưới và cận trên</text>
+<rect class="green" x="320" y="210" width="340" height="86" rx="4"/>
+<text class="s" x="332" y="250" font-size="12.5">User records (heap)</text>
+<text class="m" x="332" y="267" font-size="11">ghi nối tiếp theo thứ tự CHÈN, nối nhau theo thứ tự KHOÁ</text>
+<rect class="white" x="320" y="296" width="340" height="70" rx="4"/>
+<text class="s" x="332" y="328" font-size="12.5">Vùng trống</text>
+<text class="m" x="332" y="345" font-size="11">heap lớn dần xuống, directory lớn dần lên</text>
+<rect class="amber" x="320" y="366" width="340" height="46" rx="4"/>
+<text class="s" x="332" y="386" font-size="12.5">Page directory · 2 byte mỗi slot</text>
+<text class="m" x="332" y="403" font-size="11">mỗi slot trỏ record cuối của một nhóm 4–8 record</text>
+<rect class="blue" x="320" y="412" width="340" height="40" rx="4"/>
+<text class="s" x="332" y="429" font-size="12.5">FIL trailer · 8 byte</text>
+<text class="m" x="332" y="446" font-size="11">checksum cũ + 4 byte thấp của LSN</text>
+<line x1="620" y1="304" x2="620" y2="326" marker-end="url(#a)"/>
+<line x1="640" y1="358" x2="640" y2="336" marker-end="url(#a)"/>
+<text class="m b" x="690" y="66" font-size="11.5">TÌM MỘT KHOÁ TRONG PAGE</text>
+<text class="s" x="690" y="88">Directory (mảng offset, sắp theo khoá)</text>
+<rect class="amber" x="690" y="98" width="56" height="28" rx="4"/>
+<text class="s c k" x="718" y="117">99</text>
+<rect class="amber" x="752" y="98" width="56" height="28" rx="4"/>
+<text class="s c k" x="780" y="117">216</text>
+<rect class="amber" x="814" y="98" width="56" height="28" rx="4"/>
+<text class="s c k" x="842" y="117">332</text>
+<rect class="amber" x="876" y="98" width="56" height="28" rx="4"/>
+<text class="s c k" x="904" y="117">112</text>
+<text class="m" x="690" y="146" font-size="11.5">1. Tìm nhị phân trên các slot</text>
+<text class="m" x="690" y="162" font-size="11.5">2. Duyệt tuyến tính tối đa 8 record trong nhóm</text>
+<text class="s" x="690" y="196">Chuỗi record theo khoá (lab, 12 hàng)</text>
+<rect class="white" x="690" y="208" width="248" height="40" rx="5" stroke-dasharray="4 3"/>
+<text class="m s" x="698" y="223" font-size="10.5">infimum · n_owned = 1</text>
+<rect class="gray" x="698" y="227" width="40" height="17" rx="3"/>
+<text class="s c k" x="718" y="240" font-size="10.5">inf</text>
+<line x1="814" y1="248" x2="814" y2="258" marker-end="url(#a)"/>
+<rect class="white" x="690" y="258" width="248" height="40" rx="5" stroke-dasharray="4 3"/>
+<text class="m s" x="698" y="273" font-size="10.5">slot 216 · n_owned = 4</text>
+<rect class="green" x="698" y="277" width="40" height="17" rx="3"/>
+<text class="s c k" x="718" y="290" font-size="10.5">10</text>
+<line x1="738" y1="285.5" x2="745" y2="285.5" marker-end="url(#a)"/>
+<rect class="green" x="745" y="277" width="40" height="17" rx="3"/>
+<text class="s c k" x="765" y="290" font-size="10.5">20</text>
+<line x1="785" y1="285.5" x2="792" y2="285.5" marker-end="url(#a)"/>
+<rect class="green" x="792" y="277" width="40" height="17" rx="3"/>
+<text class="s c k" x="812" y="290" font-size="10.5">30</text>
+<line x1="832" y1="285.5" x2="839" y2="285.5" marker-end="url(#a)"/>
+<rect class="green" x="839" y="277" width="40" height="17" rx="3"/>
+<text class="s c k" x="859" y="290" font-size="10.5">40</text>
+<line x1="814" y1="298" x2="814" y2="308" marker-end="url(#a)"/>
+<rect class="white" x="690" y="308" width="248" height="40" rx="5" stroke-dasharray="4 3"/>
+<text class="m s" x="698" y="323" font-size="10.5">slot 332 · n_owned = 4</text>
+<rect class="green" x="698" y="327" width="40" height="17" rx="3"/>
+<text class="s c k" x="718" y="340" font-size="10.5">50</text>
+<line x1="738" y1="335.5" x2="745" y2="335.5" marker-end="url(#a)"/>
+<rect class="green" x="745" y="327" width="40" height="17" rx="3"/>
+<text class="s c k" x="765" y="340" font-size="10.5">60</text>
+<line x1="785" y1="335.5" x2="792" y2="335.5" marker-end="url(#a)"/>
+<rect class="green" x="792" y="327" width="40" height="17" rx="3"/>
+<text class="s c k" x="812" y="340" font-size="10.5">70</text>
+<line x1="832" y1="335.5" x2="839" y2="335.5" marker-end="url(#a)"/>
+<rect class="green" x="839" y="327" width="40" height="17" rx="3"/>
+<text class="s c k" x="859" y="340" font-size="10.5">80</text>
+<line x1="814" y1="348" x2="814" y2="358" marker-end="url(#a)"/>
+<rect class="white" x="690" y="358" width="248" height="40" rx="5" stroke-dasharray="4 3"/>
+<text class="m s" x="698" y="373" font-size="10.5">supremum · n_owned = 5</text>
+<rect class="gray" x="698" y="377" width="40" height="17" rx="3"/>
+<text class="s c k" x="718" y="390" font-size="10.5">90</text>
+<line x1="738" y1="385.5" x2="745" y2="385.5" marker-end="url(#a)"/>
+<rect class="gray" x="745" y="377" width="40" height="17" rx="3"/>
+<text class="s c k" x="765" y="390" font-size="10.5">100</text>
+<line x1="785" y1="385.5" x2="792" y2="385.5" marker-end="url(#a)"/>
+<rect class="gray" x="792" y="377" width="40" height="17" rx="3"/>
+<text class="s c k" x="812" y="390" font-size="10.5">110</text>
+<line x1="832" y1="385.5" x2="839" y2="385.5" marker-end="url(#a)"/>
+<rect class="gray" x="839" y="377" width="40" height="17" rx="3"/>
+<text class="s c k" x="859" y="390" font-size="10.5">120</text>
+<line x1="879" y1="385.5" x2="886" y2="385.5" marker-end="url(#a)"/>
+<rect class="gray" x="886" y="377" width="40" height="17" rx="3"/>
+<text class="s c k" x="906" y="390" font-size="10.5">sup</text>
+<text class="m" x="690" y="420" font-size="11.5">Record cuối nhóm giữ n_owned; slot trỏ tới nó.</text>
+<text class="m" x="690" y="436" font-size="11.5">Nhóm vượt 8 record thì tách đôi, thêm slot.</text>
+<text class="s" x="690" y="470">Một record COMPACT/DYNAMIC</text>
+<rect class="purple" x="690" y="480" width="62" height="26" rx="3"/>
+<text class="s c" x="721" y="497" font-size="10.5">độ dài var</text>
+<rect class="purple" x="755" y="480" width="38" height="26" rx="3"/>
+<text class="s c" x="774" y="497" font-size="10.5">NULL</text>
+<rect class="amber" x="796" y="480" width="62" height="26" rx="3"/>
+<text class="s c" x="827" y="497" font-size="10.5">header 5B</text>
+<rect class="green" x="861" y="480" width="56" height="26" rx="3"/>
+<text class="s c" x="889" y="497" font-size="10.5">cột khoá</text>
+<rect class="red" x="690" y="510" width="76" height="26" rx="3"/>
+<text class="s c" x="728" y="527" font-size="10.5">trx_id 6B</text>
+<rect class="red" x="769" y="510" width="80" height="26" rx="3"/>
+<text class="s c" x="809" y="527" font-size="10.5">roll_ptr 7B</text>
+<rect class="green" x="852" y="510" width="91" height="26" rx="3"/>
+<text class="s c" x="897.5" y="527" font-size="10.5">các cột còn lại</text>
+<text class="m" x="690" y="554" font-size="11">Con trỏ record chỉ vào ranh giới header | dữ liệu:</text>
+<text class="m" x="690" y="569" font-size="11">header đọc lùi, dữ liệu đọc tiến.</text>
+<text class="m" x="24" y="588" font-size="11.5">Số liệu directory lấy từ lab trên MySQL 8.0.46: bảng 12 hàng, khoá 10…120, page gốc clustered index có 4 slot.</text>
+</svg>

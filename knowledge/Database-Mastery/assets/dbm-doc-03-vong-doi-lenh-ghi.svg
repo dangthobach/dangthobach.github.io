@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Vòng đời một lệnh ghi w majority</title><desc>Primary ghi dữ liệu và oplog, secondary kéo oplog, ghi và journal, báo vị trí, primary nâng commit point rồi trả lời client</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Vòng đời một lệnh ghi với w: &quot;majority&quot; (nhân bản kiểu kéo)</text>
+<rect class="gray" x="24" y="150" width="110" height="60" rx="8"/>
+<text class="s c" x="79" y="175.6" font-size="12.5">Client</text>
+<text class="m c" x="79" y="193.1" font-size="12.5">insert</text>
+<rect class="blue" x="180" y="70" width="300" height="250" rx="8"/>
+<text class="b c" x="330" y="94" font-size="13.5">PRIMARY</text>
+<rect class="white" x="196" y="110" width="268" height="56" rx="8"/>
+<text class="s c" x="330" y="133.7">Một transaction storage:</text>
+<text class="m c" x="330" y="150.7">ghi tài liệu + index + 1 entry oplog</text>
+<rect class="white" x="196" y="184" width="268" height="44" rx="8"/>
+<text class="s c" x="330" y="210.2">Journal sync (j: true ngầm định)</text>
+<rect class="green" x="196" y="248" width="268" height="56" rx="8"/>
+<text class="s c" x="330" y="271.7">Nâng majority commit point</text>
+<text class="m c" x="330" y="288.7">khi đa số đã ghi bền entry</text>
+<rect class="purple" x="560" y="70" width="376" height="250" rx="8"/>
+<text class="b c" x="748" y="94" font-size="13.5">SECONDARY (mỗi node)</text>
+<rect class="white" x="576" y="110" width="344" height="44" rx="8"/>
+<text class="s c" x="748" y="136.2">OplogFetcher: cursor chờ sẵn trên sync source</text>
+<rect class="white" x="576" y="166" width="344" height="44" rx="8"/>
+<text class="s c" x="748" y="192.2">OplogWriter: ghi vào oplog.rs + journal</text>
+<rect class="white" x="576" y="222" width="344" height="44" rx="8"/>
+<text class="s c" x="748" y="248.2">Báo vị trí: replSetUpdatePosition</text>
+<rect class="amber" x="576" y="276" width="344" height="36" rx="8"/>
+<text class="s c" x="748" y="298.2">OplogApplier: áp dụng theo lô, song song</text>
+<line x1="134" y1="170" x2="194" y2="140" marker-end="url(#a)"/>
+<circle class="tblue" cx="160" cy="146" r="10"/>
+<text class="w b c" x="160" y="150" font-size="11.5">1</text>
+<line x1="330" y1="166" x2="330" y2="182" marker-end="url(#a)"/>
+<circle class="tblue" cx="350" cy="175" r="10"/>
+<text class="w b c" x="350" y="179" font-size="11.5">2</text>
+<line x1="464" y1="132" x2="574" y2="132" marker-end="url(#a)"/>
+<text class="m c" x="519" y="124" font-size="11.5">kéo oplog</text>
+<circle class="tblue" cx="520" cy="146" r="10"/>
+<text class="w b c" x="520" y="150" font-size="11.5">3</text>
+<line x1="748" y1="154" x2="748" y2="164" marker-end="url(#a)"/>
+<circle class="tblue" cx="770" cy="160" r="10"/>
+<text class="w b c" x="770" y="164" font-size="11.5">4</text>
+<line x1="574" y1="244" x2="466" y2="270" marker-end="url(#a)"/>
+<text class="m c" x="520" y="247" font-size="11.5">đã ghi tới ts X</text>
+<circle class="tblue" cx="520" cy="272" r="10"/>
+<text class="w b c" x="520" y="276" font-size="11.5">5</text>
+<line x1="194" y1="286" x2="134" y2="200" marker-end="url(#a)"/>
+<circle class="tblue" cx="152" cy="254" r="10"/>
+<text class="w b c" x="152" y="258" font-size="11.5">6</text>
+<line x1="748" y1="266" x2="748" y2="274" marker-end="url(#a)"/>
+<circle class="tblue" cx="770" cy="271" r="10"/>
+<text class="w b c" x="770" y="275" font-size="11.5">7</text>
+<rect class="white" x="24" y="340" width="912" height="144" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="40" y="364" font-size="13">Ba điều dễ bỏ sót</text>
+<text class="m" x="40" y="388">• Bước 6 xảy ra TRƯỚC bước 7 (từ 8.0): client nhận OK khi đa số đã GHI BỀN entry vào oplog, chưa chắc đã ÁP DỤNG.</text>
+<text class="m" x="40" y="408">   Đọc secondary ngay sau đó có thể chưa thấy dữ liệu, trừ khi dùng causally consistent session.</text>
+<text class="m" x="40" y="432">• Secondary tự chọn sync source (có thể là secondary khác: chaining); primary không đẩy và không chờ từng node.</text>
+<text class="m" x="40" y="456">• Commit point chỉ tiến; secondary biết nó qua heartbeat (mỗi 2 giây) và metadata đi kèm dữ liệu oplog.</text>
+</svg>

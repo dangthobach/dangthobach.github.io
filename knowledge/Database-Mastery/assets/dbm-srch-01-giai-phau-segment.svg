@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Giải phẫu một segment Lucene</title><desc>Đường tra một term qua term index, term dictionary, posting list và các cấu trúc theo docID</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Một segment = nhiều file bất biến; tra term đi từ trái sang phải</text>
+<text class="m b" x="24" y="64" font-size="11.5">A. ĐƯỜNG TÌM KIẾM: term → docID</text>
+<rect class="gray" x="24" y="78" width="120" height="56" rx="8"/>
+<text class="s c" x="84" y="101.7">Truy vấn</text>
+<text class="m c" x="84" y="118.7">title:hop</text>
+<rect class="purple" x="180" y="78" width="170" height="150" rx="8"/>
+<text class="b c" x="265" y="98" font-size="13">Term index (.tip)</text>
+<text class="m c" x="265" y="114" font-size="11">trie tiền tố, nhỏ, tra trước</text>
+<text class="k" x="196" y="140" font-size="11.5">h → ho → khối #7</text>
+<text class="k" x="196" y="160" font-size="11.5">g → khối #3</text>
+<text class="k" x="196" y="180" font-size="11.5">z → không có</text>
+<text class="m c" x="265" y="212" font-size="10.5">biết sớm term không tồn tại</text>
+<rect class="blue" x="386" y="78" width="200" height="150" rx="8"/>
+<text class="b c" x="486" y="98" font-size="13">Term dictionary (.tim)</text>
+<text class="m c" x="486" y="114" font-size="11">khối 25–48 term đã sắp</text>
+<rect class="white" x="398" y="124" width="176" height="24" rx="4" stroke-width="1"/>
+<text class="k" x="408" y="141" font-size="11.5">hoa</text>
+<text class="m k" x="470" y="141" font-size="11">df=1</text>
+<rect class="white" x="398" y="154" width="176" height="24" rx="4" stroke-width="1"/>
+<text class="k" x="408" y="171" font-size="11.5">hop</text>
+<text class="m k" x="470" y="171" font-size="11">df=2 → fp</text>
+<rect class="white" x="398" y="184" width="176" height="24" rx="4" stroke-width="1"/>
+<text class="k" x="408" y="201" font-size="11.5">hot</text>
+<text class="m k" x="470" y="201" font-size="11">df=5 → fp</text>
+<rect class="green" x="622" y="78" width="314" height="150" rx="8"/>
+<text class="b c" x="779" y="98" font-size="13">Posting list (.doc, .pos)</text>
+<text class="m c" x="779" y="114" font-size="11">docID tăng dần, nén theo khối 256</text>
+<rect class="white" x="636" y="126" width="286" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="646" y="144" font-size="11.5">docID:  0, 2</text>
+<rect class="white" x="636" y="158" width="286" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="646" y="176" font-size="11.5">freq:   1, 1</text>
+<rect class="white" x="636" y="190" width="286" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="646" y="208" font-size="11.5">vị trí: [0], [0]   (file .pos)</text>
+<line x1="144" y1="106" x2="178" y2="106" marker-end="url(#a)"/>
+<circle class="tblue" cx="161" cy="90" r="10"/>
+<text class="w b c" x="161" y="94" font-size="11.5">1</text>
+<line x1="350" y1="150" x2="384" y2="150" marker-end="url(#a)"/>
+<circle class="tblue" cx="367" cy="134" r="10"/>
+<text class="w b c" x="367" y="138" font-size="11.5">2</text>
+<line x1="586" y1="150" x2="620" y2="150" marker-end="url(#a)"/>
+<circle class="tblue" cx="603" cy="134" r="10"/>
+<text class="w b c" x="603" y="138" font-size="11.5">3</text>
+<text class="m b" x="24" y="262" font-size="11.5">B. CẤU TRÚC THEO docID: docID → dữ liệu (dùng sau khi đã có danh sách docID)</text>
+<rect class="red" x="24" y="276" width="216" height="176" rx="8"/>
+<text class="b c" x="132" y="298" font-size="13">Live docs (.liv)</text>
+<rect class="white" x="36" y="310" width="192" height="22" rx="4" stroke-width="1"/>
+<text x="44" y="326" font-size="11">bitset: 1 = còn sống</text>
+<rect class="white" x="36" y="338" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="44" y="354" font-size="11">doc 0: 0  (đã xoá)</text>
+<rect class="white" x="36" y="366" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="44" y="382" font-size="11">doc 1: 1</text>
+<rect class="white" x="36" y="394" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="44" y="410" font-size="11">doc 2: 1</text>
+<text class="m c" x="132" y="442" font-size="11">lọc doc đã xoá khi đọc</text>
+<rect class="amber" x="256" y="276" width="216" height="176" rx="8"/>
+<text class="b c" x="364" y="298" font-size="13">Norms (.nvd)</text>
+<rect class="white" x="268" y="310" width="192" height="22" rx="4" stroke-width="1"/>
+<text x="276" y="326" font-size="11">1 byte / doc / field</text>
+<rect class="white" x="268" y="338" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="276" y="354" font-size="11">doc 0: 4</text>
+<rect class="white" x="268" y="366" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="276" y="382" font-size="11">doc 1: 4</text>
+<rect class="white" x="268" y="394" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="276" y="410" font-size="11">doc 2: 5</text>
+<text class="m c" x="364" y="442" font-size="11">độ dài field cho BM25</text>
+<rect class="blue" x="488" y="276" width="216" height="176" rx="8"/>
+<text class="b c" x="596" y="298" font-size="13">Doc values (.dvd)</text>
+<rect class="white" x="500" y="310" width="192" height="22" rx="4" stroke-width="1"/>
+<text x="508" y="326" font-size="11">cột: docID → giá trị</text>
+<rect class="white" x="500" y="338" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="508" y="354" font-size="11">status: ord 0,1,0</text>
+<rect class="white" x="500" y="366" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="508" y="382" font-size="11">amount: 100,200,300</text>
+<rect class="white" x="500" y="394" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="508" y="410" font-size="11">từ điển: NEW, REVIEW</text>
+<text class="m c" x="596" y="442" font-size="11">sort, aggregation, script</text>
+<rect class="purple" x="720" y="276" width="216" height="176" rx="8"/>
+<text class="b c" x="828" y="298" font-size="13">Stored fields (.fdt)</text>
+<rect class="white" x="732" y="310" width="192" height="22" rx="4" stroke-width="1"/>
+<text x="740" y="326" font-size="11">hàng: khối nén LZ4</text>
+<rect class="white" x="732" y="338" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="740" y="354" font-size="11">doc 0: {_source…}</text>
+<rect class="white" x="732" y="366" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="740" y="382" font-size="11">doc 1: {_source…}</text>
+<rect class="white" x="732" y="394" width="192" height="22" rx="4" stroke-width="1"/>
+<text class="k" x="740" y="410" font-size="11">doc 2: {_source…}</text>
+<text class="m c" x="828" y="442" font-size="11">trả _source ở pha fetch</text>
+<line x1="779" y1="228" x2="779" y2="262" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text class="m c" x="868" y="250" font-size="11">danh sách docID</text>
+<rect class="white" x="24" y="470" width="912" height="72" rx="8"/>
+<text class="b" x="40" y="492" font-size="12.5">Bất biến của segment</text>
+<text class="m" x="40" y="512" font-size="11.5">• File segment không bao giờ bị sửa sau khi ghi. Ngoại lệ duy nhất về mặt logic: file .liv mới (thế hệ _N) được ghi thêm khi có xoá.</text>
+<text class="m" x="40" y="530" font-size="11.5">• docID là số thứ tự 0…maxDoc−1 trong segment, không phải _id của ứng dụng; nó đổi sau mỗi lần merge.</text>
+</svg>

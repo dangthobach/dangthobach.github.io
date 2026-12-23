@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đồ thị phân tán: edge cut và ba kiến trúc</title><desc>Cạnh bị cắt giữa hai phân mảnh và cách JanusGraph, Dgraph, Neptune tổ chức dữ liệu</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="540" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Phân mảnh đồ thị: mỗi cạnh bị cắt là một lượt gọi mạng</text>
+<rect class="white" x="16" y="52" width="928" height="190" rx="8"/>
+<text class="b" x="32" y="76" font-size="13">A. Bài toán edge cut</text>
+<rect class="blue" x="40" y="92" width="250" height="136" rx="10" stroke-dasharray="5 4"/>
+<text class="tblue b" x="60" y="110" font-size="11.5">phân mảnh 1</text>
+<rect class="amber" x="330" y="92" width="250" height="136" rx="10" stroke-dasharray="5 4"/>
+<text class="tamber b" x="350" y="110" font-size="11.5">phân mảnh 2</text>
+<circle class="white" cx="90" cy="150" r="13"/>
+<text class="s c" x="90" y="154">a</text>
+<circle class="white" cx="170" cy="130" r="13"/>
+<text class="s c" x="170" y="134">b</text>
+<circle class="white" cx="180" cy="200" r="13"/>
+<text class="s c" x="180" y="204">c</text>
+<circle class="white" cx="250" cy="165" r="13"/>
+<text class="s c" x="250" y="169">d</text>
+<circle class="white" cx="380" cy="150" r="13"/>
+<text class="s c" x="380" y="154">e</text>
+<circle class="white" cx="460" cy="130" r="13"/>
+<text class="s c" x="460" y="134">f</text>
+<circle class="white" cx="450" cy="200" r="13"/>
+<text class="s c" x="450" y="204">g</text>
+<circle class="white" cx="540" cy="165" r="13"/>
+<text class="s c" x="540" y="169">h</text>
+<line x1="102.6" y1="146.8" x2="157.4" y2="133.2"/>
+<line x1="101.4" y1="156.3" x2="168.6" y2="193.7"/>
+<line x1="181.9" y1="135.2" x2="238.1" y2="159.8"/>
+<line x1="191.6" y1="194.2" x2="238.4" y2="170.8"/>
+<line x1="171.8" y1="142.9" x2="178.2" y2="187.1"/>
+<line x1="392.6" y1="146.8" x2="447.4" y2="133.2"/>
+<line x1="390.6" y1="157.6" x2="439.4" y2="192.4"/>
+<line x1="471.9" y1="135.2" x2="528.1" y2="159.8"/>
+<line x1="462.1" y1="195.3" x2="527.9" y2="169.7"/>
+<line x1="262.9" y1="163.5" x2="367.1" y2="151.5" style="stroke:#C2413B;stroke-width:2.2"/>
+<line x1="183.0" y1="130.0" x2="447.0" y2="130.0" style="stroke:#C2413B;stroke-width:2.2"/>
+<line x1="193.0" y1="200.0" x2="437.0" y2="200.0" style="stroke:#C2413B;stroke-width:2.2"/>
+<text x="610" y="112">• Cạnh đỏ nối hai máy: đi qua nó = một RPC.</text>
+<text x="610" y="134">• Traversal k hop có thể cần tới k vòng mạng,</text>
+<text x="622" y="150">mỗi vòng gửi cả frontier.</text>
+<text x="610" y="172">• Băm ngẫu nhiên ra p mảnh: kỳ vọng</text>
+<text class="tred s" x="622" y="188">(1 − 1/p) số cạnh bị cắt.</text>
+<text x="610" y="210">• Phân hoạch cân bằng cắt ít cạnh nhất: NP-khó.</text>
+<text x="610" y="228">• Supernode: đặt ở đâu cũng cắt phần lớn cạnh của nó.</text>
+<text class="b" x="32" y="268" font-size="13">B. Ba cách các hệ thống trả lời</text>
+<rect class="white" x="16" y="282" width="304" height="242" rx="8"/>
+<rect class="blue" x="16" y="282" width="304" height="32" rx="8"/>
+<text class="b c" x="168" y="303" font-size="13.5">JanusGraph</text>
+<text x="32" y="336">Lớp đồ thị trên kho Bigtable-style</text>
+<text x="32" y="357">Mỗi vertex = 1 hàng; mỗi cạnh,</text>
+<text x="32" y="378">mỗi thuộc tính = 1 cell</text>
+<text x="32" y="399">Cạnh lưu 2 lần (mỗi đầu một bản)</text>
+<text x="32" y="420">Cell sắp theo label + sort key</text>
+<text x="32" y="441">Phân mảnh mặc định: ngẫu nhiên</text>
+<rect class="blue" x="32" y="474" width="272" height="34" rx="6"/>
+<text class="tblue b c" x="168" y="496">Chia theo vertex ⇒ edge cut</text>
+<rect class="white" x="328" y="282" width="304" height="242" rx="8"/>
+<rect class="green" x="328" y="282" width="304" height="32" rx="8"/>
+<text class="b c" x="480" y="303" font-size="13.5">Dgraph</text>
+<text x="344" y="336">Phân mảnh theo PREDICATE</text>
+<text x="344" y="357">Mỗi predicate thuộc một nhóm Alpha</text>
+<text x="344" y="378">Mỗi nhóm là một nhóm Raft</text>
+<text x="344" y="399">Zero: cấp timestamp, UID, cân bằng</text>
+<text x="344" y="420">N hop ⇒ N lượt mạng,</text>
+<text x="344" y="441">không phụ thuộc số node</text>
+<rect class="green" x="344" y="474" width="272" height="34" rx="6"/>
+<text class="tgreen b c" x="480" y="496">Chia theo loại cạnh (predicate)</text>
+<rect class="white" x="640" y="282" width="304" height="242" rx="8"/>
+<rect class="purple" x="640" y="282" width="304" height="32" rx="8"/>
+<text class="b c" x="792" y="303" font-size="13.5">Amazon Neptune</text>
+<text x="656" y="336">Không phân mảnh dữ liệu</text>
+<text x="656" y="357">1 writer + tới 15 read replica</text>
+<text x="656" y="378">Chung một cluster volume: 6 bản</text>
+<text x="656" y="399">sao ở 3 AZ, ghi cần 4/6</text>
+<text x="656" y="420">Dữ liệu là quad S P O G,</text>
+<text x="656" y="441">3 index: SPOG, POGS, GPSO</text>
+<rect class="purple" x="656" y="474" width="272" height="34" rx="6"/>
+<text class="tpurple b c" x="792" y="496">Tránh cắt: scale-up + replica</text>
+</svg>

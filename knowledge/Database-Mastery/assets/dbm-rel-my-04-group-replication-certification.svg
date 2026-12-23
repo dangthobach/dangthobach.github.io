@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Group Replication: certification và quorum</title><desc>Hai transaction đồng thời ở hai thành viên sửa cùng một hàng; thứ tự toàn cục quyết định bên nào thắng</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Group Replication: thực thi lạc quan, đồng thuận thứ tự, rồi certification</text>
+<rect class="blue" x="40" y="54" width="220" height="30" rx="6"/>
+<text class="b c" x="150" y="74" font-size="12.5">Thành viên 1</text>
+<line x1="150" y1="84" x2="150" y2="330" style="stroke:#9AA5B1;stroke-dasharray:4 3"/>
+<rect class="purple" x="370" y="54" width="220" height="30" rx="6"/>
+<text class="b c" x="480" y="74" font-size="12.5">Nhóm (XCom/Paxos)</text>
+<line x1="480" y1="84" x2="480" y2="330" style="stroke:#9AA5B1;stroke-dasharray:4 3"/>
+<rect class="green" x="700" y="54" width="220" height="30" rx="6"/>
+<text class="b c" x="810" y="74" font-size="12.5">Thành viên 2</text>
+<line x1="810" y1="84" x2="810" y2="330" style="stroke:#9AA5B1;stroke-dasharray:4 3"/>
+<rect class="white" x="50" y="98" width="200" height="44" rx="8"/>
+<text class="s c" x="150" y="115.8" font-size="11.5">T1: UPDATE acct id=2</text>
+<text class="m c" x="150" y="132.3" font-size="11.5">chạy cục bộ, khoá cục bộ</text>
+<rect class="white" x="710" y="98" width="200" height="44" rx="8"/>
+<text class="s c" x="810" y="115.8" font-size="11.5">T2: UPDATE acct id=2</text>
+<text class="m c" x="810" y="132.3" font-size="11.5">chạy cục bộ, KHÔNG chờ T1</text>
+<line x1="250" y1="170" x2="378" y2="170" marker-end="url(#a)"/>
+<text class="m c" x="314" y="164" font-size="11.5">COMMIT: gửi write set</text>
+<line x1="710" y1="186" x2="582" y2="186" marker-end="url(#a)"/>
+<text class="m c" x="646" y="202" font-size="11.5">COMMIT: gửi write set</text>
+<rect class="purple" x="380" y="156" width="200" height="44" rx="8"/>
+<text class="s c" x="480" y="173.8" font-size="11.5">Xếp thứ tự toàn cục</text>
+<text class="m c" x="480" y="190.3" font-size="11.5">T1 trước, T2 sau (đa số đồng ý)</text>
+<line x1="380" y1="228" x2="252" y2="228" marker-end="url(#a)"/>
+<line x1="580" y1="228" x2="708" y2="228" marker-end="url(#a)"/>
+<text class="m c" x="480" y="222" font-size="11">mọi thành viên nhận CÙNG thứ tự</text>
+<rect class="green" x="50" y="214" width="200" height="40" rx="8"/>
+<text class="s c" x="150" y="229.8" font-size="11.5">Certify T1: không xung đột</text>
+<text class="m c" x="150" y="246.3" font-size="11.5">→ COMMIT</text>
+<rect class="green" x="710" y="214" width="200" height="40" rx="8"/>
+<text class="s c" x="810" y="229.8" font-size="11.5">Certify T1 → áp T1</text>
+<text class="m c" x="810" y="246.3" font-size="11.5">(transaction từ xa)</text>
+<rect class="gray" x="50" y="272" width="200" height="40" rx="8"/>
+<text class="s c" x="150" y="287.8" font-size="11.5">Certify T2: hàng id=2 đã bị T1</text>
+<text class="m c" x="150" y="304.3" font-size="11.5">sửa sau snapshot của T2 → bỏ</text>
+<rect class="red" x="710" y="272" width="200" height="40" rx="8"/>
+<text class="s c" x="810" y="287.8" font-size="11.5">Certify T2: xung đột</text>
+<text class="m c" x="810" y="304.3" font-size="11.5">→ ROLLBACK, lỗi 3101</text>
+<text class="tpurple s c" x="480" y="292" font-size="11.5">“first committer wins” phân tán</text>
+<rect class="white" x="24" y="346" width="560" height="140" rx="8"/>
+<text class="b" x="38" y="368" font-size="12.5">Lab (8.0.46, 3 thành viên, chế độ multi-primary, 30 lần thử)</text>
+<text x="38" y="388" font-size="11.5">• Lần nào cũng đúng MỘT bên commit; giá trị cuối giống nhau trên cả 3 thành viên.</text>
+<text x="38" y="407" font-size="11.5">• 25 lần: bên thua nhận lỗi 3101 lúc COMMIT (count_conflicts_detected = 25).</text>
+<text x="38" y="426" font-size="11.5">• 5 lần: bên thua nhận lỗi 1180 “Lock deadlock” — transaction từ xa được áp trước</text>
+<text x="38" y="445" font-size="11.5">   và giật khoá của transaction cục bộ chưa kịp gửi đi.</text>
+<text x="38" y="464" font-size="11.5">• Cả hai UPDATE đều chạy xong tức thì: không có khoá hàng xuyên thành viên.</text>
+<rect class="white" x="604" y="346" width="332" height="140" rx="8"/>
+<text class="b" x="618" y="368" font-size="12.5">Quorum: cần đa số thành viên</text>
+<text class="b" x="628" y="390" font-size="11.5">Số thành viên</text>
+<text class="b" x="770" y="390" font-size="11.5">Đa số</text>
+<text class="b" x="840" y="390" font-size="11.5">Chịu được</text>
+<text x="628" y="410" font-size="11.5">3</text>
+<text x="770" y="410" font-size="11.5">2</text>
+<text x="840" y="410" font-size="11.5">1 lỗi</text>
+<text x="628" y="430" font-size="11.5">5</text>
+<text x="770" y="430" font-size="11.5">3</text>
+<text x="840" y="430" font-size="11.5">2 lỗi</text>
+<text x="628" y="450" font-size="11.5">7</text>
+<text x="770" y="450" font-size="11.5">4</text>
+<text x="840" y="450" font-size="11.5">3 lỗi</text>
+<text class="tred s" x="618" y="476" font-size="11.5">Mất đa số: nhóm ĐỨNG, phải can thiệp tay</text>
+</svg>

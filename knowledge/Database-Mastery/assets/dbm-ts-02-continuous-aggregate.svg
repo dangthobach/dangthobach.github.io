@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Continuous aggregate</title><desc>Hypertable gốc, watermark, hypertable vật chất hoá và việc nối hai nhánh khi bật real-time aggregation</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="480" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Continuous aggregate: phần đã vật chất hoá + phần tính tại chỗ, ngăn bởi watermark</text>
+<text class="m b" x="24" y="66" font-size="11">TRỤC THỜI GIAN CỦA HYPERTABLE GỐC</text>
+<rect class="green" x="24" y="76" width="620" height="56" rx="6"/>
+<text class="s c" x="334" y="100" font-size="12.5">đã vật chất hoá (bucket đầy đủ)</text>
+<text class="m c" x="334" y="120" font-size="11.5">01-12 … 06-12</text>
+<rect class="amber" x="648" y="76" width="288" height="56" rx="6"/>
+<text class="s c" x="792" y="100" font-size="12.5">chưa vật chất hoá</text>
+<text class="m c" x="792" y="120" font-size="11.5">07-12 … bây giờ</text>
+<line x1="646" y1="62" x2="646" y2="146" style="stroke:#C2413B;stroke-width:2.5"/>
+<text class="tred b c" x="646" y="160" font-size="11.5">watermark của cagg (07-12 00:00)</text>
+<rect class="green" x="24" y="196" width="280" height="62" rx="8"/>
+<text class="s c" x="164" y="214.5" font-size="11.5">Hypertable vật chất hoá</text>
+<text class="m c" x="164" y="231" font-size="11.5">_materialized_hypertable_3</text>
+<text class="m c" x="164" y="247.5" font-size="11.5">7200 hàng (bucket, device_id, n, s, mn, mx)</text>
+<rect class="amber" x="656" y="196" width="280" height="62" rx="8"/>
+<text class="s c" x="796" y="214.5" font-size="11.5">Truy vấn tổng hợp tại chỗ</text>
+<text class="m c" x="796" y="231" font-size="11.5">GROUP BY time_bucket trên</text>
+<text class="m c" x="796" y="247.5" font-size="11.5">các chunk gốc sau watermark</text>
+<line x1="164" y1="134" x2="164" y2="194" marker-end="url(#a)"/>
+<line x1="796" y1="134" x2="796" y2="194" marker-end="url(#a)"/>
+<rect class="blue" x="360" y="290" width="240" height="56" rx="8"/>
+<text class="s c" x="480" y="313.7">View cond_hourly</text>
+<text class="m c" x="480" y="330.7">materialized_only = false: nối hai nhánh</text>
+<line x1="306" y1="240" x2="420" y2="288" marker-end="url(#a)"/>
+<line x1="654" y1="240" x2="540" y2="288" marker-end="url(#a)"/>
+<text class="m c" x="480" y="366" font-size="11.5">Mặc định từ 2.13: materialized_only = true, view chỉ đọc nhánh trái.</text>
+<rect class="white" x="24" y="384" width="912" height="80" rx="8"/>
+<text class="b" x="40" y="408" font-size="13">Dữ liệu đến trễ (trước watermark)</text>
+<rect class="white" x="40" y="420" width="200" height="30" rx="5"/>
+<circle class="tpurple" cx="56" cy="435" r="10"/>
+<text class="w b c" x="56" y="439" font-size="11.5">1</text>
+<text x="72" y="439" font-size="11.5">INSERT vào 05-12 03:10</text>
+<rect class="white" x="256" y="420" width="308" height="30" rx="5"/>
+<circle class="tpurple" cx="272" cy="435" r="10"/>
+<text class="w b c" x="272" y="439" font-size="11.5">2</text>
+<text x="288" y="439" font-size="11.5">ghi (min, max) thời gian vào invalidation log</text>
+<rect class="white" x="580" y="420" width="340" height="30" rx="5"/>
+<circle class="tpurple" cx="596" cy="435" r="10"/>
+<text class="w b c" x="596" y="439" font-size="11.5">3</text>
+<text x="612" y="439" font-size="11.5">refresh: chỉ tính lại bucket 03:00 của 05-12</text>
+<line x1="242" y1="435" x2="254" y2="435" marker-end="url(#a)"/>
+<line x1="566" y1="435" x2="578" y2="435" marker-end="url(#a)"/>
+</svg>

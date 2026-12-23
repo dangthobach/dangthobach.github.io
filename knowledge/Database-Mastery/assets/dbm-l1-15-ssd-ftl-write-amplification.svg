@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>SSD: FTL, garbage collection và write amplification</title><desc>Ánh xạ logic sang vật lý, khối xoá có trang hợp lệ và trang cũ, GC chép trang rồi xoá khối</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="470" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">SSD không ghi đè: FTL, garbage collection và write amplification</text>
+<rect class="white" x="24" y="52" width="284" height="330" rx="8"/>
+<text class="b" x="40" y="76" font-size="12.5">1. Ghi đè = ghi chỗ mới + đổi bản đồ</text>
+<rect class="gray" x="40" y="90" width="110" height="40" rx="8"/>
+<text class="s c" x="95" y="105.8" font-size="11.5">Host ghi lại</text>
+<text class="m c" x="95" y="122.3" font-size="11.5">LBA 7</text>
+<line x1="150" y1="110" x2="178" y2="110" marker-end="url(#a)"/>
+<rect class="purple" x="180" y="90" width="112" height="40" rx="8"/>
+<text class="s c" x="236" y="105.8" font-size="11">FTL</text>
+<text class="m c" x="236" y="121.8" font-size="11">bản đồ LBA → trang</text>
+<rect class="blue" x="40" y="150" width="252" height="104" rx="6"/>
+<text class="b c" x="166" y="168" font-size="10.5">Khối xoá A (muốn ghi lại phải xoá cả khối)</text>
+<rect class="green" x="50" y="178" width="72" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="86" y="196" font-size="10.5">LBA 3</text>
+<rect class="red" x="130" y="178" width="72" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="166" y="196" font-size="10.5">LBA 7</text>
+<rect class="green" x="210" y="178" width="72" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="246" y="196" font-size="10.5">LBA 9</text>
+<rect class="green" x="50" y="214" width="72" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="86" y="232" font-size="10.5">LBA 7&#x27;</text>
+<rect class="white" x="130" y="214" width="72" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="166" y="232" font-size="10.5">trống</text>
+<rect class="white" x="210" y="214" width="72" height="28" rx="4" stroke-width="1"/>
+<text class="c k" x="246" y="232" font-size="10.5">trống</text>
+<text class="m" x="40" y="276" font-size="11.5">Trang cũ của LBA 7 thành “stale” (đỏ).</text>
+<text class="m" x="40" y="294" font-size="11.5">Không xoá lẻ một trang được: đơn vị xoá</text>
+<text class="m" x="40" y="312" font-size="11.5">là cả khối, lớn hơn trang rất nhiều.</text>
+<text x="40" y="340" font-size="11">Trang: đơn vị đọc/ghi (thường 4–8 kB).</text>
+<text x="40" y="358" font-size="11">Khối xoá: gồm nhiều trang.</text>
+<rect class="white" x="320" y="52" width="330" height="330" rx="8"/>
+<text class="b" x="336" y="76" font-size="12.5">2. Garbage collection lấy lại chỗ</text>
+<rect class="red" x="336" y="90" width="140" height="150" rx="6"/>
+<text class="b c" x="406" y="108" font-size="10.5">Khối B (nạn nhân)</text>
+<rect class="green" x="346" y="118" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="374" y="137" font-size="10.5">sống</text>
+<rect class="red" x="408" y="118" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="436" y="137" font-size="10.5">stale</text>
+<rect class="red" x="346" y="156" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="374" y="175" font-size="10.5">stale</text>
+<rect class="green" x="408" y="156" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="436" y="175" font-size="10.5">sống</text>
+<rect class="red" x="346" y="194" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="374" y="213" font-size="10.5">stale</text>
+<rect class="green" x="408" y="194" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="436" y="213" font-size="10.5">sống</text>
+<rect class="green" x="494" y="90" width="140" height="150" rx="6"/>
+<text class="b c" x="564" y="108" font-size="10.5">Khối C (đã xoá sẵn)</text>
+<rect class="green" x="504" y="118" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="532" y="137" font-size="10.5">sống</text>
+<rect class="green" x="566" y="118" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="594" y="137" font-size="10.5">sống</text>
+<rect class="green" x="504" y="156" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="532" y="175" font-size="10.5">sống</text>
+<rect class="white" x="566" y="156" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="594" y="175" font-size="10.5">trống</text>
+<rect class="white" x="504" y="194" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="532" y="213" font-size="10.5">trống</text>
+<rect class="white" x="566" y="194" width="56" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="594" y="213" font-size="10.5">trống</text>
+<line x1="476" y1="165" x2="492" y2="165" marker-end="url(#a)"/>
+<text x="336" y="264" font-size="11.5">a) chép 3 trang còn sống từ B sang C</text>
+<text x="336" y="282" font-size="11.5">b) xoá cả khối B, B thành khối trống</text>
+<text class="m" x="336" y="308" font-size="11.5">3 lần ghi flash này không do host yêu cầu.</text>
+<text class="m" x="336" y="326" font-size="11.5">Ổ càng đầy, khối nạn nhân càng nhiều trang</text>
+<text class="m" x="336" y="344" font-size="11.5">sống, GC càng phải chép nhiều.</text>
+<text class="s" x="336" y="368" font-size="11">TRIM báo cho ổ trang nào host đã bỏ.</text>
+<rect class="white" x="662" y="52" width="274" height="330" rx="8"/>
+<text class="b" x="678" y="76" font-size="12.5">3. Phép tính</text>
+<rect class="amber" x="678" y="90" width="242" height="62" rx="6"/>
+<text class="b c" x="799" y="112">WA = byte ghi vào flash</text>
+<text class="b c" x="799" y="132">÷ byte host yêu cầu ghi</text>
+<text class="m" x="678" y="176" font-size="11.5">Host ghi 3 trang mới vào chỗ B giải phóng.</text>
+<text class="m" x="678" y="195" font-size="11.5">Flash đã ghi 3 (host) + 3 (GC chép) = 6.</text>
+<text class="s" x="678" y="214" font-size="11.5">WA = 6 ÷ 3 = 2.</text>
+<text class="m" x="678" y="252" font-size="11.5">Nếu B chỉ còn 1 trang sống:</text>
+<text class="s" x="678" y="271" font-size="11.5">WA = (5 + 1) ÷ 5 = 1,2.</text>
+<text class="m" x="678" y="309" font-size="11.5">Ghi tuần tự làm cả khối stale cùng lúc</text>
+<text class="m" x="678" y="328" font-size="11.5">→ GC gần như không phải chép.</text>
+<rect class="gray" x="24" y="398" width="912" height="56" rx="8"/>
+<text x="40" y="420" font-size="11.5">Hệ quả cho database: ghi ngẫu nhiên các page nhỏ rải khắp ổ là mẫu tải tệ nhất cho WA; ghi nối đuôi (WAL, SSTable của LSM) là tốt nhất.</text>
+<text x="40" y="440" font-size="11.5">Độ trễ ghi của SSD dao động theo GC: một ổ gần đầy và không được TRIM có thể chậm đi rõ rệt dù tải không đổi.</text>
+</svg>

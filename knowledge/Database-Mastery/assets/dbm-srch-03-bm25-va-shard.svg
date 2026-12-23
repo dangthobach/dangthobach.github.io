@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>BM25 và điểm khác nhau giữa các shard</title><desc>Ba thành phần của BM25, đường bão hoà tần suất, và cùng một tài liệu nhận điểm khác nhau ở hai shard</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">BM25: ba thành phần, và vì sao cùng một tài liệu có điểm khác nhau ở hai shard</text>
+<rect class="white" x="24" y="52" width="912" height="74" rx="8"/>
+<text class="s c k" x="480" y="80" font-size="14">score(q, d) = Σ theo term t:  idf(t) × f / ( f + k1 × (1 − b + b × dl / avgdl) )</text>
+<text class="m c k" x="480" y="106" font-size="11.5">idf(t) = ln(1 + (N − n + 0.5) / (n + 0.5))  ·  f = số lần t xuất hiện trong d  ·  mặc định k1 = 1.2, b = 0.75</text>
+<rect class="white" x="24" y="142" width="300" height="236" rx="8"/>
+<text class="tblue b" x="40" y="164" font-size="12.5">1. Tần suất bão hoà</text>
+<line x1="64" y1="340" x2="294" y2="340"/><line x1="64" y1="340" x2="64" y2="194"/>
+<line x1="64" y1="200" x2="294" y2="200" stroke-dasharray="4 3" style="stroke:#9AA5B1"/>
+<polyline points="64.0,340.0 69.0,315.9 74.0,298.8 79.0,286.2 84.0,276.4 89.0,268.6 94.0,262.2 99.0,256.9 104.0,252.5 109.0,248.7 114.0,245.4 119.0,242.5 124.0,240.0 129.0,237.8 134.0,235.7 139.0,233.9 144.0,232.3 149.0,230.8 154.0,229.5 159.0,228.2 164.0,227.1 169.0,226.0 174.0,225.1 179.0,224.2 184.0,223.3 189.0,222.6 194.0,221.8 199.0,221.1 204.0,220.5 209.0,219.9 214.0,219.3 219.0,218.8 224.0,218.3 229.0,217.8 234.0,217.3 239.0,216.9 244.0,216.5 249.0,216.1 254.0,215.7 259.0,215.3 264.0,215.0 269.0,214.7 274.0,214.4 279.0,214.1 284.0,213.8 289.0,213.5 294.0,213.2" style="fill:none;stroke:#2F6FDE;stroke-width:2.5"/>
+<text class="m c" x="84" y="354" font-size="10.5">1</text>
+<text class="m c" x="104" y="354" font-size="10.5">2</text>
+<text class="m c" x="164" y="354" font-size="10.5">5</text>
+<text class="m c" x="264" y="354" font-size="10.5">10</text>
+<text class="m c" x="244" y="368" font-size="10.5">f (số lần xuất hiện)</text>
+<text class="m c" x="94" y="194" font-size="10.5">trần = 1</text>
+<text class="c k" x="174" y="300" font-size="10.5">f=1 → 0.45   f=2 → 0.63</text>
+<text class="c k" x="174" y="316" font-size="10.5">f=10 → 0.89 (dl = avgdl)</text>
+<rect class="white" x="336" y="142" width="290" height="236" rx="8"/>
+<text class="tamber b" x="352" y="164" font-size="12.5">2. Chuẩn hoá theo độ dài</text>
+<text class="m" x="352" y="188" font-size="11.5">dl = số token của field trong doc</text>
+<text class="m" x="352" y="208" font-size="11.5">avgdl = sumTotalTermFreq / docCount</text>
+<text class="m" x="352" y="228" font-size="11.5">dl &gt; avgdl → mẫu số lớn hơn → điểm thấp</text>
+<text class="m" x="352" y="248" font-size="11.5">b = 0: bỏ chuẩn hoá độ dài</text>
+<text class="m" x="352" y="268" font-size="11.5">b = 1: chuẩn hoá hoàn toàn</text>
+<text x="352" y="308" font-size="11.5">Lab: cùng f = 1</text>
+<text class="k" x="352" y="328" font-size="11.5">  dl = 3, avgdl = 4.2 → tf = 0.515</text>
+<text class="k" x="352" y="348" font-size="11.5">  dl = 9, avgdl = 4.2 → tf = 0.310</text>
+<rect class="white" x="638" y="142" width="298" height="236" rx="8"/>
+<text class="tgreen b" x="654" y="164" font-size="12.5">3. Độ hiếm (idf)</text>
+<text class="m" x="654" y="188" font-size="11.5">N = số doc có field này</text>
+<text class="m" x="654" y="208" font-size="11.5">n = số doc chứa term</text>
+<text class="m" x="654" y="228" font-size="11.5">term hiếm → idf cao</text>
+<text class="k" x="654" y="268" font-size="11.5">N = 5, n = 2 → idf = 0.875</text>
+<text class="k" x="654" y="288" font-size="11.5">N = 5, n = 5 → idf = 0.087</text>
+<text class="tred s" x="654" y="328" font-size="11.5">N và n lấy từ thống kê CỦA TỪNG SHARD,</text>
+<text class="tred s" x="654" y="348" font-size="11.5">và vẫn đếm cả doc đã xoá chưa merge</text>
+<rect class="blue" x="24" y="394" width="446" height="110" rx="8"/>
+<text class="b" x="40" y="416" font-size="12.5">Shard A: 5 doc, 2 doc chứa “hop”</text>
+<text class="k" x="40" y="438" font-size="11.5">doc “hop dong vay”</text>
+<text class="m k" x="40" y="458" font-size="11.5">idf 0.875 × tf 0.515</text>
+<text class="tblue b" x="40" y="486" font-size="15">điểm = 0.4506</text>
+<rect class="amber" x="490" y="394" width="446" height="110" rx="8"/>
+<text class="b" x="506" y="416" font-size="12.5">Shard B: 5 doc, cả 5 doc chứa “hop”</text>
+<text class="k" x="506" y="438" font-size="11.5">doc “hop dong vay” (cùng nội dung)</text>
+<text class="m k" x="506" y="458" font-size="11.5">idf 0.087 × tf 0.488</text>
+<text class="tamber b" x="506" y="486" font-size="15">điểm = 0.0424</text>
+<text class="m" x="700" y="486" font-size="11">node điều phối gộp theo điểm thô</text>
+</svg>

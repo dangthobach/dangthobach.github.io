@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" width="960" height="580" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Soft parse, hard parse và adaptive cursor sharing</title><desc>Luồng parse: tìm parent cursor, child cursor; hard parse chạy optimizer; adaptive cursor sharing tạo nhiều child cursor cho các vùng selectivity khác nhau</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="580" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Từ câu SQL tới plan: soft parse, hard parse, bind peeking, adaptive cursor sharing</text>
+<rect class="gray" x="24" y="56" width="330" height="44" rx="8"/>
+<text class="s c" x="189" y="73.8" font-size="11.5">SELECT … WHERE status = :s</text>
+<text class="m c" x="189" y="90.3" font-size="11.5">văn bản giống hệt từng ký tự mới dùng chung</text>
+<rect class="blue" x="24" y="122" width="330" height="44" rx="8"/>
+<text class="s c" x="189" y="139.8" font-size="11.5">Parent cursor (theo văn bản SQL)</text>
+<text class="m c" x="189" y="156.3" font-size="11.5">tìm trong library cache</text>
+<rect class="blue" x="24" y="188" width="330" height="44" rx="8"/>
+<text class="s c" x="189" y="205.8" font-size="11.5">Có child cursor dùng được?</text>
+<text class="m c" x="189" y="222.3" font-size="11.5">cùng môi trường optimizer, kiểu bind, object</text>
+<line x1="189" y1="100" x2="189" y2="120" marker-end="url(#a)"/>
+<line x1="189" y1="166" x2="189" y2="186" marker-end="url(#a)"/>
+<rect class="green" x="24" y="268" width="150" height="56" rx="8"/>
+<text class="s c" x="99" y="291.7">SOFT PARSE</text>
+<text class="m c" x="99" y="308.7">dùng lại plan</text>
+<rect class="red" x="196" y="268" width="158" height="170" rx="8"/>
+<text class="b c" x="275" y="288">HARD PARSE</text>
+<text class="m c" x="275" y="310" font-size="11">transformer</text>
+<text class="m c" x="275" y="327" font-size="11">estimator</text>
+<text class="m c" x="275" y="344" font-size="11">(statistics + peek bind)</text>
+<text class="m c" x="275" y="361" font-size="11">plan generator</text>
+<text class="m c" x="275" y="378" font-size="11">→ child cursor mới</text>
+<text class="tred s c" x="275" y="418" font-size="11">tốn CPU + latch/mutex</text>
+<line x1="120" y1="232" x2="100" y2="266" marker-end="url(#a)"/>
+<text class="m c" x="94" y="251" font-size="11.5">có</text>
+<line x1="250" y1="232" x2="270" y2="266" marker-end="url(#a)"/>
+<text class="m c" x="282" y="251" font-size="11.5">không</text>
+<rect class="white" x="24" y="456" width="330" height="108" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="38" y="478" font-size="11.5">Literal (status = &#x27;NEW&#x27;, &#x27;DONE&#x27;…):</text>
+<text class="m" x="38" y="497" font-size="11.5">mỗi giá trị một parent cursor → hard parse liên tục.</text>
+<text x="38" y="516" font-size="11.5">Bind: một cursor, nhưng plan chốt theo giá trị</text>
+<text class="m" x="38" y="535" font-size="11.5">được peek ở lần hard parse đầu tiên.</text>
+<rect class="white" x="380" y="56" width="556" height="508" rx="8"/>
+<text class="b" x="396" y="78">Adaptive cursor sharing: cột status lệch (CANCELLED 0,1% · DONE 95%), có histogram</text>
+<rect class="purple" x="396" y="92" width="524" height="82" rx="8"/>
+<text class="b k" x="410" y="114">Lần 1  :s = &#x27;CANCELLED&#x27;</text>
+<text x="410" y="136" font-size="11.5">hard parse, peek thấy giá trị hiếm</text>
+<text class="m" x="410" y="156" font-size="11.5">child 0: INDEX RANGE SCAN · đánh dấu bind-sensitive</text>
+<line x1="658" y1="174" x2="658" y2="186" marker-end="url(#a)"/>
+<rect class="red" x="396" y="188" width="524" height="82" rx="8"/>
+<text class="b k" x="410" y="210">Lần 2  :s = &#x27;DONE&#x27;</text>
+<text x="410" y="232" font-size="11.5">vẫn dùng child 0 → đọc 95% bảng qua index, rất chậm</text>
+<text class="m" x="410" y="252" font-size="11.5">Oracle so thống kê thực thi, thấy lệch → cursor thành bind-aware</text>
+<line x1="658" y1="270" x2="658" y2="282" marker-end="url(#a)"/>
+<rect class="amber" x="396" y="284" width="524" height="82" rx="8"/>
+<text class="b k" x="410" y="306">Lần 3  :s = &#x27;DONE&#x27;</text>
+<text x="410" y="328" font-size="11.5">hard parse với giá trị mới</text>
+<text class="m" x="410" y="348" font-size="11.5">child 1: FULL TABLE SCAN · child 0 bị đánh dấu không dùng chung</text>
+<line x1="658" y1="366" x2="658" y2="378" marker-end="url(#a)"/>
+<rect class="green" x="396" y="380" width="524" height="82" rx="8"/>
+<text class="b k" x="410" y="402">Về sau  :s bất kỳ</text>
+<text x="410" y="424" font-size="11.5">tính selectivity của giá trị bind, so với khoảng đã lưu của từng child</text>
+<text class="m" x="410" y="444" font-size="11.5">trong khoảng → dùng child đó · ngoài khoảng → hard parse (trùng plan thì gộp)</text>
+<text x="396" y="494" font-size="11.5">Cái giá: ít nhất một lần chạy bằng plan tồi (lần 2) trước khi hệ thống “học”.</text>
+<text class="m" x="396" y="513" font-size="11.5">Cursor bị đẩy khỏi shared pool hoặc bị invalidate → học lại từ đầu, plan lại tuỳ giá trị đầu tiên.</text>
+<text class="m" x="396" y="540" font-size="11.5">Quan sát: V$SQL (IS_BIND_SENSITIVE, IS_BIND_AWARE, IS_SHAREABLE), V$SQL_CS_SELECTIVITY.</text>
+</svg>

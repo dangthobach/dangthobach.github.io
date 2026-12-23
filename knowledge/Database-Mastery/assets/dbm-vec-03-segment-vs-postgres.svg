@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Hai kiến trúc: index trong PostgreSQL và engine dạng segment</title><desc>Trái: pgvector sửa một đồ thị duy nhất tại chỗ, dùng chung WAL và buffer với PostgreSQL. Phải: engine chuyên dụng ghi vào segment mới, segment cũ bất biến có index riêng, optimizer nền gộp và dựng lại.</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}.z0{fill:#FAFAF7;stroke:none}.z1{stroke:#52606D;stroke-width:1.8}.z2{stroke:#52606D;stroke-width:1.6}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="470" class="z0"/>
+<text class="b" x="24" y="34" font-size="17">Một đồ thị sửa tại chỗ, hay nhiều segment bất biến</text>
+<rect class="white" x="16" y="52" width="420" height="402" rx="8"/>
+<text class="b" x="32" y="78" font-size="14">A. PostgreSQL + pgvector</text>
+<rect class="gray" x="32" y="96" width="120" height="44" rx="8"/>
+<text class="s c" x="92" y="113.7">INSERT / UPDATE</text>
+<text class="m c" x="92" y="130.7">DELETE</text>
+<rect class="amber" x="190" y="96" width="230" height="44" rx="8"/>
+<text class="s c" x="305" y="113.7">WAL của PostgreSQL</text>
+<text class="m c" x="305" y="130.7">heap + mọi index, một dòng thời gian</text>
+<line x1="152" y1="118" x2="188" y2="118" marker-end="url(#a)" class="z1"/>
+<rect class="blue" x="32" y="164" width="388" height="150" rx="8"/>
+<text class="b" x="250" y="186">shared_buffers (page 8 kB)</text>
+<rect class="white" x="46" y="198" width="110" height="100" rx="8"/>
+<text class="s c" x="101" y="235.2">Heap</text>
+<text class="m c" x="101" y="252.2">MVCC:</text>
+<text class="m c" x="101" y="269.2">xmin / xmax</text>
+<rect class="white" x="166" y="198" width="120" height="100" rx="8"/>
+<text class="s c" x="226" y="235.2">MỘT đồ thị</text>
+<text class="m c" x="226" y="252.2">HNSW</text>
+<text class="m c" x="226" y="269.2">cho cả bảng</text>
+<rect class="white" x="296" y="198" width="110" height="100" rx="8"/>
+<text class="s c" x="351" y="243.7">B-tree, GIN…</text>
+<text class="m c" x="351" y="260.7">cho bộ lọc</text>
+<line x1="80" y1="142" x2="80" y2="196" marker-end="url(#a)" class="z1"/>
+<line x1="120" y1="142" x2="200" y2="196" marker-end="url(#a)" class="z1"/>
+<rect class="green" x="32" y="330" width="388" height="42" rx="8"/>
+<text class="c" x="226" y="355" font-size="11.5">VACUUM: sửa đồ thị tại chỗ, đánh dấu chỗ trống để chèn sau dùng lại</text>
+<text x="32" y="394">+ Giao dịch, JOIN, bộ lọc SQL, sao lưu, replication: có sẵn.</text>
+<text x="32" y="412">− Một đồ thị lớn dần; dựng và vacuum là thao tác nguyên khối.</text>
+<text x="32" y="430">− Mỗi lần chèn là một lần ghi ngẫu nhiên vào đồ thị + WAL.</text>
+<rect class="white" x="452" y="52" width="492" height="402" rx="8"/>
+<text class="b" x="468" y="78" font-size="14">B. Engine dạng segment (Qdrant, Milvus)</text>
+<rect class="gray" x="468" y="96" width="100" height="44" rx="8"/>
+<text class="s c" x="518" y="113.7">upsert</text>
+<text class="m c" x="518" y="130.7">delete</text>
+<rect class="amber" x="604" y="96" width="130" height="44" rx="8"/>
+<text class="s c" x="669" y="113.7">WAL riêng</text>
+<text class="m c" x="669" y="130.7">đánh số tuần tự</text>
+<line x1="568" y1="118" x2="602" y2="118" marker-end="url(#a)" class="z1"/>
+<rect class="red" x="770" y="96" width="158" height="44" rx="8"/>
+<text class="s c" x="849" y="113.8" font-size="11.5">Segment đang ghi</text>
+<text class="m c" x="849" y="130.3" font-size="11.5">chưa có HNSW: quét thẳng</text>
+<line x1="734" y1="118" x2="768" y2="118" marker-end="url(#a)" class="z1"/>
+<rect class="blue" x="468" y="190" width="146" height="96" rx="8"/>
+<text class="b c" x="541" y="210">Segment bất biến 1</text>
+<text class="c" x="541" y="228" font-size="11.5">HNSW riêng</text>
+<text class="c" x="541" y="244" font-size="11.5">index payload riêng</text>
+<text class="tred c" x="541" y="260" font-size="11.5">bitmap điểm đã xoá</text>
+<text class="m c" x="541" y="276" font-size="11.5">(tuỳ chọn) mã nén</text>
+<rect class="blue" x="624" y="190" width="146" height="96" rx="8"/>
+<text class="b c" x="697" y="210">Segment bất biến 2</text>
+<text class="c" x="697" y="228" font-size="11.5">HNSW riêng</text>
+<text class="c" x="697" y="244" font-size="11.5">index payload riêng</text>
+<text class="tred c" x="697" y="260" font-size="11.5">bitmap điểm đã xoá</text>
+<text class="m c" x="697" y="276" font-size="11.5">(tuỳ chọn) mã nén</text>
+<rect class="blue" x="780" y="190" width="146" height="96" rx="8"/>
+<text class="b c" x="853" y="210">Segment bất biến 3</text>
+<text class="c" x="853" y="228" font-size="11.5">HNSW riêng</text>
+<text class="c" x="853" y="244" font-size="11.5">index payload riêng</text>
+<text class="tred c" x="853" y="260" font-size="11.5">bitmap điểm đã xoá</text>
+<text class="m c" x="853" y="276" font-size="11.5">(tuỳ chọn) mã nén</text>
+<line x1="849" y1="142" x2="849" y2="162" marker-end="url(#a)" class="z1"/>
+<line x1="541" y1="162" x2="849" y2="162" class="z2"/>
+<line x1="541" y1="162" x2="541" y2="188" marker-end="url(#a)" class="z1"/>
+<text class="tgreen s c" x="690" y="156" font-size="11.5">optimizer nền: đủ lớn thì dựng index, gộp, dọn rác</text>
+<rect class="green" x="468" y="304" width="460" height="40" rx="8"/>
+<text class="c" x="698" y="328" font-size="11.5">Truy vấn: tìm trên MỌI segment (kể cả segment đang ghi) rồi gộp top-k</text>
+<line x1="541" y1="302" x2="541" y2="288" marker-end="url(#a)" class="z1"/>
+<line x1="697" y1="302" x2="697" y2="288" marker-end="url(#a)" class="z1"/>
+<line x1="853" y1="302" x2="853" y2="288" marker-end="url(#a)" class="z1"/>
+<text x="468" y="366">+ Segment bất biến: nén, mmap, dựng lại từng phần, chia shard dễ.</text>
+<text x="468" y="384">+ Bộ lọc và index vector được thiết kế cùng nhau.</text>
+<text x="468" y="402">− Thêm một hệ thống: nhất quán với database gốc là việc của bạn.</text>
+<text x="468" y="420">− Dữ liệu mới chưa index: chậm hơn hoặc tạm thời không thấy.</text>
+</svg>

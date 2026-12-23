@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Thực thi vector hoá và late materialization</title><desc>Đọc cột lọc trước theo khối, tạo mặt nạ, chỉ đọc cột còn lại cho khối còn hàng khớp, cột rộng đọc sau LIMIT</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Đọc càng muộn càng tốt: PREWHERE và lazy materialization</text>
+<text class="m k" x="24" y="58">SELECT order_id, payload FROM orders WHERE country = &#x27;VN&#x27; ORDER BY amount DESC LIMIT 3</text>
+<rect class="blue" x="16" y="76" width="220" height="300" rx="8"/>
+<circle class="tblue" cx="34" cy="96" r="10"/>
+<text class="w b c" x="34" y="100" font-size="11.5">1</text>
+<text class="b" x="52" y="100" font-size="12.5">Đọc cột lọc: country</text>
+<rect class="white" x="34" y="116" width="90" height="38" rx="4" stroke-width="1"/>
+<text class="m c" x="79" y="133" font-size="10.5">granule 0</text>
+<text class="m c" x="79" y="147" font-size="10">8192 giá trị</text>
+<rect class="gray" x="140" y="116" width="80" height="38" rx="4" stroke-width="1"/>
+<text class="c" x="180" y="139" font-size="11">0 khớp</text>
+<rect class="white" x="34" y="164" width="90" height="38" rx="4" stroke-width="1"/>
+<text class="m c" x="79" y="181" font-size="10.5">granule 1</text>
+<text class="m c" x="79" y="195" font-size="10">8192 giá trị</text>
+<rect class="green" x="140" y="164" width="80" height="38" rx="4" stroke-width="1"/>
+<text class="s c" x="180" y="187" font-size="11">có khớp</text>
+<rect class="white" x="34" y="212" width="90" height="38" rx="4" stroke-width="1"/>
+<text class="m c" x="79" y="229" font-size="10.5">granule 2</text>
+<text class="m c" x="79" y="243" font-size="10">8192 giá trị</text>
+<rect class="gray" x="140" y="212" width="80" height="38" rx="4" stroke-width="1"/>
+<text class="c" x="180" y="235" font-size="11">0 khớp</text>
+<rect class="white" x="34" y="260" width="90" height="38" rx="4" stroke-width="1"/>
+<text class="m c" x="79" y="277" font-size="10.5">granule 3</text>
+<text class="m c" x="79" y="291" font-size="10">8192 giá trị</text>
+<rect class="green" x="140" y="260" width="80" height="38" rx="4" stroke-width="1"/>
+<text class="s c" x="180" y="283" font-size="11">có khớp</text>
+<rect class="white" x="34" y="308" width="90" height="38" rx="4" stroke-width="1"/>
+<text class="m c" x="79" y="325" font-size="10.5">granule 4</text>
+<text class="m c" x="79" y="339" font-size="10">8192 giá trị</text>
+<rect class="gray" x="140" y="308" width="80" height="38" rx="4" stroke-width="1"/>
+<text class="c" x="180" y="331" font-size="11">0 khớp</text>
+<text class="m c" x="126" y="368" font-size="11">vòng lặp chặt trên mảng, SIMD</text>
+<rect class="amber" x="262" y="76" width="200" height="300" rx="8"/>
+<circle class="tblue" cx="280" cy="96" r="10"/>
+<text class="w b c" x="280" y="100" font-size="11.5">2</text>
+<text class="b" x="298" y="100" font-size="12.5">Đọc amount</text>
+<text class="m c" x="362" y="122" font-size="11">chỉ ở granule còn khớp</text>
+<rect class="gray" x="290" y="134" width="144" height="34" rx="4" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="m c" x="362" y="155" font-size="11">bỏ qua</text>
+<rect class="white" x="290" y="178" width="144" height="34" rx="4" stroke-width="1"/>
+<text class="c" x="362" y="199" font-size="11">đọc + lọc theo mặt nạ</text>
+<rect class="gray" x="290" y="222" width="144" height="34" rx="4" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="m c" x="362" y="243" font-size="11">bỏ qua</text>
+<rect class="white" x="290" y="266" width="144" height="34" rx="4" stroke-width="1"/>
+<text class="c" x="362" y="287" font-size="11">đọc + lọc theo mặt nạ</text>
+<rect class="gray" x="290" y="310" width="144" height="34" rx="4" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="m c" x="362" y="331" font-size="11">bỏ qua</text>
+<line x1="236" y1="226" x2="260" y2="226" marker-end="url(#a)"/>
+<rect class="purple" x="488" y="76" width="200" height="300" rx="8"/>
+<circle class="tblue" cx="506" cy="96" r="10"/>
+<text class="w b c" x="506" y="100" font-size="11.5">3</text>
+<text class="b" x="524" y="100" font-size="12.5">Sắp xếp, LIMIT 3</text>
+<text class="m c" x="588" y="122" font-size="11">chỉ mang (amount, số hàng)</text>
+<rect class="white" x="498" y="140" width="180" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="588" y="160" font-size="10">9999.99 → part A, hàng thứ i</text>
+<rect class="white" x="498" y="180" width="180" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="588" y="200" font-size="10">9999.98 → part A, hàng thứ j</text>
+<rect class="white" x="498" y="220" width="180" height="30" rx="4" stroke-width="1"/>
+<text class="c k" x="588" y="240" font-size="10">9999.97 → part B, hàng thứ k</text>
+<text class="tpurple s c" x="588" y="280" font-size="11.5">payload chưa hề được đọc</text>
+<line x1="462" y1="226" x2="486" y2="226" marker-end="url(#a)"/>
+<rect class="green" x="714" y="76" width="230" height="300" rx="8"/>
+<circle class="tblue" cx="732" cy="96" r="10"/>
+<text class="w b c" x="732" y="100" font-size="11.5">4</text>
+<text class="b" x="750" y="100" font-size="12.5">Đọc cột rộng cho 3 hàng</text>
+<text class="m c k" x="829" y="122" font-size="11">order_id, payload</text>
+<rect class="white" x="730" y="140" width="198" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="829" y="160" font-size="10.5">mark → block nén → 1 hàng</text>
+<rect class="white" x="730" y="180" width="198" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="829" y="200" font-size="10.5">mark → block nén → 1 hàng</text>
+<rect class="white" x="730" y="220" width="198" height="30" rx="4" stroke-width="1"/>
+<text class="c" x="829" y="240" font-size="10.5">mark → block nén → 1 hàng</text>
+<text class="tgreen s c k" x="829" y="280" font-size="11.5">JoinLazyColumnsStep</text>
+<text class="m c" x="829" y="300" font-size="11">trong EXPLAIN</text>
+<line x1="688" y1="226" x2="712" y2="226" marker-end="url(#a)"/>
+<rect class="white" x="16" y="392" width="928" height="96" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="32" y="416" font-size="13">Hai tầng trì hoãn, theo thứ tự áp dụng</text>
+<text class="m" x="32" y="438">Bước 1–2 là PREWHERE: cột ngoài điều kiện chỉ được đọc ở những khối còn ít nhất một hàng khớp.</text>
+<text class="m" x="32" y="456">Bước 3–4 là lazy materialization: cột không tham gia lọc và sắp xếp chỉ được đọc cho N hàng sau LIMIT.</text>
+<text class="m" x="32" y="474">Giới hạn: hàng khớp rải đều mọi granule thì PREWHERE không cứu được I/O (xem vấn đề hóc búa số 3).</text>
+</svg>

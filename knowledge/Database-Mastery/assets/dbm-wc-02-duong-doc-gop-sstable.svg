@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường đọc gộp nhiều SSTable</title><desc>Đọc một partition: memtable và từng SSTable qua bloom filter, key cache, summary, index, rồi gộp theo timestamp</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Đường đọc một partition trên một replica (định dạng big)</text>
+<rect class="purple" x="24" y="60" width="150" height="44" rx="8"/>
+<text class="s c" x="99" y="77.7">Memtable</text>
+<text class="m c" x="99" y="94.7">luôn được đọc</text>
+<text class="s" x="190" y="78" font-size="12.5">+ với MỖI SSTable có thể chứa partition:</text>
+<rect class="green" x="24" y="122" width="140" height="98" rx="6"/>
+<text class="b c" x="94" y="142" font-size="12.5">Bloom filter</text>
+<text class="tgreen s c" x="94" y="160" font-size="10.5">RAM (off-heap)</text>
+<text class="m c" x="94" y="182" font-size="11">“chắc chắn không”</text>
+<text class="m c" x="94" y="198" font-size="11">hoặc “có thể có”</text>
+<circle class="tblue" cx="38" cy="122" r="10"/>
+<text class="w b c" x="38" y="126" font-size="11.5">1</text>
+<line x1="164" y1="171" x2="177" y2="171" marker-end="url(#a)"/>
+<rect class="blue" x="179" y="122" width="140" height="98" rx="6"/>
+<text class="b c" x="249" y="142" font-size="12.5">Key cache</text>
+<text class="tblue s c" x="249" y="160" font-size="10.5">RAM</text>
+<text class="m c" x="249" y="182" font-size="11">trúng: biết ngay</text>
+<text class="m c" x="249" y="198" font-size="11">offset trong Data.db</text>
+<circle class="tblue" cx="193" cy="122" r="10"/>
+<text class="w b c" x="193" y="126" font-size="11.5">2</text>
+<line x1="319" y1="171" x2="332" y2="171" marker-end="url(#a)"/>
+<rect class="blue" x="334" y="122" width="140" height="98" rx="6"/>
+<text class="b c" x="404" y="142" font-size="12.5">Summary</text>
+<text class="tblue s c" x="404" y="160" font-size="10.5">RAM</text>
+<text class="m c" x="404" y="182" font-size="11">thu hẹp về một</text>
+<text class="m c" x="404" y="198" font-size="11">đoạn của Index.db</text>
+<circle class="tblue" cx="348" cy="122" r="10"/>
+<text class="w b c" x="348" y="126" font-size="11.5">3</text>
+<line x1="474" y1="171" x2="487" y2="171" marker-end="url(#a)"/>
+<rect class="blue" x="489" y="122" width="140" height="98" rx="6"/>
+<text class="b c" x="559" y="142" font-size="12.5">Index.db</text>
+<text class="tblue s c" x="559" y="160" font-size="10.5">đĩa</text>
+<text class="m c" x="559" y="182" font-size="11">offset partition</text>
+<text class="m c" x="559" y="198" font-size="11">+ row index</text>
+<circle class="tblue" cx="503" cy="122" r="10"/>
+<text class="w b c" x="503" y="126" font-size="11.5">4</text>
+<line x1="629" y1="171" x2="642" y2="171" marker-end="url(#a)"/>
+<rect class="gray" x="644" y="122" width="140" height="98" rx="6"/>
+<text class="b c" x="714" y="142" font-size="12.5">Offset map</text>
+<text class="tgray s c" x="714" y="160" font-size="10.5">RAM (off-heap)</text>
+<text class="m c" x="714" y="182" font-size="11">chunk nén nào</text>
+<text class="m c" x="714" y="198" font-size="11">chứa offset đó</text>
+<circle class="tblue" cx="658" cy="122" r="10"/>
+<text class="w b c" x="658" y="126" font-size="11.5">5</text>
+<line x1="784" y1="171" x2="797" y2="171" marker-end="url(#a)"/>
+<rect class="purple" x="799" y="122" width="140" height="98" rx="6"/>
+<text class="b c" x="869" y="142" font-size="12.5">Data.db</text>
+<text class="tpurple s c" x="869" y="160" font-size="10.5">đĩa</text>
+<text class="m c" x="869" y="182" font-size="11">giải nén chunk,</text>
+<text class="m c" x="869" y="198" font-size="11">đọc lát cần lấy</text>
+<circle class="tblue" cx="813" cy="122" r="10"/>
+<text class="w b c" x="813" y="126" font-size="11.5">6</text>
+<path d="M 249 122 C 249 100, 715 100, 715 120" marker-end="url(#a)" stroke-dasharray="5 3"/>
+<text class="m c" x="482" y="98" font-size="11">key cache trúng → bỏ qua bước 3–4</text>
+<text class="tgreen c" x="94" y="240" font-size="11">“không” → bỏ SSTable này</text>
+<rect class="white" x="16" y="262" width="928" height="222" rx="8"/>
+<text class="b" x="32" y="286" font-size="13">Gộp: lấy phiên bản có timestamp lớn nhất cho TỪNG cell; tombstone che mọi thứ cũ hơn nó</text>
+<text class="m b" x="170" y="308" font-size="9.5">NGUỒN</text>
+<text class="m b" x="330" y="308" font-size="9.5">cột note</text>
+<text class="m b" x="530" y="308" font-size="9.5">cột status</text>
+<text class="m b" x="730" y="308" font-size="9.5">cột amount</text>
+<rect class="purple" x="32" y="316" width="290" height="24" rx="4" stroke-width="1"/>
+<text class="s" x="44" y="332" font-size="11.5">Memtable</text>
+<rect class="white" x="330" y="316" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="k" x="338" y="332" font-size="11">—</text>
+<rect class="white" x="530" y="316" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="k" x="538" y="332" font-size="11">status = SHIPPED  @t=50</text>
+<rect class="white" x="730" y="316" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="k" x="738" y="332" font-size="11">—</text>
+<rect class="gray" x="32" y="346" width="290" height="24" rx="4" stroke-width="1"/>
+<text class="s" x="44" y="362" font-size="11.5">SSTable 3 (mới)</text>
+<rect class="red" x="330" y="346" width="590" height="24" rx="4" stroke-width="1"/>
+<text class="k" x="338" y="362" font-size="11">row tombstone @t=40  (xoá cả hàng: che mọi cell có t ≤ 40 ở SSTable 1 và 2)</text>
+<rect class="gray" x="32" y="376" width="290" height="24" rx="4" stroke-width="1"/>
+<text class="s" x="44" y="392" font-size="11.5">SSTable 2</text>
+<rect class="white" x="330" y="376" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="m k" x="338" y="392" font-size="11">note = &#x27;gấp&#x27;  @t=30</text>
+<rect class="white" x="530" y="376" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="m k" x="538" y="392" font-size="11">status = PAID  @t=30</text>
+<rect class="white" x="730" y="376" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="m k" x="738" y="392" font-size="11">—</text>
+<rect class="gray" x="32" y="406" width="290" height="24" rx="4" stroke-width="1"/>
+<text class="s" x="44" y="422" font-size="11.5">SSTable 1 (cũ)</text>
+<rect class="white" x="330" y="406" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="m k" x="338" y="422" font-size="11">note = &#x27;x&#x27;  @t=10</text>
+<rect class="white" x="530" y="406" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="m k" x="538" y="422" font-size="11">status = NEW  @t=10</text>
+<rect class="white" x="730" y="406" width="190" height="24" rx="4" stroke-width="1"/>
+<text class="m k" x="738" y="422" font-size="11">amount = 450  @t=10</text>
+<rect class="green" x="32" y="440" width="290" height="30" rx="4"/>
+<text class="b" x="44" y="460">Kết quả trả về</text>
+<rect class="green" x="330" y="440" width="190" height="30" rx="4"/>
+<text class="s" x="338" y="460">null (bị che)</text>
+<rect class="green" x="530" y="440" width="190" height="30" rx="4"/>
+<text class="s" x="538" y="460">SHIPPED</text>
+<rect class="green" x="730" y="440" width="190" height="30" rx="4"/>
+<text class="s" x="738" y="460">null (bị che)</text>
+</svg>

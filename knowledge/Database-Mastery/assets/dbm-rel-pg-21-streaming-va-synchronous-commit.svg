@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Streaming replication và các mức synchronous_commit</title><desc>Đường đi của WAL từ backend qua walsender, walreceiver tới startup process, và điểm mà commit chờ ở từng mức</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="520" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Streaming replication: đường đi của WAL và điểm commit chờ</text>
+<rect class="blue" x="16" y="52" width="440" height="270" rx="8"/>
+<text class="b c" x="236" y="74" font-size="13">PRIMARY</text>
+<rect class="white" x="32" y="88" width="120" height="50" rx="8"/>
+<text class="s c" x="92" y="108.7">Backend</text>
+<text class="m c" x="92" y="125.7">COMMIT</text>
+<rect class="white" x="176" y="88" width="120" height="50" rx="8"/>
+<text class="s c" x="236" y="108.7">WAL buffers</text>
+<text class="m c" x="236" y="125.7">shared memory</text>
+<rect class="white" x="320" y="88" width="120" height="50" rx="8"/>
+<text class="s c" x="380" y="108.7">pg_wal/</text>
+<text class="m c" x="380" y="125.7">fsync</text>
+<line x1="152" y1="113" x2="174" y2="113" marker-end="url(#a)"/>
+<line x1="296" y1="113" x2="318" y2="113" marker-end="url(#a)"/>
+<rect class="amber" x="320" y="176" width="120" height="50" rx="8"/>
+<text class="s c" x="380" y="196.7">walsender</text>
+<text class="m c" x="380" y="213.7">1 cho mỗi standby</text>
+<line x1="380" y1="138" x2="380" y2="174" marker-end="url(#a)"/>
+<rect class="white" x="32" y="176" width="250" height="126" rx="8"/>
+<text class="s c" x="157" y="218.3" font-size="11.5">Replication slot (tuỳ chọn)</text>
+<text class="m c" x="157" y="234.8" font-size="11.5">restart_lsn: WAL cũ nhất phải giữ</text>
+<text class="m c" x="157" y="251.3" font-size="11.5">xmin: tuple chết chưa được dọn</text>
+<text class="m c" x="157" y="267.8" font-size="11.5">standby tắt → WAL dồn lại ở pg_wal</text>
+<line x1="318" y1="210" x2="284" y2="220" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<rect class="green" x="504" y="52" width="440" height="270" rx="8"/>
+<text class="b c" x="724" y="74" font-size="13">STANDBY (hot standby: chỉ đọc)</text>
+<rect class="amber" x="520" y="176" width="120" height="50" rx="8"/>
+<text class="s c" x="580" y="205.2">walreceiver</text>
+<rect class="white" x="664" y="176" width="120" height="50" rx="8"/>
+<text class="s c" x="724" y="196.7">pg_wal/</text>
+<text class="m c" x="724" y="213.7">write → fsync</text>
+<rect class="white" x="808" y="176" width="120" height="50" rx="8"/>
+<text class="s c" x="868" y="196.7">startup</text>
+<text class="m c" x="868" y="213.7">phát lại WAL</text>
+<line x1="440" y1="193" x2="518" y2="193" marker-end="url(#a)"/>
+<text class="m c" x="479" y="186" font-size="11.5">WAL</text>
+<line x1="518" y1="212" x2="442" y2="212" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<text class="m c" x="480" y="244" font-size="10.5">vị trí đã nhận</text>
+<line x1="640" y1="201" x2="662" y2="201" marker-end="url(#a)"/>
+<line x1="784" y1="201" x2="806" y2="201" marker-end="url(#a)"/>
+<rect class="white" x="808" y="88" width="120" height="50" rx="8"/>
+<text class="s c" x="868" y="108.7">shared_buffers</text>
+<text class="m c" x="868" y="125.7">truy vấn đọc</text>
+<line x1="868" y1="176" x2="868" y2="140" marker-end="url(#a)"/>
+<rect class="red" x="520" y="88" width="264" height="50" rx="8"/>
+<text class="s c" x="652" y="108.8" font-size="11">Xung đột: replay chờ tối đa</text>
+<text class="m c" x="652" y="124.8" font-size="11">max_standby_streaming_delay rồi huỷ truy vấn</text>
+<circle class="tblue" cx="452" cy="104" r="10"/>
+<text class="w b c" x="452" y="108" font-size="11.5">1</text>
+<circle class="tblue" cx="700" cy="244" r="10"/>
+<text class="w b c" x="700" y="248" font-size="11.5">2</text>
+<circle class="tblue" cx="752" cy="244" r="10"/>
+<text class="w b c" x="752" y="248" font-size="11.5">3</text>
+<circle class="tblue" cx="868" cy="244" r="10"/>
+<text class="w b c" x="868" y="248" font-size="11.5">4</text>
+<text class="m c" x="700" y="268" font-size="10.5">write</text>
+<text class="m c" x="752" y="268" font-size="10.5">flush</text>
+<text class="m c" x="868" y="268" font-size="10.5">replay</text>
+<text class="m c" x="380" y="160" font-size="10.5">flush cục bộ</text>
+<text class="s c" x="724" y="300" font-size="11.5">pg_stat_replication: sent_lsn ≥ write_lsn ≥ flush_lsn ≥ replay_lsn</text>
+<text class="b" x="24" y="350" font-size="12.5">synchronous_commit quyết định COMMIT trả về sau điểm nào (khi synchronous_standby_names khác rỗng)</text>
+<rect class="gray" x="24" y="362" width="150" height="26" rx="5"/>
+<text class="s c k" x="99" y="380">off</text>
+<text x="190" y="380">không chờ gì</text>
+<text class="m" x="470" y="380" font-size="11.5">mất tới 3 × wal_writer_delay khi primary sập; dữ liệu vẫn nhất quán</text>
+<rect class="gray" x="24" y="392" width="150" height="26" rx="5"/>
+<text class="s c k" x="99" y="410">local</text>
+<text x="190" y="410">① flush cục bộ</text>
+<text class="m" x="470" y="410" font-size="11.5">primary sống lại thì còn; failover sang standby có thể mất</text>
+<rect class="amber" x="24" y="422" width="150" height="26" rx="5"/>
+<text class="s c k" x="99" y="440">remote_write</text>
+<text x="190" y="440">① + ② standby đã write (chưa fsync)</text>
+<text class="m" x="470" y="440" font-size="11.5">mất nếu hệ điều hành của standby sập cùng lúc</text>
+<rect class="green" x="24" y="452" width="150" height="26" rx="5"/>
+<text class="s c k" x="99" y="470">on (mặc định)</text>
+<text x="190" y="470">① + ③ standby đã flush</text>
+<text class="m" x="470" y="470" font-size="11.5">bền trên hai máy; đọc trên standby có thể chưa thấy</text>
+<rect class="blue" x="24" y="482" width="150" height="26" rx="5"/>
+<text class="s c k" x="99" y="500">remote_apply</text>
+<text x="190" y="500">① + ④ standby đã replay</text>
+<text class="m" x="470" y="500" font-size="11.5">đọc trên standby thấy ngay; chậm nhất</text>
+</svg>

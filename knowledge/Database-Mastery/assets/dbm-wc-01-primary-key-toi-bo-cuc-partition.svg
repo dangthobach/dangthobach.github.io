@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Từ primary key tới bố cục partition trên đĩa</title><desc>Partition key được băm thành token để chọn replica; trong Data.db một partition gồm header, static row và các row xếp theo clustering key</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Từ PRIMARY KEY tới bố cục một partition trong Data.db</text>
+<rect class="white" x="16" y="52" width="928" height="150" rx="8"/>
+<text class="b k" x="32" y="76" font-size="13">PRIMARY KEY ((sensor_id, day), ts)</text>
+<rect class="blue" x="32" y="92" width="200" height="50" rx="8"/>
+<text class="s c" x="132" y="112.6" font-size="12.5">Partition key</text>
+<text class="m c" x="132" y="130.1" font-size="12.5">(sensor_id, day)</text>
+<rect class="green" x="32" y="148" width="200" height="44" rx="8"/>
+<text class="s c" x="132" y="165.6" font-size="12.5">Clustering key</text>
+<text class="m c" x="132" y="183.1" font-size="12.5">ts (DESC)</text>
+<rect class="gray" x="290" y="92" width="170" height="50" rx="8"/>
+<text class="s c" x="375" y="112.6" font-size="12.5">Murmur3 hash</text>
+<text class="m c" x="375" y="130.1" font-size="12.5">→ token 64-bit</text>
+<line x1="232" y1="117" x2="288" y2="117" marker-end="url(#a)"/>
+<circle class="tblue" cx="260" cy="103" r="10"/>
+<text class="w b c" x="260" y="107" font-size="11.5">1</text>
+<rect class="purple" x="520" y="64" width="408" height="128" rx="8"/>
+<text class="s c" x="724" y="84">Token ring: token chọn node chứa bản sao</text>
+<rect class="white" x="532" y="96" width="124" height="54" rx="8"/>
+<text class="s c" x="594" y="118.8" font-size="11">Node A</text>
+<text class="m c" x="594" y="134.8" font-size="11">−2⁶³ … −3·10¹⁸</text>
+<rect class="white" x="664" y="96" width="124" height="54" rx="8"/>
+<text class="s c" x="726" y="118.8" font-size="11">Node B</text>
+<text class="m c" x="726" y="134.8" font-size="11">−3·10¹⁸ … 3·10¹⁸</text>
+<rect class="white" x="796" y="96" width="124" height="54" rx="8"/>
+<text class="s c" x="858" y="118.8" font-size="11">Node C</text>
+<text class="m c" x="858" y="134.8" font-size="11">3·10¹⁸ … 2⁶³−1</text>
+<text class="m c" x="724" y="176" font-size="11.5">RF = 3: bản sao nằm ở node sở hữu token và 2 node kế tiếp</text>
+<line x1="460" y1="117" x2="518" y2="117" marker-end="url(#a)"/>
+<circle class="tblue" cx="490" cy="103" r="10"/>
+<text class="w b c" x="490" y="107" font-size="11.5">2</text>
+<text class="m" x="246" y="172" font-size="11.5">Clustering key không tham gia băm:</text>
+<text class="m" x="246" y="188" font-size="11.5">chỉ quyết định thứ tự hàng bên trong partition</text>
+<rect class="white" x="16" y="218" width="928" height="326" rx="8"/>
+<text class="b" x="32" y="244" font-size="13">Một SSTable (Data.db): các partition xếp theo token, hàng trong partition xếp theo clustering key</text>
+<circle class="tblue" cx="900" cy="238" r="10"/>
+<text class="w b c" x="900" y="242" font-size="11.5">3</text>
+<rect class="gray" x="32" y="258" width="150" height="34" rx="6"/>
+<text class="c" x="107" y="280" font-size="11.5">partition token −81…</text>
+<rect class="amber" x="196" y="258" width="550" height="34" rx="6"/>
+<text class="s c" x="471" y="280" font-size="11.5">partition (s-17, 2026-12-23) token 12…</text>
+<rect class="gray" x="760" y="258" width="168" height="34" rx="6"/>
+<text class="c" x="844" y="280" font-size="11.5">partition token 55…</text>
+<line x1="196" y1="292" x2="32" y2="322" stroke-dasharray="4 3"/>
+<line x1="746" y1="292" x2="928" y2="322" stroke-dasharray="4 3"/>
+<rect class="blue" x="32" y="322" width="130" height="96" rx="6"/>
+<text class="b c" x="97" y="342">Partition header</text>
+<text class="m c" x="97" y="362" font-size="11">partition key</text>
+<text class="m c" x="97" y="378" font-size="11">+ deletion time</text>
+<text class="m c" x="97" y="394" font-size="11">của cả partition</text>
+<rect class="purple" x="183.3" y="322" width="118" height="96" rx="6"/>
+<text class="b c" x="242.3" y="342">Static row</text>
+<text class="m c" x="242.3" y="362" font-size="11">cột STATIC</text>
+<text class="m c" x="242.3" y="378" font-size="11">(1 bản / partition)</text>
+<rect class="green" x="322.7" y="322" width="118" height="96" rx="6"/>
+<text class="b c" x="381.7" y="342">Row ts=12:03</text>
+<text class="m c" x="381.7" y="362" font-size="11">liveness info</text>
+<text class="m c" x="381.7" y="378" font-size="11">các cell</text>
+<text class="m c" x="381.7" y="394" font-size="11">(ts, ttl, value)</text>
+<rect class="green" x="462" y="322" width="96" height="96" rx="6"/>
+<text class="b c" x="510" y="342">Row ts=12:02</text>
+<text class="m c" x="510" y="362" font-size="11">…</text>
+<rect class="red" x="579.3" y="322" width="118" height="96" rx="6"/>
+<text class="b c" x="638.3" y="342">RT marker</text>
+<text class="m c" x="638.3" y="362" font-size="11">mở/đóng một</text>
+<text class="m c" x="638.3" y="378" font-size="11">range tombstone</text>
+<rect class="green" x="718.7" y="322" width="96" height="96" rx="6"/>
+<text class="b c" x="766.7" y="342">Row ts=11:58</text>
+<text class="m c" x="766.7" y="362" font-size="11">…</text>
+<rect class="gray" x="836" y="322" width="92" height="96" rx="6"/>
+<text class="b c" x="882" y="342">END</text>
+<text class="m c" x="882" y="362" font-size="11">cờ kết thúc</text>
+<text class="m c" x="882" y="378" font-size="11">partition</text>
+<text x="32" y="442">Row index (Index.db hoặc Rows.db): khi partition dài hơn một khối chỉ mục, cứ mỗi column_index_size ghi một mốc</text>
+<text x="32" y="460">(clustering đầu, clustering cuối, offset) → đọc một lát ts không cần quét từ đầu partition.</text>
+<rect class="amber" x="32" y="474" width="214" height="26" rx="4" stroke-width="1"/>
+<text class="c k" x="139" y="492" font-size="11">khối 0: 12:03 → 11:40</text>
+<rect class="amber" x="258" y="474" width="214" height="26" rx="4" stroke-width="1"/>
+<text class="c k" x="365" y="492" font-size="11">khối 1: 11:39 → 11:10</text>
+<rect class="amber" x="484" y="474" width="214" height="26" rx="4" stroke-width="1"/>
+<text class="c k" x="591" y="492" font-size="11">khối 2: 11:09 → 10:41</text>
+<rect class="amber" x="710" y="474" width="214" height="26" rx="4" stroke-width="1"/>
+<text class="c k" x="817" y="492" font-size="11">khối 3: …</text>
+<text class="s" x="32" y="526">Hệ quả: truy vấn rẻ = biết partition key (bước 1–2) + lát liên tục theo clustering key (bước 3).</text>
+</svg>

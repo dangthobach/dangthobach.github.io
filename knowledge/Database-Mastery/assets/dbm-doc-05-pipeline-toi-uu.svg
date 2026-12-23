@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Aggregation pipeline: viết một kiểu, chạy một kiểu</title><desc>Bộ tối ưu dời match lên đầu, gộp sort với limit, gộp lookup với unwind; phần đầu thành kế hoạch truy vấn dùng index</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Aggregation pipeline: bạn viết một kiểu, server chạy một kiểu</text>
+<text class="b" x="32" y="70" font-size="13">Bạn viết</text>
+<text class="b" x="520" y="70" font-size="13">Server chạy (sau tối ưu)</text>
+<rect class="gray" x="32" y="82" width="330" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="197" y="104">$sort { created: -1 }</text>
+<line x1="197" y1="116" x2="197" y2="126" marker-end="url(#a)"/>
+<rect class="gray" x="32" y="128" width="330" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="197" y="150">$match { status: &quot;PAID&quot; }</text>
+<line x1="197" y1="162" x2="197" y2="172" marker-end="url(#a)"/>
+<rect class="gray" x="32" y="174" width="330" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="197" y="196">$limit 5</text>
+<line x1="197" y1="208" x2="197" y2="218" marker-end="url(#a)"/>
+<rect class="gray" x="32" y="220" width="330" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="197" y="242">$lookup customers</text>
+<line x1="197" y1="254" x2="197" y2="264" marker-end="url(#a)"/>
+<rect class="gray" x="32" y="266" width="330" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="197" y="288">$unwind &quot;$c&quot;</text>
+<line x1="197" y1="300" x2="197" y2="310" marker-end="url(#a)"/>
+<rect class="gray" x="32" y="312" width="330" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="197" y="334">$group theo c.tier</text>
+<rect class="green" x="520" y="82" width="408" height="126" rx="8"/>
+<text class="b c" x="724" y="104" font-size="12.5">Kế hoạch truy vấn (dùng được index)</text>
+<rect class="white" x="536" y="114" width="376" height="26" rx="4" stroke-width="1"/>
+<text class="c k" x="724" y="132" font-size="11.5">IXSCAN created ↓  →  lọc status = PAID</text>
+<rect class="white" x="536" y="144" width="376" height="26" rx="4" stroke-width="1"/>
+<text class="c k" x="724" y="162" font-size="11.5">FETCH (chỉ các field pipeline cần)</text>
+<rect class="white" x="536" y="174" width="376" height="26" rx="4" stroke-width="1"/>
+<text class="c k" x="724" y="192" font-size="11.5">LIMIT 5  (sort không cần RAM: index đã có thứ tự)</text>
+<rect class="amber" x="520" y="226" width="408" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="724" y="248" font-size="11.5">$lookup + $unwind gộp làm một (không dựng mảng)</text>
+<rect class="gray" x="520" y="272" width="408" height="34" rx="6" stroke-width="1"/>
+<text class="c k" x="724" y="294" font-size="11.5">$group theo c.tier</text>
+<line x1="724" y1="210" x2="724" y2="224" marker-end="url(#a)"/>
+<line x1="724" y1="262" x2="724" y2="270" marker-end="url(#a)"/>
+<line x1="366" y1="150" x2="516" y2="150" marker-end="url(#a)"/>
+<text class="m c" x="441" y="142" font-size="11.5">$match dời lên trước $sort</text>
+<line x1="366" y1="196" x2="516" y2="180" marker-end="url(#a)"/>
+<text class="m c" x="441" y="178" font-size="11.5">$sort + $limit gộp</text>
+<line x1="366" y1="266" x2="516" y2="244" marker-end="url(#a)"/>
+<text class="m c" x="441" y="245" font-size="11.5">$unwind chui vào $lookup</text>
+<rect class="white" x="24" y="372" width="912" height="112" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="40" y="396" font-size="13">Ba giới hạn chi phối mọi pipeline</text>
+<text class="m" x="40" y="420">• Chỉ phần ĐẦU pipeline dùng được index của collection nguồn. Sau $group, $project, $unwind là dữ liệu trong RAM.</text>
+<text class="m" x="40" y="442">• Mỗi stage chặn (sort, group) có 100 MB RAM; vượt thì tràn ra đĩa (mặc định cho phép) hoặc lỗi 292 nếu allowDiskUse: false.</text>
+<text class="m" x="40" y="464">• $lookup là vòng lặp lồng: mỗi tài liệu vào tra một lần collection kia. Không có index ở foreignField = quét toàn bộ mỗi lần.</text>
+</svg>

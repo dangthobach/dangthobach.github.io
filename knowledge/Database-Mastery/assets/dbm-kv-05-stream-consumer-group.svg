@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Consumer group của Redis Streams</title><desc>Stream là log chỉ nối đuôi; group giữ con trỏ last-delivered-id và danh sách chờ xác nhận PEL cho từng consumer</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="440" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Consumer group: last-delivered-id + PEL = giao ít nhất một lần</text>
+<text class="b" x="24" y="66" font-size="12.5">Stream (log chỉ nối đuôi)</text>
+<rect class="gray" x="200" y="48" width="100" height="30" rx="5"/>
+<text class="s c k" x="250" y="68">1-0</text>
+<rect class="amber" x="310" y="48" width="100" height="30" rx="5"/>
+<text class="s c k" x="360" y="68">2-0</text>
+<rect class="amber" x="420" y="48" width="100" height="30" rx="5"/>
+<text class="s c k" x="470" y="68">3-0</text>
+<rect class="amber" x="530" y="48" width="100" height="30" rx="5"/>
+<text class="s c k" x="580" y="68">4-0</text>
+<rect class="white" x="640" y="48" width="100" height="30" rx="5"/>
+<text class="s c k" x="690" y="68">5-0</text>
+<rect class="white" x="750" y="48" width="100" height="30" rx="5"/>
+<text class="s c k" x="800" y="68">6-0</text>
+<text class="m c" x="250" y="96" font-size="10.5">đã XACK</text>
+<text class="tamber c" x="470" y="96" font-size="10.5">đã giao, chưa XACK</text>
+<text class="m c" x="800" y="96" font-size="10.5">chưa giao cho group</text>
+<line x1="630" y1="128" x2="630" y2="82" marker-end="url(#a)"/>
+<text class="tpurple b c" x="630" y="144" font-size="11.5">last-delivered-id = 4-0</text>
+<text class="m c" x="630" y="160" font-size="11">XREADGROUP … &gt; trả các entry sau mốc này</text>
+<rect class="purple" x="24" y="182" width="912" height="150" rx="8"/>
+<text class="b" x="40" y="206" font-size="13">PEL của group g1 (radix tree: ID → consumer, lần giao cuối, số lần giao)</text>
+<rect class="white" x="40" y="220" width="184" height="46" rx="8"/>
+<text class="s c" x="132" y="238.8" font-size="11.5">2-0 → consumer A</text>
+<text class="m c" x="132" y="255.3" font-size="11.5">idle 61 s · 1 lần</text>
+<rect class="white" x="240" y="220" width="184" height="46" rx="8"/>
+<text class="s c" x="332" y="238.8" font-size="11.5">3-0 → consumer A</text>
+<text class="m c" x="332" y="255.3" font-size="11.5">idle 61 s · 1 lần</text>
+<rect class="white" x="440" y="220" width="184" height="46" rx="8"/>
+<text class="s c" x="532" y="238.8" font-size="11.5">4-0 → consumer B</text>
+<text class="m c" x="532" y="255.3" font-size="11.5">idle 0,2 s · 1 lần</text>
+<rect class="green" x="700" y="220" width="220" height="46" rx="8"/>
+<text class="s c" x="810" y="238.8" font-size="11.5">XACK &lt;id&gt;</text>
+<text class="m c" x="810" y="255.3" font-size="11.5">xoá khỏi PEL: xử lý xong</text>
+<text x="40" y="292">A chết sau khi nhận 2-0 và 3-0: hai entry nằm lại trong PEL mãi mãi, không ai tự giao lại.</text>
+<text class="tred s" x="40" y="312">B gọi XAUTOCLAIM min-idle 60000 → 2-0, 3-0 chuyển sang B, số lần giao thành 2 → B có thể xử lý LẦN HAI.</text>
+<rect class="white" x="24" y="348" width="912" height="76" rx="8"/>
+<text x="40" y="372">• Ít nhất một lần: A có thể đã xử lý xong 2-0 nhưng chết trước khi XACK → B xử lý lại. Consumer phải idempotent.</text>
+<text x="40" y="392">• Số lần giao tăng mãi với một entry lỗi (poison message): tự đặt ngưỡng, chuyển sang stream khác rồi XACK.</text>
+<text class="m" x="40" y="412">• XREADGROUP thuộc nhóm lệnh @write: mỗi lần đọc đều sửa PEL và last-delivered-id trên master.</text>
+</svg>

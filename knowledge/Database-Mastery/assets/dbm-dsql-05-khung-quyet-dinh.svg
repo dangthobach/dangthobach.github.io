@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Khung quyết định có cần distributed SQL không</title><desc>Sơ đồ quyết định từ PostgreSQL đơn node, sharding theo khoá, tới distributed SQL</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="560" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Khi nào KHÔNG cần distributed SQL: đi từ trên xuống, dừng ở ô đầu tiên đúng</text>
+<rect class="white" x="24" y="56" width="560" height="62" rx="8"/>
+<text class="b" x="40" y="82" font-size="12.5">1. Ghi hoặc dung lượng có vượt MỘT máy lớn không? Có bắt buộc RPO = 0</text>
+<text class="m" x="40" y="102" font-size="11.5">    và tự failover khi mất zone/vùng mà không cần người can thiệp không?</text>
+<text class="tgreen b c" x="616" y="80" font-size="11.5">không</text>
+<rect class="green" x="650" y="48" width="290" height="78" rx="8"/>
+<text class="b" x="664" y="70" font-size="12.5">Ở lại PostgreSQL</text>
+<text x="664" y="88" font-size="11">primary + standby, replica đọc,</text>
+<text x="664" y="104" font-size="11">partition theo thời gian, máy lớn hơn</text>
+<line x1="586" y1="87" x2="648" y2="87" marker-end="url(#a)"/>
+<line x1="304" y1="118" x2="304" y2="154" marker-end="url(#a)"/>
+<text class="tblue b" x="316" y="142" font-size="11.5">có</text>
+<rect class="white" x="24" y="156" width="560" height="62" rx="8"/>
+<text class="b" x="40" y="182" font-size="12.5">2. Hầu hết giao dịch có nằm gọn trong MỘT giá trị khoá phân vùng không?</text>
+<text class="m" x="40" y="202" font-size="11.5">    (một tenant, một người dùng, một tài khoản)</text>
+<text class="tamber b c" x="616" y="180" font-size="11.5">có</text>
+<rect class="amber" x="650" y="148" width="290" height="78" rx="8"/>
+<text class="b" x="664" y="170" font-size="12.5">Sharding theo khoá: Citus, Vitess</text>
+<text x="664" y="188" font-size="11">vẫn là PostgreSQL/MySQL ở mỗi shard;</text>
+<text x="664" y="204" font-size="11">xuyên shard: hạn chế, không snapshot chung</text>
+<line x1="586" y1="187" x2="648" y2="187" marker-end="url(#a)"/>
+<line x1="304" y1="218" x2="304" y2="254" marker-end="url(#a)"/>
+<text class="tblue b" x="316" y="242" font-size="11.5">không: cần ACID xuyên khoá bất kỳ</text>
+<rect class="white" x="24" y="256" width="560" height="62" rx="8"/>
+<text class="b" x="40" y="282" font-size="12.5">3. Có chấp nhận ba khoản phí cố định không?</text>
+<text class="m" x="40" y="302" font-size="11.5">    sàn độ trễ quorum · phải thử lại giao dịch · khoá chính không đơn điệu</text>
+<text class="tred b c" x="616" y="280" font-size="11.5">không</text>
+<rect class="red" x="650" y="248" width="290" height="78" rx="8"/>
+<text class="b" x="664" y="270" font-size="12.5">Xem lại bài toán</text>
+<text x="664" y="288" font-size="11">tách miền dữ liệu, giảm phạm vi giao dịch,</text>
+<text x="664" y="304" font-size="11">hoặc nhân bản bất đồng bộ có kiểm soát</text>
+<line x1="586" y1="287" x2="648" y2="287" marker-end="url(#a)"/>
+<line x1="304" y1="318" x2="304" y2="354" marker-end="url(#a)"/>
+<text class="tblue b" x="316" y="342" font-size="11.5">có</text>
+<rect class="blue" x="24" y="356" width="916" height="150" rx="8"/>
+<text class="b" x="40" y="380" font-size="13.5">Distributed SQL — chọn theo ràng buộc mạnh nhất của bạn</text>
+<text class="s" x="40" y="404" font-size="11.5">• Tự vận hành, giao thức PostgreSQL, multi-region theo hàng</text>
+<text x="470" y="404" font-size="11.5">→ CockroachDB (giấy phép riêng) · YugabyteDB (Apache 2.0, dùng lại tầng query PostgreSQL)</text>
+<text class="s" x="40" y="429" font-size="11.5">• Giao thức MySQL, cần phân tích trên cùng dữ liệu (HTAP)</text>
+<text x="470" y="429" font-size="11.5">→ TiDB + TiFlash (Apache 2.0); thiên về một vùng chính vì TSO tập trung</text>
+<text class="s" x="40" y="454" font-size="11.5">• Dịch vụ quản lý, cần external consistency toàn cầu</text>
+<text x="470" y="454" font-size="11.5">→ Spanner (Google Cloud, TrueTime)</text>
+<text class="s" x="40" y="479" font-size="11.5">• Dịch vụ serverless trên AWS, chấp nhận khoá lạc quan toàn phần</text>
+<text x="470" y="479" font-size="11.5">→ Aurora DSQL (OCC, snapshot isolation, không khoá chờ)</text>
+<text class="m" x="24" y="532">Thứ tự câu hỏi là thứ tự chi phí tăng dần. Đa số hệ thống dừng ở ô 1 hoặc 2; distributed SQL đúng khi bạn trả lời “không” ở câu 2 bằng số liệu.</text>
+</svg>

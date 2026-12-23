@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Giải phẫu một data block Oracle</title><desc>Block header chứa ITL; row directory; free space; row data có lock byte trỏ vào ITL; ITL trỏ sang transaction table và undo block</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="540" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Bên trong một data block 8 KB: khoá hàng và lịch sử giao dịch nằm ngay trong block</text>
+<rect class="white" x="24" y="54" width="470" height="462" rx="8"/>
+<rect class="gray" x="24" y="54" width="470" height="30" rx="6"/>
+<text x="36" y="74">Block header: địa chỉ block, loại block, SCN thay đổi cuối</text>
+<rect class="amber" x="24" y="88" width="470" height="116" rx="6"/>
+<text class="b" x="36" y="106">ITL — interested transaction list (≈ 23 byte / entry, INITRANS)</text>
+<text class="tamber b" x="38" y="124" font-size="11">Itl</text>
+<text class="tamber b" x="80" y="124" font-size="11">Xid (usn.slot.seq)</text>
+<text class="tamber b" x="224" y="124" font-size="11">Uba</text>
+<text class="tamber b" x="314" y="124" font-size="11">Flag</text>
+<text class="tamber b" x="370" y="124" font-size="11">Lck</text>
+<text class="tamber b" x="416" y="124" font-size="11">Scn</text>
+<rect class="white" x="32" y="132" width="454" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="38" y="150" font-size="11.5">0x01</text>
+<text class="k" x="80" y="150" font-size="11.5">6.6.55</text>
+<text class="k" x="224" y="150" font-size="11.5">→ undo block</text>
+<text class="k" x="314" y="150" font-size="11.5">----</text>
+<text class="k" x="370" y="150" font-size="11.5">1</text>
+<text class="k" x="416" y="150" font-size="11.5">—</text>
+<rect class="white" x="32" y="164" width="454" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="38" y="182" font-size="11.5">0x02</text>
+<text class="k" x="80" y="182" font-size="11.5">3.12.901</text>
+<text class="k" x="224" y="182" font-size="11.5">→ undo block</text>
+<text class="k" x="314" y="182" font-size="11.5">C---</text>
+<text class="k" x="370" y="182" font-size="11.5">0</text>
+<text class="k" x="416" y="182" font-size="11.5">10021</text>
+<rect class="gray" x="24" y="208" width="470" height="26" rx="6"/>
+<text x="36" y="226">Table directory</text>
+<rect class="purple" x="24" y="238" width="470" height="34" rx="6"/>
+<text x="36" y="260">Row directory: slot 0 → offset, slot 1 → offset, …  (rowid trỏ vào slot)</text>
+<rect class="white" x="24" y="276" width="470" height="112" rx="6" stroke-dasharray="5 4"/>
+<text class="m s c" x="259" y="326" font-size="13">Free space</text>
+<text class="m c" x="259" y="345" font-size="11.5">PCTFREE (mặc định 10%) giữ chỗ cho UPDATE làm hàng dài ra</text>
+<rect class="green" x="24" y="392" width="470" height="124" rx="6"/>
+<text class="b" x="36" y="410">Row data (cấp phát từ đáy block lên)</text>
+<rect class="white" x="32" y="420" width="454" height="34" rx="4" stroke-width="1"/>
+<rect class="red" x="38" y="425" width="50" height="24" rx="4" stroke-width="1"/>
+<text class="b c k" x="63" y="442" font-size="11.5">lb=0</text>
+<text class="k" x="96" y="442" font-size="11">slot 1: 1002 | SHIPPED | 2026-12-01   (không bị khoá)</text>
+<rect class="white" x="32" y="464" width="454" height="34" rx="4" stroke-width="1"/>
+<rect class="red" x="38" y="469" width="50" height="24" rx="4" stroke-width="1"/>
+<text class="b c k" x="63" y="486" font-size="11.5">lb=1</text>
+<text class="k" x="96" y="486" font-size="11">slot 0: 1001 | PAID    | 2026-12-23   (đang bị khoá)</text>
+<path d="M486,481 C518,481 518,160 488,150" marker-end="url(#a)"/>
+<text class="m" x="522" y="362" font-size="11.5">lock byte = số thứ tự</text>
+<text class="m" x="522" y="377" font-size="11.5">entry ITL đang giữ hàng</text>
+<rect class="blue" x="660" y="54" width="284" height="150" rx="8"/>
+<text class="b" x="672" y="74" font-size="12.5">Undo segment header</text>
+<text class="m" x="672" y="91" font-size="11.5">transaction table (một slot / transaction)</text>
+<rect class="white" x="668" y="102" width="268" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="676" y="120" font-size="11.5">slot 6  seq 55   ACTIVE</text>
+<rect class="white" x="668" y="134" width="268" height="26" rx="4" stroke-width="1"/>
+<text class="k" x="676" y="152" font-size="11.5">slot 12 seq 901  COMMITTED scn 10021</text>
+<text class="m" x="672" y="186" font-size="11.5">Nguồn sự thật: transaction đã commit chưa</text>
+<rect class="blue" x="660" y="236" width="284" height="110" rx="8"/>
+<text class="b" x="672" y="256" font-size="12.5">Undo block</text>
+<rect class="white" x="668" y="266" width="268" height="70" rx="4" stroke-width="1"/>
+<text x="676" y="284" font-size="11.5">undo record của xid 6.6.55:</text>
+<text class="k" x="676" y="301" font-size="11.5">slot 0: status = NEW (giá trị cũ)</text>
+<text x="676" y="318" font-size="11.5">+ nội dung cũ của entry ITL 0x01</text>
+<line x1="494" y1="140" x2="658" y2="118" marker-end="url(#a)"/>
+<text class="m b c" x="588" y="112" font-size="11.5">Xid</text>
+<path d="M494,152 L658,280" marker-end="url(#a)"/>
+<text class="m b c" x="616" y="222" font-size="11.5">Uba</text>
+<rect class="white" x="550" y="392" width="394" height="124" rx="8" stroke-dasharray="6 4"/>
+<text class="b" x="562" y="411">Muốn biết hàng có đang bị khoá:</text>
+<text class="m" x="562" y="430">1. đọc lock byte của hàng</text>
+<text class="m" x="562" y="449">2. tới entry ITL tương ứng, lấy Xid</text>
+<text class="m" x="562" y="468">3. hỏi transaction table: ACTIVE hay COMMITTED</text>
+<text class="b" x="562" y="487">Không có bảng row lock nào trong RAM.</text>
+<text class="m" x="562" y="506">Một triệu hàng bị khoá = 0 byte lock manager.</text>
+</svg>
