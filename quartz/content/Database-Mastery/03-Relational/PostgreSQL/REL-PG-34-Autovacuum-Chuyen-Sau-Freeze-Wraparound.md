@@ -88,7 +88,7 @@ Cùng một khối việc, chênh khoảng 20 lần trở lên, gần như toàn
 
 ### 2.1 Bộ nhớ dead TID và bỏ qua dọn index
 
-Danh sách TID chết nằm trong `autovacuum_work_mem`/`maintenance_work_mem`; ở 16 nó dùng tối đa 1 GB [RES]. Đầy thì phải chạy một lượt dọn **mọi index** rồi quét tiếp [LAZY].
+Danh sách TID chết nằm trong `autovacuum_work_mem`/`maintenance_work_mem`; ở 16 nó là mảng phẳng dùng tối đa 1 GB [RES]. Đầy thì phải chạy một lượt dọn **mọi index** rồi quét tiếp [LAZY]. Từ **PostgreSQL 17** (**chưa chạy**), mảng này được thay bằng **`TidStore`**, cấu trúc lưu TID trên radix tree (khoá là số block, giá trị là bitmap các offset) [TIDS]. `VACUUM` không còn bị giới hạn ngầm ở 1 GB khi `maintenance_work_mem`/`autovacuum_work_mem` đặt cao hơn, và `pg_stat_progress_vacuum` đổi sang đếm theo byte (`max_dead_tuple_bytes`, `dead_tuple_bytes`, `num_dead_item_ids`) [REL17]. Thông cáo phát hành nêu mức giảm bộ nhớ **tối đa** 20 lần [ANN17]; đó là mức trần, không phải mức điển hình.
 
 Khi số trang có dead item dưới **2%** số trang của bảng, VACUUM bỏ qua pha dọn index [LAZY] (với điều kiện số TID chết còn nhỏ). Lab 16.16, xoá rải 200 hàng:
 
@@ -326,6 +326,9 @@ Lab wraparound (16.16, chỉ trên cụm dùng một lần, `max_prepared_transa
 | Ngưỡng XID trong mã 16 | VS |
 | Mặc định tham số mới | CFG19 |
 | Tính năng của 18 | REL18 |
+| PG 17: bỏ giới hạn ngầm 1 GB của `VACUUM`; đổi tên/thêm cột `pg_stat_progress_vacuum` | REL17 |
+| `TidStore` lưu TID trên radix tree, khoá là số block, giá trị là bitmap offset | TIDS |
+| Bộ nhớ cho vacuum giảm tối đa 20 lần ở PG 17 | ANN17 |
 | `pg_resetwal` | RW |
 | Cân bằng cost, bảng có tham số riêng đứng ngoài | AV |
 | Bỏ qua index dưới 2% trang (16) | LAZY |
@@ -345,6 +348,9 @@ Lab wraparound (16.16, chỉ trên cụm dùng một lần, `max_prepared_transa
 - **CLI** — https://www.postgresql.org/docs/16/runtime-config-client.html
 - **CFG19** — https://www.postgresql.org/docs/19/runtime-config-vacuum.html
 - **REL18** — https://www.postgresql.org/docs/release/18.0/
+- **REL17** — https://www.postgresql.org/docs/release/17.0/
+- **TIDS** — Mã nguồn PostgreSQL nhánh `REL_17_STABLE`, `src/backend/access/common/tidstore.c` (chú thích đầu file): https://github.com/postgres/postgres/blob/REL_17_STABLE/src/backend/access/common/tidstore.c
+- **ANN17** — Thông cáo *PostgreSQL 17 Released!*: https://www.postgresql.org/about/news/postgresql-17-released-2936/
 - **RW** — https://www.postgresql.org/docs/16/app-pgresetwal.html
 - **VS** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/transam/varsup.c
 - **REL19** — https://www.postgresql.org/docs/19/release-19.html

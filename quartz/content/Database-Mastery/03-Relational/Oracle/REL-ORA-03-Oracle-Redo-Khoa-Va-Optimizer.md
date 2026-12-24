@@ -250,7 +250,7 @@ Quy trình chẩn đoán gọn: tìm **bước sớm nhất** (sâu nhất) mà 
 | Block hết chỗ cho entry ITL | Phải đợi một transaction đang có entry trong block kết thúc (`enq: TX - allocate ITL entry`) | ◇ tên event; cơ chế ITL xem REL-ORA-01 |
 | Transaction kia đã rollback tới savepoint | TX chỉ nhả khi transaction kết thúc hẳn | [O8] |
 
-**Đo.** `V$SESSION` (`BLOCKING_SESSION`, `EVENT`, `ROW_WAIT_OBJ#`) và `V$LOCK`: bên chờ có `REQUEST` = 6 (hàng, unique key) hoặc 4 (ITL, bitmap). ◇ cho phân biệt 6/4; bảng mã mode theo [L1].
+**Đo.** `V$SESSION` (`BLOCKING_SESSION`, `EVENT`, `ROW_WAIT_OBJ#`) và `V$LOCK`: bên chờ có `REQUEST` = 6 (cùng sửa/xoá một hàng) hoặc 4 (trùng unique/primary key, ITL, bitmap). Ba nguyên nhân của `enq: TX - row lock contention` theo [R2], bảng mã mode theo [L1]; hai trang này **không** gán mode cho từng nguyên nhân. Phép gán 6/4 lấy từ *Performance Tuning Guide* 10g Release 2 [R3], một tài liệu cũ; tôi không tìm thấy câu tương đương trong bộ tài liệu 26ai.
 
 **Xử lý.** Unique key: tránh để hai luồng tranh cùng khoá tự nhiên, dùng sequence. Bitmap index: không dùng trên bảng OLTP có DML đồng thời. ITL: tăng `INITRANS` (mặc định 1 cho bảng, 2 cho index [O9]). Savepoint: đừng giữ transaction mở lâu sau `ROLLBACK TO SAVEPOINT`.
 
@@ -474,13 +474,14 @@ Kỳ vọng: `E-Rows` thấp hơn `A-Rows` nhiều lần, vì selectivity của 
 | Tối thiểu hai group, 4 MB; trạng thái CURRENT/ACTIVE/INACTIVE; block size redo; hành vi khi member hỏng; `ARCHIVE_LAG_TARGET`; tạm dừng khi group chưa archive; khuyên thêm group; `FORCE LOGGING`, `NOLOGGING` không phục hồi được | R1 |
 | Mô tả các wait event `log file switch (…)`, `enq: TX - row lock contention` (ba nguyên nhân), `cursor: pin S wait on X`, `log file sync` | R2 |
 | Cột và bảng mã mode của `V$LOCK` | L1 |
+| Gán mode cho chờ TX: 6 khi chờ khoá hàng; 4 khi chờ ITL, trùng khoá unique, bitmap index (tài liệu 10.2) | R3 |
 | Văn bản, nguyên nhân, hành động của ORA-00060 | E2 |
 | Parent/child cursor; `V$SQLAREA`, `V$SQL`, `V$SQL_SHARED_CURSOR`; hard/soft parse; literal và SQL injection; `CURSOR_SHARING`; bind peeking; các bước adaptive cursor sharing và view liên quan; invalidation trễ | T1 |
 | Ba khối optimizer; selectivity, cardinality, cost; adaptive plans và mặc định; adaptive statistics và mặc định; statistics feedback; SQL plan management | T2 |
 | Histogram: giả định phân bố đều, điều kiện tự tạo, 254 bucket, tiêu chí frequency/top-frequency/hybrid/height-balanced | T3 |
 | Các loại statistics; clustering factor; `DBMS_STATS`; tác vụ tự động và tần suất cao 15 phút; online statistics cho bulk load; dynamic statistics mặc định 2; column group; real-time statistics mặc định tắt | T4 |
 | `EXPLAIN PLAN` có thể khác plan thật; `DBMS_XPLAN.DISPLAY_CURSOR`; `STATISTICS_LEVEL = ALL`; E-Rows/A-Rows; thứ tự đọc; access/filter; `+ADAPTIVE` | T5 |
-| ◇ Full-page write, khoá trên transaction ID, huỷ cả transaction khi deadlock, hành vi FK và plan cache của PostgreSQL; `NOARCHIVELOG` không recover tới hiện tại; tên event `enq: TX - allocate ITL entry`, `latch: shared pool`; `REQUEST = 4` cho ITL/bitmap; deadlock graph với tài nguyên TM; format `PEEKED_BINDS` và `ALLSTATS LAST`; ước lượng ngoài khoảng min–max; hàm bọc cột; mode chính xác của khoá bảng con trong Lab 4 | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| ◇ Full-page write, khoá trên transaction ID, huỷ cả transaction khi deadlock, hành vi FK và plan cache của PostgreSQL; `NOARCHIVELOG` không recover tới hiện tại; tên event `enq: TX - allocate ITL entry`, `latch: shared pool`; deadlock graph với tài nguyên TM; format `PEEKED_BINDS` và `ALLSTATS LAST`; ước lượng ngoài khoảng min–max; hàm bọc cột; mode chính xác của khoá bảng con trong Lab 4 | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
 
 ### Danh mục nguồn
 
@@ -492,6 +493,7 @@ Kỳ vọng: `E-Rows` thấp hơn `A-Rows` nhiều lần, vì selectivity của 
 - **R1** — Database Administrator's Guide, *Managing the Redo Log*: https://docs.oracle.com/en/database/oracle/oracle-database/26/admin/managing-the-redo-log.html
 - **R2** — Database Reference, *Descriptions of Wait Events*: https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/descriptions-of-wait-events.html
 - **L1** — Database Reference, `V$LOCK`: https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/V-LOCK.html
+- **R3** — Database Performance Tuning Guide 10g Release 2, *Instance Tuning Using Performance Views* (mục TX enqueue): https://docs.oracle.com/cd/B19306_01/server.102/b14211/instance_tune.htm
 - **E2** — Oracle Database Error Help, ORA-00060: https://docs.oracle.com/en/error-help/db/ora-00060/
 - **T1** — SQL Tuning Guide, *Improving Real-World Performance Through Cursor Sharing*: https://docs.oracle.com/en/database/oracle/oracle-database/26/tgsql/improving-rwp-cursor-sharing.html
 - **T2** — SQL Tuning Guide, *Query Optimizer Concepts*: https://docs.oracle.com/en/database/oracle/oracle-database/26/tgsql/query-optimizer-concepts.html

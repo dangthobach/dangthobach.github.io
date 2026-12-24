@@ -221,7 +221,8 @@ Lựa chọn giữa "truy vấn dài có thể chết" (mặc định) và "ghi 
 | Flashback Query `SELECT … AS OF SCN / TIMESTAMP` | Undo | Dựng CR tại SCN chỉ định | [F1] |
 | Flashback Version Query `VERSIONS BETWEEN` | Undo | Các pseudocolumn `VERSIONS_STARTSCN`, `VERSIONS_ENDSCN`, `VERSIONS_XID`, `VERSIONS_OPERATION` (I/U/D) | [F1] |
 | Flashback Transaction Query (`FLASHBACK_TRANSACTION_QUERY`) | Undo | Cần bật supplemental logging | [F1] |
-| Flashback Table, Flashback Drop | (tính năng cho DBA) | Trang tôi đọc không mô tả chi tiết | [F1] |
+| Flashback Table | Undo | Khôi phục hàng của bảng về SCN/timestamp chỉ định | [F1] |
+| Flashback Drop | **Recycle Bin** (data dictionary), **không** dùng undo/SCN | Khôi phục bảng đã `DROP` bằng đổi tên lại từ Recycle Bin | [F2] |
 | Flashback Database | Vùng recovery area, **không** dùng undo | Quay cả database về quá khứ mà không restore backup | [F1] |
 | Flashback Time Travel (Flashback Data Archive) | Bảng lịch sử riêng | Không bị giới hạn bởi undo retention | [F1] |
 
@@ -477,6 +478,7 @@ SELECT bal FROM acct AS OF SCN :s WHERE id = 1;             -- kỳ vọng ORA-0
 | `UNDO_RETENTION` mặc định 900; đặt theo PDB ở local undo mode; thiếu chỗ thì dùng lại undo chưa hết hạn | U2 |
 | Văn bản, nguyên nhân và hành động của ORA-01555 | E1 |
 | Danh sách tính năng Flashback, phụ thuộc undo; pseudocolumn của Version Query; độ mịn 3 giây; DDL làm mất hiệu lực (ORA-01466); Flashback Database dùng recovery area; Flashback Time Travel | F1 |
+| Flashback Drop dùng Recycle Bin (data dictionary), không dùng undo | F2 |
 | Statement restart: CR để tìm, current để sửa, so cột trong `WHERE` và cột trigger tham chiếu; trigger chạy hai lần; khuyên dùng AFTER trigger | K1 |
 | Ví dụ tổng số dư; `SERIALIZABLE` không tương đương tuần tự (ví dụ hai bảng); ORA-08177 có thể do hàng khác cùng block; Oracle không dùng khoá đọc | K2 |
 | Delayed block cleanout: ngưỡng khoảng 10% buffer cache, `SELECT` sinh redo, liên hệ ORA-01555, thu thập statistics để dọn | D1 (nguồn bên thứ ba) |
@@ -495,6 +497,7 @@ SELECT bal FROM acct AS OF SCN :s WHERE id = 1;             -- kỳ vọng ORA-0
 - **U2** — Database Reference, `UNDO_RETENTION`: https://docs.oracle.com/en/database/oracle/oracle-database/26/refrn/UNDO_RETENTION.html
 - **E1** — Oracle Database Error Help, ORA-01555: https://docs.oracle.com/en/error-help/db/ora-01555/
 - **F1** — Database Development Guide, *Using Oracle Flashback Technology*: https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/flashback.html
+- **F2** — Database Administrator's Guide, *Managing Tables — Using Flashback Drop and Managing the Recycle Bin*: https://docs.oracle.com/en/database/oracle/oracle-database/26/admin/managing-tables.html
 - **K1** — Tom Kyte, *Part II: Seeing a Restart* (Ask TOM): https://asktom.oracle.com/Misc/part-ii-seeing-restart.html
 - **K2** — Tom Kyte, *On Transaction Isolation Levels* (Oracle Connect): https://blogs.oracle.com/connect/on-transaction-isolation-levels
 - **D1** — David Fitzjarrell, *Delayed Block Cleanout in Oracle* (Database Journal): https://www.databasejournal.com/oracle/delayed-block-cleanout-in-oracle/

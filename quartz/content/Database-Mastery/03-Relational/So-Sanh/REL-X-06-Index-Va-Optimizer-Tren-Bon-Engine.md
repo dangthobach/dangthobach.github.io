@@ -69,7 +69,7 @@ PostgreSQL chạy với `shared_buffers` mặc định, `jit=off`, không parall
 |---|---|---|---|---|
 | Tổ chức bảng mặc định | heap `[TL]` | clustered theo PK `[TL]` | heap; IOT là tuỳ chọn `[TL]` | clustered index hoặc heap `[TL]` |
 | Secondary index trỏ tới | TID `[TL]` | giá trị PK `[TL]` | rowid `[TL]` | khoá clustered hoặc RID `[TL]` |
-| Đọc nhiều hàng rải rác | Bitmap Heap Scan sắp theo block `[Đ]` | MRR sắp theo PK `[TL]` | `BY INDEX ROWID BATCHED` `[TL]` | ◇ |
+| Đọc nhiều hàng rải rác | Bitmap Heap Scan sắp theo block `[Đ]` | MRR sắp theo PK `[TL]` | `BY INDEX ROWID BATCHED` `[TL]` | Nested Loops (kể cả Key/RID Lookup) có prefetch: `WITH UNORDERED PREFETCH` / `WITH ORDERED PREFETCH` trong plan; theo blog của kỹ sư Microsoft, không phải tài liệu sản phẩm [S10] |
 | Ẩn index để thử xoá | không có lệnh chính thức ◇ | `INVISIBLE` `[TL]` | `INVISIBLE` `[TL]` | `DISABLE` (bỏ luôn dữ liệu index) ◇ |
 
 Hệ quả trực tiếp: trong InnoDB và bảng clustered của SQL Server, cột khoá chính đã nằm sẵn trong mọi secondary index, nên nhiều truy vấn "tự nhiên covering"; khoá chính dài làm mọi index phình. SQL Server tự thêm khoá clustered vào nonclustered index ([S2]); InnoDB xem MY-06.
@@ -304,6 +304,7 @@ EXPLAIN ANALYZE SELECT count(amount) FROM o IGNORE INDEX(o_status) WHERE status=
 | Khẳng định | Nguồn |
 |---|---|
 | Thuật toán join, adaptive join của SQL Server | S1 |
+| SQL Server: nested loops có prefetch, có và không giữ thứ tự (blog kỹ sư, không phải tài liệu sản phẩm) | S10 |
 | Filtered index, included column, khoá clustered trong nonclustered, thứ tự cột | S2 |
 | Giả định tương quan của CE SQL Server | S3 |
 | PSP optimization | S4 |
@@ -324,6 +325,7 @@ EXPLAIN ANALYZE SELECT count(amount) FROM o IGNORE INDEX(o_status) WHERE status=
 - **S7** https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html
 - **S8** https://docs.oracle.com/en/database/oracle/oracle-database/26/tgsql/optimizer-statistics-concepts.html
 - **S9** https://docs.oracle.com/en/database/oracle/oracle-database/26/tgsql/joins.html
+- **S10** Craig Freedman (Microsoft), *Random Prefetching*, blog lưu trữ trên Microsoft Learn: https://learn.microsoft.com/en-us/archive/blogs/craigfr/random-prefetching
 
 > Lưu ý trung thực: (1) Oracle và SQL Server không được chạy. (2) Lab dùng PostgreSQL 16 và MySQL 8.0, cũ hơn bản hiện hành; skip scan của PostgreSQL 18 chưa đo. (3) Mỗi số đo lấy từ một đến hai lần chạy trên máy ảo nhỏ, chỉ nên đọc theo bậc độ lớn. (4) Mọi ô ◇ chưa đối chiếu; giải thích "ước lượng bị chặn ở nửa bảng" và "10% mỗi vế" là suy từ số trong plan.
 

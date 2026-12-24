@@ -131,7 +131,7 @@ Múi giờ: `timestamptz` của PostgreSQL lưu một thời điểm và **hiể
 | `'ABC' = 'abc'` | false `[Đ]` | **1** (`_ci`) `[Đ]` | false ◇ | true với collation CI mặc định phổ biến ◇ |
 | `'a' = 'a '` (varchar) | false `[Đ]` | **0** với `0900_ai_ci`, **1** với `general_ci` `[Đ]` | false (non-padded) `[TL]` [O2] | **true** `[TL]` [M4] |
 | `'a' = 'á'` | false `[Đ]` | **1** (`_ai`) `[Đ]` | false ◇ | tuỳ `_AS`/`_AI` ◇ |
-| `'ab    '` vào `VARCHAR(3)` | cắt còn `'ab '`, im lặng `[Đ]` | cắt còn `'ab '`, warning `[Đ]` | ◇ | ◇ |
+| `'ab    '` vào `VARCHAR(3)` | cắt còn `'ab '`, im lặng `[Đ]` | cắt còn `'ab '`, warning `[Đ]` | lỗi `ORA-12899` (khoảng trắng đuôi tính vào độ dài `VARCHAR2`) `[TL]` [O2] | cắt khoảng trắng đuôi thành `'ab '`, im lặng (bỏ qua khoảng trắng đuôi khi kiểm vượt độ dài kể cả khi `ANSI_WARNINGS ON`) `[TL]` [M5] |
 
 Trong MySQL, chuyện khoảng trắng đuôi **đổi theo collation**: collation `0900` không đệm (NO PAD), collation cũ đệm (PAD SPACE). Hai cột cùng bảng, khác collation, trả lời khác nhau cho cùng điều kiện; lab đo đúng vậy. Nâng cấp hoặc chuyển đổi collation vì thế có thể làm unique index phát sinh trùng.
 
@@ -276,6 +276,7 @@ INSERT INTO un VALUES (NULL), (NULL);   -- lỗi
 | SQL Server: NULL thấp nhất khi sắp xếp | M2 |
 | SQL Server: `int` ưu tiên hơn `varchar` | M3 |
 | SQL Server: đệm khoảng trắng khi so sánh | M4 |
+| SQL Server: bỏ qua khoảng trắng đuôi khi kiểm vượt độ dài `char`/`varchar` (`ANSI_WARNINGS`) | M5 |
 | Mọi ô `[Đ]` | lab của bài, 2026-12-24 |
 
 - **O1** https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Nulls.html
@@ -284,6 +285,7 @@ INSERT INTO un VALUES (NULL), (NULL);   -- lỗi
 - **M2** https://learn.microsoft.com/en-us/sql/t-sql/queries/select-order-by-clause-transact-sql?view=sql-server-ver17
 - **M3** https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql?view=sql-server-ver17
 - **M4** https://learn.microsoft.com/en-us/sql/t-sql/language-elements/string-comparison-assignment?view=sql-server-ver17
+- **M5** https://learn.microsoft.com/en-us/sql/t-sql/statements/set-ansi-warnings-transact-sql?view=sql-server-ver17
 
 > Lưu ý trung thực: (1) Oracle và SQL Server không được chạy; nhiều ô của hai engine là ◇ (kiến thức nền), đừng coi là đã kiểm. (2) Kết quả MySQL gắn với `sql_mode` và collation mặc định của 8.0.46; đổi cấu hình thì đổi kết quả. (3) `'12abc'` gây lỗi trên Oracle/SQL Server trong hình là ◇.
 

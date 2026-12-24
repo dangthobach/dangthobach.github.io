@@ -327,7 +327,9 @@ Tiếp trên file đó (mỗi connection `timeout=0`):
 | `wal_checkpoint(truncate)` | `(0, 0, 0)`, file 0 byte |
 | Một connection `BEGIN IMMEDIATE`, connection kia cũng thế | `SQLITE_BUSY` |
 
-Chỉ 2001 frame cho 3000 update vì 1000 update cuối ghi lại đúng giá trị đã có; việc không sinh frame cho page không đổi là giải thích của tôi ◇.
+Chỉ 2001 frame cho 3000 update vì 1000 update cuối ghi lại đúng giá trị đã có. Cơ chế theo mã nguồn [S12]: khi bản ghi mới cùng khoá và **cùng kích thước payload** với bản ghi cũ, `sqlite3BtreeInsert` đi đường ghi đè tại chỗ (`btreeOverwriteCell`); ở đó `btreeOverwriteContent` so `memcmp` vùng đích với dữ liệu mới và chỉ gọi `sqlite3PagerWrite` khi có khác biệt, nên page không đổi không bị đánh dấu bẩn và không sinh frame WAL. Update làm đổi kích thước bản ghi thì không đi đường này.
+
+Phép kiểm bổ sung, **tách khỏi lab trên** (SQLite 3.55.0; bảng 10 hàng `(id INTEGER PRIMARY KEY, v INT)`; WAL, tắt autocheckpoint, một reader giữ snapshot, mỗi update một transaction): 1000 update đổi giá trị sinh 1000 frame; thêm 1000 update ghi lại đúng giá trị cũ rồi 1000 `SET v = v`, số frame vẫn là 1000.
 
 ### Lab 3 — Giết tiến trình giữa giao dịch
 
@@ -432,6 +434,7 @@ Quan sát: còn lại journal 290312 byte; connection mới đọc đủ 500 hà
 | Mã lỗi BUSY, BUSY_SNAPSHOT | S10 |
 | Các cách làm hỏng file, backup an toàn | S11 |
 | Số liệu lab | Chạy trực tiếp ngày 2026-12-24 |
+| `sqlite3BtreeInsert` ghi đè tại chỗ khi cùng khoá và cùng kích thước payload; `btreeOverwriteContent` so `memcmp`, bỏ qua `sqlite3PagerWrite` khi nội dung không đổi | S12 |
 
 - **S1** https://www.sqlite.org/fileformat2.html
 - **S2** https://www.sqlite.org/wal.html
@@ -444,6 +447,7 @@ Quan sát: còn lại journal 290312 byte; connection mới đọc đủ 500 hà
 - **S9** https://www.sqlite.org/changes.html
 - **S10** https://www.sqlite.org/rescode.html#busy_snapshot
 - **S11** https://www.sqlite.org/howtocorrupt.html
+- **S12** Mã nguồn SQLite, `src/btree.c` (`btreeOverwriteContent` và nhánh ghi đè trong `sqlite3BtreeInsert`), đọc qua mirror GitHub nhánh master ngày 2026-12-24: https://github.com/sqlite/sqlite/blob/master/src/btree.c
 
 > Lưu ý trung thực: (1) Các trang `fileformat2`, `pragma`, `changes` rất dài, công cụ chỉ đọc phần đầu (với `fileformat2` là gần hết). (2) Các điểm ◇ là kiến thức nền chưa đối chiếu: busy timeout của driver, ý nghĩa change counter và schema cookie, tính nguyên tử đa database ở WAL, chi tiết chờ của FULL/RESTART, không có group commit, getResultCode ở JDBC, thư viện nhúng trong driver, process crash với NORMAL. (3) Chưa thử mất điện thật và chưa tái hiện lỗi WAL-reset.
 

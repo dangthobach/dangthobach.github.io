@@ -463,8 +463,8 @@ Keyset biến "bỏ qua 5 triệu hàng" thành một điều kiện làm biên 
 | | PostgreSQL | MySQL | Oracle | SQL Server |
 |---|---|---|---|---|
 | Quét ngược index cho `DESC` | có `[Đ]` | có `[Đ]` | có ◇ | có ◇ |
-| Sắp một phần khi index chỉ khớp tiền tố | `Incremental Sort` `[Đ]` | không thấy trong lab `[Đ]` | ◇ | ◇ |
-| Phải khớp vị trí `NULL` | có (mục 5.2) `[Đ]` | không có khái niệm | ◇ | không có khái niệm |
+| Sắp một phần khi index chỉ khớp tiền tố | `Incremental Sort` `[Đ]` | không thấy trong lab `[Đ]` | tài liệu không mô tả sắp một phần; plan dùng `SORT ORDER BY` (`STOPKEY` cho top-N) ◇ | tài liệu không mô tả sắp một phần; plan dùng toán tử `Sort` `[TL]` [S17] (`Top N Sort` ◇) |
+| Phải khớp vị trí `NULL` | có (mục 5.2) `[Đ]` | không có khái niệm | có, và không chỉnh được trong index: B-tree mặc định `ASC NULLS LAST` / ngược `DESC NULLS FIRST` (hàng toàn `NULL` không nằm trong B-tree); `CREATE INDEX` không hỗ trợ `NULLS FIRST/LAST` `[TL]` [S12][S18] | không có khái niệm |
 | Secondary index tự sắp theo khoá chính ở cuối | không ◇ | có `[Đ]` | không ◇ | có, trên bảng clustered ◇ |
 
 ---
@@ -812,7 +812,7 @@ Cùng một yêu cầu, cách viết tốt nhất trên mỗi engine.
 | Tìm tên không phân biệt hoa thường | `(lower(name) text_pattern_ops)` | index thường, collation `_ci` | function-based `(UPPER(name))` hoặc collation ◇ | index thường, collation `_CI` ◇ |
 | Chứa ở giữa `'%abc%'` | `pg_trgm` + GIN | `FULLTEXT` (ngram) ◇ | Oracle Text ◇ | full-text ◇ |
 | Covering | `INCLUDE (…)` | thêm cột vào cuối khoá | thêm cột vào khoá | `INCLUDE (…)` |
-| Nhiều index đơn | `BitmapAnd/Or`, kể cả với khoảng | index merge; intersect chỉ với phép bằng | bitmap conversion ◇ | ◇ |
+| Nhiều index đơn | `BitmapAnd/Or`, kể cả với khoảng | index merge; intersect chỉ với phép bằng | bitmap conversion ◇ | index intersection (`Hash Match`/`Merge Join`) và index union (`Concatenation` + khử trùng) ◇; tài liệu chỉ nói optimizer chọn một index hoặc tổ hợp index [S17] |
 | Thử trước khi xoá index | theo dõi `pg_stat_user_indexes` ◇ | `INVISIBLE` | `INVISIBLE` | `DISABLE` ◇ |
 
 ### 11.2 PostgreSQL
@@ -1148,6 +1148,8 @@ ALTER TABLE kh ALTER INDEX kh_br_cre_d INVISIBLE;
 | SQL Server: filtered index cho cột phần lớn `NULL`; khoá clustered nằm trong mọi nonclustered index; filter áp dụng được cho index `UNIQUE` | S15 |
 | Mọi số đo, plan, cỡ index của PostgreSQL và MySQL | Lab của bài |
 | Nội dung `[TL]` về Oracle và SQL Server không có số nguồn riêng | các bài REL-ORA-05, REL-MS-04, REL-X-03, REL-X-06 của series |
+| SQL Server: toán tử `Sort` cho `ORDER BY`; optimizer chọn một index hoặc tổ hợp index (trang không nêu intersection/union hay `Top N Sort`) | S17 |
+| Oracle: `CREATE INDEX` chỉ nhận `ASC`/`DESC`, không có `NULLS FIRST/LAST` | S18 |
 
 ### Danh mục
 
@@ -1167,6 +1169,8 @@ ALTER TABLE kh ALTER INDEX kh_br_cre_d INVISIBLE;
 - **S14** https://learn.microsoft.com/sql/relational-databases/indexes/create-unique-indexes
 - **S15** https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes
 - **S16** https://use-the-index-luke.com/sql/myth-directory/null-cannot-be-indexed
+- **S17** https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide?view=sql-server-ver17
+- **S18** https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/CREATE-INDEX.html
 
 > Lưu ý trung thực: (1) **Oracle và SQL Server không được chạy.** Mọi nội dung về hai engine là từ tài liệu hoặc bài khác của series; ô ◇ là kiến thức nền chưa đối chiếu. (2) Trong đợt này chỉ đối chiếu lại nội dung của S1, S8, S9, S12 (qua bản tài liệu 11g và 12.2 cùng chương), S13, S14, S15, S16. Các nguồn S2–S7, S10, S11 là địa chỉ tài liệu chính thức của chủ đề nhưng **không được mở lại**; các khẳng định gắn với chúng phần lớn đã có số đo của lab đi kèm. (3) Lab chạy PostgreSQL 16.16 và MySQL 8.0.46, không phải bản hiện hành; lựa chọn plan có thể khác ở bản mới (skip scan của PostgreSQL 18 chẳng hạn). (4) PostgreSQL chạy với `random_page_cost = 1.1` và không parallel; ngưỡng chuyển giữa Index Scan, Bitmap Scan và Seq Scan phụ thuộc trực tiếp vào hai thiết lập này. (5) Mọi phép đo ở trạng thái **cache ấm**, một máy 2 vCPU, mỗi truy vấn hai lần lấy lần sau; thời gian MySQL dao động rõ giữa hai lần chạy nên được ghi thành khoảng. Trên đĩa thật với cache nguội, khoảng cách giữa đọc ngẫu nhiên và tuần tự **lớn hơn** các con số ở đây. (6) Thời gian giữa hai engine không so được với nhau vì cấu hình khác nhau. (7) Phép đo chi phí ghi dùng `INSERT … SELECT` một lệnh, không phải tải đồng thời; WAL gồm cả full-page image sau checkpoint. (8) Quy tắc Oracle cho khoá ghép `UNIQUE` có `NULL` ở mục 5.3 lấy từ một bản sao của tài liệu Concepts, chưa kiểm trên bản gốc.
 

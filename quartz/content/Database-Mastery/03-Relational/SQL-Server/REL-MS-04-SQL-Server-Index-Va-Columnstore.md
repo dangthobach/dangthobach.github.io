@@ -28,7 +28,7 @@ aliases: [SQL Server index, clustered index, included column, key lookup, column
 > 1. **Clustered index** chính là bảng: leaf chứa toàn bộ hàng. Không có nó, bảng là **heap**.
 > 2. **Nonclustered index** mang theo row locator: khoá clustered hoặc RID.
 > 3. Khoá clustered nên hẹp, duy nhất, tăng dần, bất biến.
-> 4. `INCLUDE` đưa cột vào leaf để **cover** mà không làm phình khoá; giới hạn khoá 16 cột, 900 byte.
+> 4. `INCLUDE` đưa cột vào leaf để **cover** mà không làm phình khoá; giới hạn khoá tối đa 32 cột (900 byte với clustered, 1.700 byte với nonclustered).
 > 5. **Columnstore** chia bảng thành rowgroup tối đa 1.048.576 hàng, nén từng cột thành segment.
 > 6. Lô từ 102.400 hàng được nén thẳng; nhỏ hơn vào **delta store**.
 > 7. Đọc columnstore nhanh nhờ loại cột, loại segment và **batch mode**.
@@ -89,7 +89,7 @@ INCLUDE (Status, Total)
 WHERE IsDeleted = 0;
 ```
 
-- **Key column** tham gia thứ tự cây, dùng để seek và sắp xếp. Tối đa 16 cột, 900 byte. [X1]
+- **Key column** tham gia thứ tự cây, dùng để seek và sắp xếp. Từ SQL Server 2016: tối đa **32 cột** cho cả clustered lẫn nonclustered (khoá clustered còn 31 cột nếu bảng có XML index); tối đa **900 byte** với clustered và **1.700 byte** với nonclustered. [X1][M4]
 - **Included column** chỉ nằm ở leaf, không tính vào giới hạn khoá; tối đa 1.023 cột; không nhận `text`, `ntext`, `image`. Kiểu `(max)`, `json`, `vector` không làm khoá được nhưng include được. [X1]
 - **Filtered index** có `WHERE` với phép so sánh đơn giản, nhỏ hơn và thống kê sát hơn cho tập con. [X1]
 
@@ -344,6 +344,7 @@ SET STATISTICS IO ON;
 | Ngưỡng 102.400 và 1.048.576 | L2 |
 | Reorganize, rebuild, không ngưỡng cố định, statistics, fill factor, 10% | M3 |
 | Mới ở 2025 | V1 |
+| Giới hạn 32 cột khoá (cả clustered và nonclustered), 900 byte clustered, 1.700 byte nonclustered | M4 |
 
 ### Danh mục nguồn
 
@@ -353,6 +354,7 @@ SET STATISTICS IO ON;
 - **L2** https://learn.microsoft.com/en-us/sql/relational-databases/indexes/columnstore-indexes-data-loading-guidance?view=sql-server-ver17
 - **M3** https://learn.microsoft.com/en-us/sql/relational-databases/indexes/reorganize-and-rebuild-indexes?view=sql-server-ver17
 - **V1** https://learn.microsoft.com/en-us/sql/sql-server/what-s-new-in-sql-server-2025
+- **M4** https://learn.microsoft.com/en-us/sql/sql-server/maximum-capacity-specifications-for-sql-server?view=sql-server-ver17
 
 > Lưu ý trung thực: (1) Không lab nào được chạy. (2) Các mục ◇ chưa đối chiếu: mặc định clustered của primary key, quy tắc thứ tự cột khi seek, forwarded record, delete bitmap và delete buffer, `ORDER BY` khi nạp, latch trang cuối và `OPTIMIZE_FOR_SEQUENTIAL_KEY`, DMV sử dụng index, cột `trim_reason_desc`, giới hạn dictionary, `COMPRESSION_DELAY`, filtered NCCI, `RESUMABLE`, `WAIT_AT_LOW_PRIORITY`, batch mode trên rowstore, so sánh PostgreSQL và InnoDB.
 

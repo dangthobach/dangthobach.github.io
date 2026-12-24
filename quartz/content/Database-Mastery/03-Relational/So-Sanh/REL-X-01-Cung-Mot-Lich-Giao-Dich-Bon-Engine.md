@@ -160,7 +160,7 @@ Ba cơ chế chặn khác nhau về chi phí và thời điểm báo lỗi:
 
 - **PostgreSQL SSI** không chặn ai; theo dõi phụ thuộc đọc-ghi bằng `SIReadLock` và huỷ một bên, có thể tận lúc commit. [P1] Ứng dụng phải sẵn sàng nhận lỗi **ở `commit()`**, tức với Spring là ở ranh giới proxy `@Transactional`, không phải ở dòng repository.
 - **MySQL SERIALIZABLE** biến lượt đọc thành khoá S trên dải đã quét, nên xung đột hiện ra thành chờ rồi deadlock. [M1]
-- **SQL Server SERIALIZABLE** khoá cả dải khoá index (key-range); nếu truy vấn không có index phù hợp thì phạm vi khoá rộng hơn. [S1]
+- **SQL Server SERIALIZABLE** khoá cả dải khoá index (key-range); nếu truy vấn không có index phù hợp thì phạm vi khoá rộng hơn. [S1] Lưu ý: trong kịch bản hai hàng sẵn có ở trên, SQL Server `REPEATABLE READ` cũng chặn được vì giữ khoá `S` tới cuối nên deadlock khi hai bên cùng `UPDATE`; nhưng `RR` không đặt key-range lock nên vẫn cho phép *insert-based write skew* (phantom, xem mục 6), muốn chặn write skew tổng quát vẫn cần `SERIALIZABLE`. [S1]
 
 Trong lab PostgreSQL, bảng chỉ có hai hàng nên SSI có thể dùng predicate lock ở mức page hay cả bảng; trên bảng lớn, độ mịn này ảnh hưởng tới số lần huỷ nhầm. ◇
 

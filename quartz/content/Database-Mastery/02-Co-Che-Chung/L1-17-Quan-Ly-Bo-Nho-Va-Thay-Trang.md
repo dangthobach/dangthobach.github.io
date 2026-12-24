@@ -92,7 +92,7 @@ Mỗi thuật toán bên dưới là một cách vá một hoặc nhiều điể
 Mỗi buffer có một **usage count**. Thay vì danh sách LRU, có một kim (`nextVictimBuffer`) quay vòng trên mảng buffer [P3][FL]:
 
 - **Khi pin một buffer:** tăng usage count, tới một trần nhỏ.
-- **Khi cần nạn nhân:** xét buffer dưới kim và tiến kim. Buffer đang pin hoặc có count khác 0: giảm count và đi tiếp. Buffer không pin có count 0: chọn.
+- **Khi cần nạn nhân:** xét buffer dưới kim và tiến kim. Buffer đang pin: bỏ qua và **không** giảm count. Buffer không pin có count khác 0: giảm count và đi tiếp. Buffer không pin có count 0: chọn.
 
 Trần là `BM_MAX_USAGE_COUNT = 5`. Chú thích trong mã nguồn giải thích đây là đánh đổi giữa độ chính xác và tốc độ: trần lớn thì xấp xỉ LRU tốt hơn, nhưng tìm một buffer trống có thể mất tới `BM_MAX_USAGE_COUNT + 1` vòng quét trọn mảng. [P11]
 

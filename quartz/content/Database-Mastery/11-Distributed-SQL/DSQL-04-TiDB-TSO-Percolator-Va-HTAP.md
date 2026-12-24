@@ -149,16 +149,16 @@ TiKV ánh xạ ba "cột" của Percolator thành ba column family của RocksDB
 | `CF_LOCK` | `key` → thông tin lock | Lock đang giữ; lock phụ ghi vị trí của primary |
 | `CF_WRITE` | `(key, commit_ts)` → thông tin commit (chứa `start_ts`) | "Phiên bản này đã commit"; có bốn loại: Put, Delete, Rollback, Lock |
 
-Key được mã hoá giữ thứ tự rồi nối thêm timestamp **đảo bit** theo big-endian, nên phiên bản mới đứng trước. [T6] Chỉ bản ghi loại Put mới có giá trị tương ứng trong `CF_DEFAULT`. [T6]
+Key được mã hoá giữ thứ tự rồi nối thêm timestamp **đảo bit** theo big-endian, nên phiên bản mới đứng trước. [T6] Chỉ bản ghi loại Put mới có giá trị tương ứng trong `CF_DEFAULT`. [T6] **Ngoại lệ, giá trị ngắn (`short_value`):** giá trị dài không quá 255 byte (hằng `SHORT_VALUE_MAX_LEN`) không được ghi vào `CF_DEFAULT`. Lúc prewrite TiKV nhúng nó vào lock; lúc commit nó được chuyển sang bản ghi `CF_WRITE`, nên đường đọc chỉ cần `CF_WRITE`. Trang T6 không mô tả tối ưu này; nguồn là mã nguồn TiKV [T19].
 
-**Đọc tại `ts`** [T6]: nếu `CF_LOCK` có lock với timestamp trong `[0, ts]` thì lùi lại và thử sau (hoặc xử lý lock, mục 4.3); nếu không, tìm bản ghi mới nhất trong `CF_WRITE` có `commit_ts ≤ ts`, lấy `start_ts` trong đó, rồi đọc `CF_DEFAULT[(key, start_ts)]`.
+**Đọc tại `ts`** [T6]: nếu `CF_LOCK` có lock với timestamp trong `[0, ts]` thì lùi lại và thử sau (hoặc xử lý lock, mục 4.3); nếu không, tìm bản ghi mới nhất trong `CF_WRITE` có `commit_ts ≤ ts`, lấy `start_ts` trong đó, rồi đọc `CF_DEFAULT[(key, start_ts)]` (giá trị ngắn thì nằm ngay trong bản ghi `CF_WRITE`, không cần bước này [T19]).
 
 ### 4.2 Thứ tự thao tác (optimistic)
 
 1. `BEGIN`: lấy `start_ts` từ PD. Nó cũng là phiên bản snapshot để đọc. [T5]
 2. Đọc: lấy định tuyến từ PD, đọc phiên bản tại `start_ts` từ TiKV. [T5]
 3. Ghi: TiDB kiểm tra kiểu dữ liệu, `NOT NULL` rồi **giữ trong bộ nhớ**, chưa đụng TiKV. [T5]
-4. `COMMIT`, pha một: chọn một key làm **primary**; gom key theo Region; gửi **prewrite**. Mỗi TiKV kiểm tra xung đột rồi ghi `CF_LOCK` và `CF_DEFAULT` tại `start_ts`. Prewrite thất bại nếu key đã có lock hoặc đã có phiên bản commit mới hơn `start_ts`. [T5][T6]
+4. `COMMIT`, pha một: chọn một key làm **primary**; gom key theo Region; gửi **prewrite**. Mỗi TiKV kiểm tra xung đột rồi ghi `CF_LOCK` và `CF_DEFAULT` tại `start_ts` (giá trị ngắn nằm luôn trong lock, không ghi `CF_DEFAULT` [T19]). Prewrite thất bại nếu key đã có lock hoặc đã có phiên bản commit mới hơn `start_ts`. [T5][T6]
 5. Mọi prewrite thành công: lấy `commit_ts` từ PD. [T5]
 6. Pha hai: gửi **commit cho primary**: xoá lock của primary và ghi `CF_WRITE[(primary, commit_ts)]` trỏ về `start_ts`. Nếu lock của primary không còn, commit thất bại. [T6]
 7. Trả lời client. [T5]
@@ -402,6 +402,7 @@ Nạp song song vài triệu hàng vào từng bảng, mở Key Visualizer. Kỳ
 | TSO 46 + 18 bit, ví dụ, không lùi, `TIDB_PARSE_TSO` | T4 |
 | Các bước giao dịch optimistic; TiDB đệm ghi trong bộ nhớ; bỏ tự thử lại từ v8.0.0 | T5 |
 | Ba CF, mã hoá timestamp đảo bit, prewrite/commit, primary là điểm commit, xử lý lock còn sót | T6 |
+| Giá trị ≤ 255 byte được nhúng vào lock lúc prewrite và chuyển sang bản ghi `CF_WRITE` lúc commit | T19 |
 | TSO đặt trước dải, phục vụ từ bộ nhớ, gom lô, ngừng cấp khi leader hỏng, giới hạn | T7 |
 | Lịch phát hành 8.5.8, 7.5.8, 8.4.0-DMR | T8 |
 | Apache 2.0 | T9 |
@@ -436,6 +437,7 @@ Nạp song song vài triệu hàng vào từng bảng, mở Key Visualizer. Kỳ
 - **T16** — *TiFlash Overview*: https://docs.pingcap.com/tidb/stable/tiflash-overview/
 - **T17** — *Garbage Collection Configuration*: https://docs.pingcap.com/tidb/stable/garbage-collection-configuration/
 - **T18** — *TiDB Transaction Isolation Levels*: https://docs.pingcap.com/tidb/stable/transaction-isolation-levels/
+- **T19** — Mã nguồn TiKV nhánh master, đọc ngày 2026-12-24: `components/txn_types/src/types.rs` (`SHORT_VALUE_MAX_LEN`, `is_short_value`), `src/storage/txn/actions/prewrite.rs`, `src/storage/txn/actions/commit.rs`: https://github.com/tikv/tikv/blob/master/components/txn_types/src/types.rs
 - Bài báo gốc (trích theo tên, không mở trong đợt này): Peng & Dabek, *Large-scale Incremental Processing Using Distributed Transactions and Notifications*, OSDI 2010.
 
 > Lưu ý trung thực: (1) Không lab nào được chạy. (2) Trang *System Variables* của TiDB quá dài, công cụ đọc không tới được phần cần, nên bài **không** nêu giá trị mặc định của `tidb_gc_life_time`, `tidb_gc_max_wait_time`, `tidb_enable_async_commit`, `tidb_enable_1pc` ngoài những gì release notes 5.0 nói. (3) Cơ chế chọn `commit_ts` của async commit (không xin PD mà tính từ timestamp lớn nhất các TiKV đã thấy) là kiến thức nền mà tôi không tìm được nguồn mở được trong đợt này, nên bài không khẳng định; vì vậy cũng không khẳng định async commit có giữ thứ tự toàn cục chặt như commit thường hay không. (4) Trang TSO của docs không mô tả cơ chế lưu mốc vào etcd hay độ dài cửa sổ đặt trước; bài chỉ dùng mô tả định tính của TiKV Deep Dive. (5) Trang TiKV Overview mô tả hai instance RocksDB; các bản mới có thể dùng engine log khác cho Raft log, tôi không kiểm chứng. (6) Phần "vì sao an toàn" ở cuối mục 4.4 và câu 5 phần tự kiểm tra là lập luận của người viết từ mô tả prewrite; tài liệu chỉ nói "commit có thể thất bại trong trường hợp hiếm". (7) Con số 2^18 timestamp mỗi mili-giây là suy ra từ định dạng.
