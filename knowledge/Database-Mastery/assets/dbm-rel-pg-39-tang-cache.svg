@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Các tầng cache và nơi từng số đo nhìn thấy</title><desc>shared buffers, ring buffer, page cache, đĩa</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.purple{fill:#ECE6FA;stroke:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="470" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="32" font-size="17">Một lần đọc đi qua đâu, và công cụ nào nhìn thấy gì</text>
+<rect class="blue" x="24" y="56" width="600" height="160" rx="8"/>
+<text class="b" x="40" y="80" font-size="13">shared_buffers (lab: 256MB = 32768 buffer)</text>
+<rect class="white" x="44" y="96" width="270" height="100" rx="8"/>
+<text class="s c" x="179" y="132.6" font-size="13">Đường normal</text>
+<text class="m c" x="179" y="150.6" font-size="13">index, bảng nhỏ, DML</text>
+<text class="m c" x="179" y="168.6" font-size="13">thay thế bằng clock sweep</text>
+<rect class="amber" x="334" y="96" width="270" height="100" rx="8"/>
+<text class="s c" x="469" y="132.6" font-size="13">Ring bulkread 256kB</text>
+<text class="m c" x="469" y="150.6" font-size="13">32 buffer quay vòng</text>
+<text class="m c" x="469" y="168.6" font-size="13">seq scan bảng &gt; 1/4 pool</text>
+<rect class="green" x="24" y="262" width="600" height="66" rx="8"/>
+<text class="s c" x="324" y="290.6" font-size="13">OS page cache</text>
+<text class="m c" x="324" y="308.6" font-size="13">đọc trước của kernel (readahead), fadvise, AIO không direct</text>
+<rect class="gray" x="24" y="374" width="600" height="60" rx="8"/>
+<text class="s c" x="324" y="399.6" font-size="13">Thiết bị lưu trữ</text>
+<text class="m c" x="324" y="417.6" font-size="13">số IOPS, băng thông, độ trễ thật</text>
+<line x1="320" y1="262" x2="320" y2="220" marker-end="url(#a)"/>
+<text class="m c" x="420" y="245" font-size="11.5">pread: tính là shared read</text>
+<line x1="320" y1="374" x2="320" y2="332" marker-end="url(#a)"/>
+<text class="m c" x="428" y="357" font-size="11.5">chỉ khi page cache không có</text>
+<rect class="purple" x="656" y="56" width="280" height="160" rx="8"/>
+<text class="s c" x="796" y="114.1" font-size="12.5">EXPLAIN (BUFFERS), pg_stat_io</text>
+<text class="m c" x="796" y="131.6" font-size="12.5">thấy: hit / read ở shared_buffers</text>
+<text class="m c" x="796" y="149.1" font-size="12.5">read_time: thời gian chờ syscall</text>
+<text class="m c" x="796" y="166.6" font-size="12.5">context: normal, bulkread, vacuum</text>
+<rect class="purple" x="656" y="262" width="280" height="66" rx="8"/>
+<text class="s c" x="796" y="290.6" font-size="12.5">track_io_timing</text>
+<text class="m c" x="796" y="308.1" font-size="12.5">không tách page cache với đĩa</text>
+<rect class="purple" x="656" y="374" width="280" height="60" rx="8"/>
+<text class="s c" x="796" y="399.6" font-size="12.5">iostat và công cụ OS</text>
+<text class="m c" x="796" y="417.1" font-size="12.5">thấy IO thật xuống thiết bị</text>
+<line x1="656" y1="136" x2="628" y2="136" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<line x1="656" y1="295" x2="628" y2="295" marker-end="url(#a)" stroke-dasharray="4 3"/>
+<line x1="656" y1="404" x2="628" y2="404" marker-end="url(#a)" stroke-dasharray="4 3"/>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Fast path</title><desc>Fast path, bang khoa chinh, hang doi khoa</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.gray{fill:#EEF1F4;stroke:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="420" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="30" font-size="17">Khoá relation: đường tắt trong PGPROC và bảng khoá chính</text>
+<rect class="gray" x="30" y="70" width="180" height="56" rx="8"/>
+<text class="s c" x="120" y="93.5" font-size="13">Backend</text>
+<text class="m c" x="120" y="111.5" font-size="13">cần AccessShareLock</text>
+<rect class="green" x="300" y="54" width="250" height="50" rx="8"/>
+<text class="s c" x="425" y="74.7">16 slot riêng (PG 16)</text>
+<text class="m c" x="425" y="91.7">không đụng bảng chung</text>
+<rect class="amber" x="300" y="130" width="250" height="50" rx="8"/>
+<text class="s c" x="425" y="150.7">Bảng khoá chung</text>
+<text class="m c" x="425" y="167.7">16 partition, mỗi cái 1 LWLock</text>
+<line x1="210" y1="85" x2="300" y2="79" marker-end="url(#a)"/>
+<text class="m c" x="255" y="74" font-size="11.5">còn slot</text>
+<line x1="210" y1="115" x2="300" y2="152" marker-end="url(#a)"/>
+<text class="m c" x="228" y="152" font-size="11.5">hết slot</text>
+<rect class="red" x="620" y="92" width="310" height="56" rx="8"/>
+<text class="s c" x="775" y="115.7">DDL xin khoá mạnh</text>
+<text class="m c" x="775" y="132.7">tăng bộ đếm, kéo khoá fast path sang</text>
+<line x1="620" y1="108" x2="550" y2="80" marker-end="url(#a)"/>
+<line x1="620" y1="136" x2="550" y2="155" marker-end="url(#a)"/>
+<text class="b" x="30" y="225" font-size="14">Hàng đợi của một bảng (lab)</text>
+<rect class="green" x="30" y="245" width="250" height="70" rx="8"/>
+<text class="s c" x="155" y="275.6" font-size="13">pid A: SELECT + ngủ</text>
+<text class="m c" x="155" y="293.6" font-size="13">AccessShare: ĐÃ CẤP</text>
+<rect class="red" x="355" y="245" width="250" height="70" rx="8"/>
+<text class="s c" x="480" y="275.6" font-size="13">pid B: ALTER TABLE</text>
+<text class="m c" x="480" y="293.6" font-size="13">AccessExclusive: CHỜ A</text>
+<rect class="amber" x="680" y="245" width="250" height="70" rx="8"/>
+<text class="s c" x="805" y="275.6" font-size="13">pid C: SELECT</text>
+<text class="m c" x="805" y="293.6" font-size="13">AccessShare: CHỜ B</text>
+<line x1="355" y1="280" x2="280" y2="280" marker-end="url(#a)"/>
+<text class="m c" x="317.5" y="274" font-size="11.5">chờ</text>
+<line x1="680" y1="280" x2="605" y2="280" marker-end="url(#a)"/>
+<text class="m c" x="642.5" y="274" font-size="11.5">chờ</text>
+<rect class="white" x="30" y="340" width="900" height="56" rx="8"/>
+<text class="s c" x="480" y="363.6" font-size="13">C không xung đột với A nhưng vẫn phải xếp sau B</text>
+<text class="m c" x="480" y="381.6" font-size="13">Đặt lock_timeout cho DDL để B tự rút, C không bị treo theo</text>
+</svg>

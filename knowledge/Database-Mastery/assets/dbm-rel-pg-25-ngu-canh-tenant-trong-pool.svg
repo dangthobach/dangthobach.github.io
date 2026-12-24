@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Ngữ cảnh tenant trên một kết nối được dùng chung</title><desc>SET theo session còn lại cho request sau; SET LOCAL hết cùng transaction nhưng để lại chuỗi rỗng</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="420" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Một kết nối, nhiều request: biến ngữ cảnh sống bao lâu?</text>
+<text class="tred b" x="24" y="70" font-size="13">SET app.tenant = &#x27;7&#x27;  (phạm vi session)</text>
+<rect class="blue" x="24" y="82" width="250" height="62" rx="8"/>
+<text class="s c" x="149" y="108.6" font-size="12.5">Request A (tenant 7)</text>
+<text class="m c" x="149" y="126.1" font-size="12.5">SET; truy vấn; COMMIT</text>
+<rect class="amber" x="298" y="82" width="250" height="62" rx="8"/>
+<text class="s c" x="423" y="108.6" font-size="12.5">Kết nối trả về pool</text>
+<text class="m c" x="423" y="126.1" font-size="12.5">app.tenant vẫn là &#x27;7&#x27;</text>
+<rect class="red" x="572" y="82" width="340" height="62" rx="8"/>
+<text class="s c" x="742" y="108.6" font-size="12.5">Request B quên đặt tenant</text>
+<text class="m c" x="742" y="126.1" font-size="12.5">đọc được dữ liệu tenant 7</text>
+<line x1="274" y1="113" x2="296" y2="113" marker-end="url(#a)"/>
+<line x1="548" y1="113" x2="570" y2="113" marker-end="url(#a)"/>
+<text class="tgreen b" x="24" y="196" font-size="13">SET LOCAL app.tenant = &#x27;7&#x27;  (phạm vi transaction)</text>
+<rect class="blue" x="24" y="208" width="250" height="62" rx="8"/>
+<text class="s c" x="149" y="234.6" font-size="12.5">Request A</text>
+<text class="m c" x="149" y="252.1" font-size="12.5">BEGIN; SET LOCAL; COMMIT</text>
+<rect class="amber" x="298" y="208" width="250" height="62" rx="8"/>
+<text class="s c" x="423" y="234.6" font-size="12.5">Kết nối trả về pool</text>
+<text class="m c" x="423" y="252.1" font-size="12.5">app.tenant = &#x27;&#x27; (chuỗi rỗng)</text>
+<rect class="green" x="572" y="208" width="340" height="62" rx="8"/>
+<text class="s c" x="742" y="234.6" font-size="12.5">Request B quên đặt tenant</text>
+<text class="m c" x="742" y="252.1" font-size="12.5">&#x27;&#x27;::int lỗi; NULLIF cho 0 hàng</text>
+<line x1="274" y1="239" x2="296" y2="239" marker-end="url(#a)"/>
+<line x1="548" y1="239" x2="570" y2="239" marker-end="url(#a)"/>
+<text class="b" x="24" y="322" font-size="13">Điều RLS kiểu này KHÔNG chặn được</text>
+<rect class="gray" x="24" y="334" width="912" height="44" rx="8"/>
+<text class="c" x="480" y="360.4" font-size="12.5">Ai chạy được SQL tuỳ ý trên kết nối (SQL injection) đều tự SET app.tenant được: nó chống lỗi lập trình, không chống kẻ chiếm SQL.</text>
+<text class="m" x="24" y="404">Đã đo trên 16.16.</text>
+</svg>

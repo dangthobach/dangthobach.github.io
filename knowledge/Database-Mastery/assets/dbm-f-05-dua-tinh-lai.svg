@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đua khi tính lại tổng</title><desc>READ COMMITTED: subquery dùng snapshot cũ</desc>
+<style>text{fill:#1F2933}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="400" style="fill:#FAFAF7;stroke:none"/><text class="b" x="24" y="30" font-size="16">"Tính lại từ gốc" vẫn mất cập nhật ở READ COMMITTED</text>
+<rect class="blue" x="80" y="48" width="300" height="32" rx="8"/><text class="s c" x="230" y="68.5" font-size="13">T1: đơn 10</text>
+<rect class="purple" x="580" y="48" width="300" height="32" rx="8"/><text class="s c" x="730" y="68.5" font-size="13">T2: đơn 5</text>
+<rect class="white" x="80" y="92" width="300" height="34" rx="8"/><text class="c" x="230" y="113.2">INSERT 10</text>
+<rect class="amber" x="80" y="134" width="300" height="34" rx="8"/><text class="c" x="230" y="155.2">UPDATE total = (SELECT sum) → 10</text>
+<rect class="white" x="580" y="176" width="300" height="34" rx="8"/><text class="c" x="730" y="197.2">INSERT 5</text>
+<rect class="red" x="580" y="218" width="300" height="34" rx="8"/><text class="c" x="730" y="239.2">UPDATE total = (SELECT sum) → 5</text>
+<rect class="gray" x="580" y="260" width="300" height="34" rx="8"/><text class="c" x="730" y="281.2">… chờ khoá hàng total do T1 giữ</text>
+<rect class="green" x="80" y="260" width="300" height="34" rx="8"/><text class="c" x="230" y="281.2">COMMIT</text>
+<rect class="red" x="580" y="302" width="300" height="34" rx="8"/><text class="c" x="730" y="323.2">ghi 5 lên hàng mới nhất, COMMIT</text><line x1="380" y1="277" x2="578" y2="310" marker-end="url(#a)"/><text class="b" x="24" y="364" font-size="13">Kết quả đo: summary = 5, thực tế = 15. Subquery của T2 tính trên snapshot lấy TRƯỚC khi T1 commit.</text><text x="24" y="388" font-size="12.5">Sửa: SELECT … FOR UPDATE hàng total bằng một câu lệnh riêng rồi mới tính lại → đo được 15 = 15.</text>
+</svg>

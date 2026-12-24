@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường đi của một transaction trên replica set</title><desc>Ghi chưa commit nằm trong cache WiredTiger; khi commit mới sinh một hay nhiều entry applyOps trong oplog; secondary áp dụng sau đó</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="440" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Trước commit: chỉ có trong cache. Commit: mới xuống oplog.</text>
+<rect class="gray" x="24" y="70" width="190" height="86" rx="8"/>
+<text class="s c" x="119" y="100.2">1. startTransaction</text>
+<text class="m c" x="119" y="117.2">chưa gửi gì tới server;</text>
+<text class="m c" x="119" y="134.2">lệnh đầu tiên mở ảnh</text>
+<rect class="amber" x="260" y="70" width="210" height="86" rx="8"/>
+<text class="s c" x="365" y="91.7">2. Các thao tác ghi</text>
+<text class="m c" x="365" y="108.7">update chain chưa commit</text>
+<text class="m c" x="365" y="125.7">trong cache WiredTiger;</text>
+<text class="m c" x="365" y="142.7">người khác không thấy</text>
+<rect class="blue" x="516" y="70" width="190" height="86" rx="8"/>
+<text class="s c" x="611" y="100.2">3. commitTransaction</text>
+<text class="m c" x="611" y="117.2">chọn commit timestamp,</text>
+<text class="m c" x="611" y="134.2">ghi oplog</text>
+<rect class="green" x="752" y="70" width="184" height="86" rx="8"/>
+<text class="s c" x="844" y="100.2">4. w: majority</text>
+<text class="m c" x="844" y="117.2">chờ secondary</text>
+<text class="m c" x="844" y="134.2">áp dụng và báo lại</text>
+<line x1="216" y1="113" x2="258" y2="113" marker-end="url(#a)"/>
+<line x1="472" y1="113" x2="514" y2="113" marker-end="url(#a)"/>
+<line x1="708" y1="113" x2="750" y2="113" marker-end="url(#a)"/>
+<text class="b" x="24" y="200" font-size="13">Oplog của transaction nhỏ (lab): MỘT entry</text>
+<rect class="blue" x="24" y="212" width="560" height="44" rx="8"/>
+<text class="c" x="304" y="238.2">op: c · ns: admin.$cmd · applyOps: [ insert, update, delete, insert ]</text>
+<text class="b" x="24" y="292" font-size="13">Transaction ghi 3 tài liệu 7 MB (lab): HAI entry vì mỗi entry phải dưới 16 MB</text>
+<rect class="purple" x="24" y="304" width="360" height="62" rx="8"/>
+<text class="c" x="204" y="322.2">entry 1 · partialTxn: true</text>
+<text class="m c" x="204" y="339.2">tạo collection + insert #0 + insert #1</text>
+<text class="m c" x="204" y="356.2">≈ 14,7 MB</text>
+<rect class="purple" x="440" y="304" width="360" height="62" rx="8"/>
+<text class="c" x="620" y="322.2">entry 2 · count: 4</text>
+<text class="m c" x="620" y="339.2">insert #2 · prevOpTime → entry 1</text>
+<text class="m c" x="620" y="356.2">≈ 7,3 MB</text>
+<line x1="438" y1="335" x2="386" y2="335" marker-end="url(#a)"/>
+<text class="s" x="24" y="400">Hệ quả: transaction càng lớn, cache giữ càng nhiều dữ liệu chưa commit và cụm entry oplog càng to;</text>
+<text class="m" x="24" y="420">abort trước commit không để lại entry nào cho secondary.</text>
+</svg>

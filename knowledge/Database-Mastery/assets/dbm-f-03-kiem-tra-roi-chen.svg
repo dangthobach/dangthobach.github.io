@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Kiểm tra rồi chèn so với ràng buộc UNIQUE</title><desc>Hai phiên cùng tạo một email</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="430" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="30" font-size="16">Kiểm tra trong ứng dụng thì hở; ràng buộc UNIQUE thì chặn ngay tại index</text>
+<text class="b" x="24" y="56" font-size="13">A. SELECT rồi INSERT (READ COMMITTED), không có ràng buộc</text>
+<rect class="blue" x="70" y="66" width="200" height="30" rx="8"/><text class="s c" x="170" y="85.4" font-size="12.5">Phiên T1</text>
+<rect class="gray" x="380" y="66" width="200" height="30" rx="8"/><text class="s c" x="480" y="85.4" font-size="12.5">Database</text>
+<rect class="purple" x="690" y="66" width="200" height="30" rx="8"/><text class="s c" x="790" y="85.4" font-size="12.5">Phiên T2</text>
+<text class="c" x="170" y="122">SELECT email='a' → chưa có</text>
+<text class="c" x="790" y="122">SELECT email='a' → chưa có</text>
+<text class="c" x="170" y="152">INSERT 'a'; COMMIT</text>
+<text class="c" x="790" y="152">INSERT 'a'; COMMIT</text>
+<rect class="red" x="360" y="108" width="240" height="52" rx="8"/><text class="s c" x="480" y="129.7">2 hàng 'a'</text><text class="m c" x="480" y="146.7">không phiên nào thấy phiên kia</text>
+<text class="b" x="24" y="206" font-size="13">B. UNIQUE (email)</text>
+<rect class="blue" x="70" y="216" width="200" height="30" rx="8"/><text class="s c" x="170" y="235.4" font-size="12.5">Phiên T1</text>
+<rect class="gray" x="380" y="216" width="200" height="30" rx="8"/><text class="s c" x="480" y="235.4" font-size="12.5">Database</text>
+<rect class="purple" x="690" y="216" width="200" height="30" rx="8"/><text class="s c" x="790" y="235.4" font-size="12.5">Phiên T2</text>
+<text class="c" x="170" y="272">INSERT 'a'</text>
+<line x1="270" y1="268" x2="378" y2="268" marker-end="url(#a)"/>
+<rect class="amber" x="380" y="254" width="200" height="30" rx="8"/><text class="s c" x="480" y="273.2">entry 'a' (chưa commit)</text>
+<text class="c" x="790" y="312">INSERT 'a'</text>
+<line x1="690" y1="308" x2="582" y2="308" marker-end="url(#a)"/>
+<rect class="amber" x="380" y="294" width="200" height="30" rx="8"/><text class="s c" x="480" y="313.2">T2 CHỜ T1 kết thúc</text>
+<text class="c" x="170" y="352">COMMIT</text>
+<line x1="270" y1="348" x2="378" y2="348" marker-end="url(#a)"/>
+<rect class="green" x="380" y="336" width="200" height="30" rx="8"/><text class="s c" x="480" y="355.2">T1 đã commit</text>
+<line x1="582" y1="351" x2="690" y2="351" marker-end="url(#a)"/>
+<text class="b c" x="790" y="355">ERROR 23505</text>
+<text class="m" x="24" y="400">Nếu T1 ROLLBACK thì T2 chèn thành công. Index là điểm tuần tự hoá duy nhất mà mọi đường ghi đều phải đi qua.</text>
+</svg>

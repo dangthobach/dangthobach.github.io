@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>pg_repack</title><desc>Cac buoc pg_repack va khe MVCC</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.blue{fill:#E3EDFC;stroke:#2F6FDE}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="400" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="30" font-size="17">pg_repack: khoá mạnh hai đầu, và một khe hở cho snapshot cũ</text>
+<rect class="red" x="30" y="60" width="160" height="56" rx="8"/>
+<text class="s c" x="110" y="83.7">1. log table</text>
+<text class="m c" x="110" y="100.7">+ trigger</text>
+<line x1="190" y1="88" x2="215" y2="88" marker-end="url(#a)"/>
+<rect class="blue" x="215" y="60" width="160" height="56" rx="8"/>
+<text class="s c" x="295" y="83.7">2. INSERT ... SELECT</text>
+<text class="m c" x="295" y="100.7">sang bảng mới</text>
+<line x1="375" y1="88" x2="400" y2="88" marker-end="url(#a)"/>
+<rect class="blue" x="400" y="60" width="160" height="56" rx="8"/>
+<text class="s c" x="480" y="83.7">3. dựng index</text>
+<text class="m c" x="480" y="100.7">trên bảng mới</text>
+<line x1="560" y1="88" x2="585" y2="88" marker-end="url(#a)"/>
+<rect class="blue" x="585" y="60" width="160" height="56" rx="8"/>
+<text class="s c" x="665" y="92.2">4. phát lại log</text>
+<line x1="745" y1="88" x2="770" y2="88" marker-end="url(#a)"/>
+<rect class="red" x="770" y="60" width="160" height="56" rx="8"/>
+<text class="s c" x="850" y="83.7">5. swap</text>
+<text class="m c" x="850" y="100.7">+ drop bảng cũ</text>
+<text class="m" x="30" y="142">đỏ: cần ACCESS EXCLUSIVE ngắn; xanh: SHARE UPDATE EXCLUSIVE, đọc ghi bình thường</text>
+<text class="b" x="30" y="190" font-size="14">Lab: 3 000 000 hàng</text>
+<line x1="30" y1="250" x2="930" y2="250" marker-end="url(#a)"/>
+<rect class="blue" x="60" y="205" width="220" height="34" rx="8"/>
+<text class="s c" x="170" y="226.2">repack bắt đầu copy</text>
+<rect class="amber" x="320" y="205" width="240" height="34" rx="8"/>
+<text class="s c" x="440" y="226" font-size="11.5">07:43:04 BEGIN REPEATABLE READ</text>
+<rect class="red" x="600" y="205" width="220" height="34" rx="8"/>
+<text class="s c" x="710" y="226.2">07:43:08 repack xong</text>
+<rect class="red" x="600" y="265" width="300" height="50" rx="8"/>
+<text class="s c" x="750" y="285.7">07:43:24 cùng giao dịch đó</text>
+<text class="m c" x="750" y="302.7">count(*) FROM big = 0</text>
+<rect class="white" x="30" y="335" width="900" height="48" rx="8"/>
+<text class="s c" x="480" y="363.6" font-size="13">Hàng trong bảng mới mang xid của pg_repack: snapshot lấy trước khi nó commit không nhìn thấy</text>
+</svg>

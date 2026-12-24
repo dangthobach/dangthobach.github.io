@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Bốn giới hạn khiến transaction bị abort</title><desc>Lock 5 ms, thời gian sống 60 giây, áp lực cache và xung đột ghi, cùng hành động đúng của ứng dụng</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="450" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Vì sao transaction bị abort</text>
+<text class="b" x="32" y="68" font-size="12.5">Nguyên nhân</text>
+<text class="b" x="330" y="68" font-size="12.5">Lỗi quan sát trong lab</text>
+<text class="b" x="660" y="68" font-size="12.5">Retry có ích không?</text>
+<rect class="gray" x="24" y="80" width="286" height="66" rx="8"/>
+<text class="s c" x="167" y="108.7">Xung đột ghi</text>
+<text class="m c" x="167" y="125.7">tài liệu đã bị người khác sửa</text>
+<rect class="blue" x="322" y="80" width="316" height="66" rx="8"/>
+<text class="s c" x="480" y="108.7">112 WriteConflict</text>
+<text class="m c" x="480" y="125.7">nhãn Transient</text>
+<rect class="green" x="650" y="80" width="286" height="66" rx="8"/>
+<text class="s c" x="793" y="117.2">Có: lần sau đọc ảnh mới</text>
+<rect class="gray" x="24" y="162" width="286" height="66" rx="8"/>
+<text class="s c" x="167" y="190.7">Không lấy được lock trong 5 ms</text>
+<text class="m c" x="167" y="207.7">ví dụ đứng sau createIndex</text>
+<rect class="blue" x="322" y="162" width="316" height="66" rx="8"/>
+<text class="s c" x="480" y="190.7">24 LockTimeout</text>
+<text class="m c" x="480" y="207.7">nhãn Transient, sau 9,9 ms</text>
+<rect class="amber" x="650" y="162" width="286" height="66" rx="8"/>
+<text class="s c" x="793" y="190.7">Có, nhưng cần backoff</text>
+<text class="m c" x="793" y="207.7">tới khi DDL xong</text>
+<rect class="gray" x="24" y="244" width="286" height="66" rx="8"/>
+<text class="s c" x="167" y="272.7">Quá thời gian sống</text>
+<text class="m c" x="167" y="289.7">mặc định 60 s (lab hạ còn 5 s)</text>
+<rect class="blue" x="322" y="244" width="316" height="66" rx="8"/>
+<text class="s c" x="480" y="272.7">251 NoSuchTransaction</text>
+<text class="m c" x="480" y="289.7">lúc commit, nhãn Transient</text>
+<rect class="amber" x="650" y="244" width="286" height="66" rx="8"/>
+<text class="s c" x="793" y="272.7">Chỉ khi lần sau</text>
+<text class="m c" x="793" y="289.7">ngắn hơn hẳn</text>
+<rect class="gray" x="24" y="326" width="286" height="66" rx="8"/>
+<text class="s c" x="167" y="354.7">Ghim quá nhiều cache</text>
+<text class="m c" x="167" y="371.7">lab: cache 256 MB</text>
+<rect class="blue" x="322" y="326" width="316" height="66" rx="8"/>
+<text class="s c" x="480" y="354.7">112 WriteConflict</text>
+<text class="m c" x="480" y="371.7">&quot;oldest pinned transaction ID&quot;</text>
+<rect class="red" x="650" y="326" width="286" height="66" rx="8"/>
+<text class="s c" x="793" y="354.7">KHÔNG: cùng khối lượng</text>
+<text class="m c" x="793" y="371.7">sẽ chết y như cũ</text>
+<text class="tred b" x="24" y="434" font-size="12.5">Nhãn TransientTransactionError nói &quot;được phép thử lại&quot;, không nói &quot;thử lại sẽ thành công&quot;.</text>
+</svg>

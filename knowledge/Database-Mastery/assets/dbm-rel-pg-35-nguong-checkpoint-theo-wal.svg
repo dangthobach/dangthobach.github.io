@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Ngưỡng kích checkpoint theo WAL</title><desc>Checkpoint được yêu cầu khi WAL mới đạt khoảng max_wal_size chia cho 1 cộng completion target</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="400" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">max_wal_size = 256 MB không có nghĩa là checkpoint cách nhau 256 MB WAL</text>
+<text class="m" x="24" y="72" font-size="12.5">WAL (MB) tính từ redo pointer của checkpoint trước; checkpoint_completion_target = 0.9</text>
+<rect class="blue" x="60" y="110" width="431" height="60" rx="3"/>
+<text class="s c" x="275.5" y="137" font-size="13">một chu kỳ: khoảng 256 / 1.9 ≈ 135 MB</text>
+<text class="m c" x="275.5" y="157" font-size="11.5">chạm ngưỡng thì yêu cầu checkpoint mới</text>
+<rect class="amber" x="491" y="110" width="388.2" height="60" rx="3"/>
+<text class="s c" x="685.1" y="137" font-size="13">WAL sinh trong lúc checkpoint chạy</text>
+<text class="m c" x="685.1" y="157" font-size="11.5">dự phòng tới 0.9 × 135 ≈ 121 MB</text>
+<line x1="60" y1="96" x2="60" y2="190" style="stroke:#C2413B;stroke-dasharray:5 4"/>
+<text class="tred s c" x="60" y="208">redo cũ</text>
+<line x1="491" y1="96" x2="491" y2="190" style="stroke:#C2413B;stroke-dasharray:5 4"/>
+<text class="tred s c" x="491" y="208">redo mới</text>
+<line x1="879.2" y1="96" x2="879.2" y2="190" style="stroke:#C2413B;stroke-dasharray:5 4"/>
+<text class="tred s c" x="879.2" y="208">max_wal_size</text>
+<rect class="green" x="60" y="240" width="400" height="100" rx="8"/>
+<text class="s c" x="260" y="276.6" font-size="13">Lab: distance trong log_checkpoints</text>
+<text class="m c" x="260" y="294.6" font-size="13">125, 144, 141, 131, 123 MB</text>
+<text class="m c" x="260" y="312.6" font-size="13">mọi checkpoint đều là &quot;starting: wal&quot;</text>
+<rect class="red" x="500" y="240" width="400" height="100" rx="8"/>
+<text class="s c" x="700" y="276.6" font-size="13">Hệ quả khi WAL chảy nhanh</text>
+<text class="m c" x="700" y="294.6" font-size="13">checkpoint cách nhau 0-2 giây, write = 1-2 s</text>
+<text class="m c" x="700" y="312.6" font-size="13">không còn gì để rải I/O, FPI lặp lại liên tục</text>
+<text class="m" x="24" y="378">Đoạn WAL trước redo mới chỉ được xoá hoặc tái dùng sau khi checkpoint mới hoàn tất.</text>
+</svg>

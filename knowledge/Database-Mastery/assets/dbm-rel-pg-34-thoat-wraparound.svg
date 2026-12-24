@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Trình tự thoát wraparound đã chạy trong lab</title><desc>Gỡ thứ giữ horizon, vacuum từng database, chờ autovacuum xử lý template0</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.gray{fill:#EEF1F4;stroke:#7B8794}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="400" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Thoát trạng thái từ chối ghi: thứ tự quan trọng</text>
+<rect class="red" x="24" y="80" width="206" height="86" rx="8"/>
+<text class="s c" x="127" y="109.9" font-size="12.5">1. Gỡ kẻ giữ</text>
+<text class="m c" x="127" y="127.4" font-size="12.5">prepared xact, slot,</text>
+<text class="m c" x="127" y="144.9" font-size="12.5">transaction dài</text>
+<line x1="230" y1="123" x2="258" y2="123" marker-end="url(#a)"/>
+<rect class="blue" x="260" y="80" width="206" height="86" rx="8"/>
+<text class="s c" x="363" y="109.9" font-size="12.5">2. VACUUM</text>
+<text class="m c" x="363" y="127.4" font-size="12.5">từng database</text>
+<text class="m c" x="363" y="144.9" font-size="12.5">kết nối được</text>
+<line x1="466" y1="123" x2="494" y2="123" marker-end="url(#a)"/>
+<rect class="amber" x="496" y="80" width="206" height="86" rx="8"/>
+<text class="s c" x="599" y="109.9" font-size="12.5">3. template0</text>
+<text class="m c" x="599" y="127.4" font-size="12.5">không kết nối được:</text>
+<text class="m c" x="599" y="144.9" font-size="12.5">autovacuum lo</text>
+<line x1="702" y1="123" x2="730" y2="123" marker-end="url(#a)"/>
+<rect class="green" x="732" y="80" width="206" height="86" rx="8"/>
+<text class="s c" x="835" y="109.9" font-size="12.5">4. Ghi lại được</text>
+<text class="m c" x="835" y="127.4" font-size="12.5">sau khi database</text>
+<text class="m c" x="835" y="144.9" font-size="12.5">cũ nhất tiến lên</text>
+<rect class="gray" x="24" y="200" width="912" height="70" rx="8"/>
+<text class="s c" x="480" y="230.6" font-size="12.5">Giới hạn XID là của CẢ CỤM: datfrozenxid cũ nhất quyết định</text>
+<text class="m c" x="480" y="248.1" font-size="12.5">Lab: sau bước 2, postgres và template1 đã trẻ lại mà INSERT vẫn bị từ chối vì template0.</text>
+<rect class="red" x="24" y="292" width="912" height="70" rx="8"/>
+<text class="s c" x="480" y="322.6" font-size="12.5">Đừng làm: VACUUM FULL (cần XID), khởi động lại cho xong,</text>
+<text class="m c" x="480" y="340.1" font-size="12.5">tăng autovacuum_freeze_max_age để "hoãn".</text>
+</svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Vòng đời một vector trong pgvector: MVCC, VACUUM và WAL</title><desc>Bốn giai đoạn: chèn hoặc cập nhật ghi vào heap và đồ thị; xoá chỉ đánh dấu ở heap; truy vấn trước vacuum vẫn nhận TID chết; vacuum sửa đồ thị qua năm lượt.</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}.z0{fill:#FAFAF7;stroke:none}.z1{stroke:#52606D;stroke-width:2}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" class="z0"/>
+<text class="b" x="24" y="34" font-size="17">Vòng đời một vector: heap quyết định sống chết, index chỉ biết khi VACUUM tới</text>
+<rect class="white" x="16" y="52" width="224" height="432" rx="8"/>
+<rect class="blue" x="16" y="52" width="224" height="34" rx="8"/>
+<text class="b c" x="128" y="74" font-size="13">1. INSERT / UPDATE không HOT</text>
+<text class="tblue b" x="32" y="112" font-size="10">HEAP</text>
+<text x="32" y="130" font-size="11.5">Ghi tuple mới (xmin = xid).</text>
+<text class="tblue b" x="32" y="166" font-size="10">INDEX HNSW</text>
+<text x="32" y="184" font-size="11.5">Tìm láng giềng bằng ef_construction,</text>
+<text x="32" y="200" font-size="11.5">ghi element + neighbor tuple,</text>
+<text x="32" y="216" font-size="11.5">sửa neighbor tuple của các láng giềng.</text>
+<text class="tblue b" x="32" y="252" font-size="10">WAL</text>
+<text x="32" y="270" font-size="11.5">Mỗi page bị sửa: một bản ghi</text>
+<text x="32" y="286" font-size="11.5">generic WAL (chênh lệch theo byte).</text>
+<rect class="gray" x="24" y="306" width="208" height="74" rx="6"/>
+<text class="b" x="32" y="322" font-size="10">ĐO THẬT</text>
+<text class="s" x="32" y="340" font-size="11.5">UPDATE 3 500 dòng, cột không liên</text>
+<text class="s" x="32" y="356" font-size="11.5">quan tới vector: 1,96 s có HNSW;</text>
+<text class="s" x="32" y="372" font-size="11.5">0,02 s khi bỏ index HNSW.</text>
+<line x1="238" y1="69" x2="250" y2="69" marker-end="url(#a)" class="z1"/>
+<rect class="white" x="248" y="52" width="224" height="432" rx="8"/>
+<rect class="red" x="248" y="52" width="224" height="34" rx="8"/>
+<text class="b c" x="360" y="74" font-size="13">2. DELETE</text>
+<text class="tred b" x="264" y="112" font-size="10">HEAP</text>
+<text x="264" y="130" font-size="11.5">Đặt xmax cho tuple. Hết.</text>
+<text class="tred b" x="264" y="166" font-size="10">INDEX HNSW</text>
+<text x="264" y="184" font-size="11.5">Không bị chạm tới.</text>
+<text x="264" y="200" font-size="11.5">Nút vẫn nằm trong đồ thị,</text>
+<text x="264" y="216" font-size="11.5">heaptid vẫn trỏ vào tuple chết.</text>
+<text class="tred b" x="264" y="252" font-size="10">WAL</text>
+<text x="264" y="270" font-size="11.5">Chỉ có bản ghi của heap.</text>
+<rect class="gray" x="256" y="290" width="208" height="58" rx="6"/>
+<text class="b" x="264" y="306" font-size="10">ĐO THẬT</text>
+<text class="s" x="264" y="324" font-size="11.5">Xoá 30 % số dòng: index vẫn</text>
+<text class="s" x="264" y="340" font-size="11.5">83,3 MB, không đổi một byte.</text>
+<line x1="470" y1="69" x2="482" y2="69" marker-end="url(#a)" class="z1"/>
+<rect class="white" x="480" y="52" width="224" height="432" rx="8"/>
+<rect class="amber" x="480" y="52" width="224" height="34" rx="8"/>
+<text class="b c" x="592" y="74" font-size="13">3. SELECT trước VACUUM</text>
+<text class="tamber b" x="496" y="112" font-size="10">INDEX HNSW</text>
+<text x="496" y="130" font-size="11.5">Trả về tối đa ef_search TID,</text>
+<text x="496" y="146" font-size="11.5">kể cả TID của tuple chết.</text>
+<text class="tamber b" x="496" y="182" font-size="10">EXECUTOR</text>
+<text x="496" y="200" font-size="11.5">Đọc heap, bỏ tuple không nhìn thấy.</text>
+<text x="496" y="216" font-size="11.5">Tuple chết ăn vào ngân sách ef_search.</text>
+<text class="tamber b" x="496" y="252" font-size="10">ITERATIVE SCAN</text>
+<text x="496" y="270" font-size="11.5">Thiếu dòng so với LIMIT thì quay lại</text>
+<text x="496" y="286" font-size="11.5">index lấy thêm (mặc định từ 1.0).</text>
+<rect class="gray" x="488" y="306" width="208" height="58" rx="6"/>
+<text class="b" x="496" y="322" font-size="10">ĐO THẬT</text>
+<text class="s" x="496" y="340" font-size="11.5">30 % chết, ef_search 40, LIMIT 10:</text>
+<text class="s" x="496" y="356" font-size="11.5">vẫn đủ 10 dòng, recall 0,97.</text>
+<line x1="702" y1="69" x2="714" y2="69" marker-end="url(#a)" class="z1"/>
+<rect class="white" x="712" y="52" width="224" height="432" rx="8"/>
+<rect class="green" x="712" y="52" width="224" height="34" rx="8"/>
+<text class="b c" x="824" y="74" font-size="13">4. VACUUM</text>
+<text class="tgreen b" x="728" y="112" font-size="10">NĂM LƯỢT TRÊN INDEX</text>
+<text x="728" y="130" font-size="11.5">1 gỡ heaptid chết khỏi element</text>
+<text x="728" y="146" font-size="11.5">2 sửa đồ thị: nút có láng giềng chết</text>
+<text x="728" y="162" font-size="11.5">   được tìm láng giềng lại</text>
+<text x="728" y="178" font-size="11.5">3–4 sửa nút đang xoá, xác nhận</text>
+<text x="728" y="194" font-size="11.5">5 đánh dấu deleted ⇒ chỗ trống</text>
+<text class="tgreen b" x="728" y="230" font-size="10">KÍCH THƯỚC</text>
+<text x="728" y="248" font-size="11.5">File index không co lại; chỗ trống</text>
+<text x="728" y="264" font-size="11.5">dành cho lần chèn sau.</text>
+<rect class="gray" x="720" y="284" width="208" height="74" rx="6"/>
+<text class="b" x="728" y="300" font-size="10">ĐO THẬT</text>
+<text class="s" x="728" y="318" font-size="11.5">VACUUM: 97 s, 187 MB WAL, index</text>
+<text class="s" x="728" y="334" font-size="11.5">87 MB. REINDEX: 9 s, 57 MB WAL,</text>
+<text class="s" x="728" y="350" font-size="11.5">index 58 MB.</text>
+</svg>
