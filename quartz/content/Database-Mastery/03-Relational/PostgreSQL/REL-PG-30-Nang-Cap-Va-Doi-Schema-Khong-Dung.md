@@ -45,7 +45,7 @@ Sơn vạch mất vài giây nhưng phải **đóng làn**, mà muốn đóng l�
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
 > - Hiện hành **PostgreSQL 19** (19.0); 18.7, 17.12, 16.16, 15.20. Bản 15 hết hỗ trợ tháng 11/2027. [V1]
 > - **18**: `pg_upgrade` giữ optimizer statistics (không gồm extended statistics), thêm `--swap`, kiểm tra song song theo `--jobs`; `NOT NULL ... NOT VALID`; data checksum bật mặc định ở `initdb`. [V2]
-> - **19**: `REPACK (CONCURRENTLY)` dựng lại bảng không cần khoá độc quyền suốt quá trình; `max_locks_per_transaction` mặc định 64 → 128; bộ phân loại ký tự và stemmer đổi nên **phải reindex** FTS, `pg_trgm`, `fuzzystrmatch` sau `pg_upgrade`. [V3]
+> - **19**: `REPACK (CONCURRENTLY)` dựng lại bảng không cần khoá độc quyền suốt quá trình; `max_locks_per_transaction` mặc định 64 → 128; parser FTS, `pg_trgm` và vài hàm `fuzzystrmatch` đổi cách xử lý ký tự: release notes **khuyên** reindex index dùng `fuzzystrmatch`, và index FTS/`pg_trgm` khi database dùng locale provider khác libc (ICU, builtin) mà cư xử khác `LC_CTYPE`, kèm tính lại `tsvector` đã lưu. [V3]
 > - Tài liệu hiện hành của `pg_upgrade` nói statistics được chuyển "phần lớn", không gồm statistics riêng của extension và cumulative statistics. [U1]
 > - Lab chạy trên **16.16** (kể cả `pg_upgrade` 16 → 16 để quan sát cơ chế).
 
@@ -105,7 +105,7 @@ for i in $(seq 1 30); do
 done
 ```
 
-**Giới hạn.** `lock_timeout` chỉ tính lúc **chờ khoá**, không giới hạn thời gian viết lại sau khi đã có khoá. Nếu bảng luôn bận, thử mãi không xong: phải xử lý transaction dài (timeout cho vai trò báo cáo, dời giờ). ◇ Autovacuum chống wraparound không tự nhường khoá cho DDL như autovacuum thường.
+**Giới hạn.** `lock_timeout` chỉ tính lúc **chờ khoá**, không giới hạn thời gian viết lại sau khi đã có khoá. Nếu bảng luôn bận, thử mãi không xong: phải xử lý transaction dài (timeout cho vai trò báo cáo, dời giờ). Autovacuum thường bị ngắt khi có lệnh xin khoá xung đột; autovacuum chống wraparound (tên truy vấn kết thúc bằng `(to prevent wraparound)`) thì **không** bị ngắt, DDL phải chờ nó [M1].
 
 ### Vấn đề 2 — Ràng buộc trên bảng lớn
 
@@ -124,7 +124,7 @@ Sau đó `DROP CONSTRAINT a_nn`. Với khoá ngoại, lab cho thấy `ADD ... NO
 
 **Bẫy.** Ứng dụng phải ngừng ghi giá trị vi phạm **trước** bước `NOT VALID`. Và đừng gộp `ADD ... NOT VALID` với `VALIDATE` trong một transaction: khoá nặng của bước đầu được giữ suốt bước quét.
 
-**Unique/primary key.** `CREATE UNIQUE INDEX CONCURRENTLY` rồi `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE USING INDEX` (◇ cú pháp `USING INDEX` không nằm trong phần tài liệu tôi đối chiếu).
+**Unique/primary key.** `CREATE UNIQUE INDEX CONCURRENTLY` rồi `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE USING INDEX` [A1]. Với `PRIMARY KEY USING INDEX`, cột chưa `NOT NULL` sẽ bị `SET NOT NULL`, tức là quét cả bảng; index phải là B-tree thứ tự mặc định, không biểu thức, không partial [A1].
 
 ### Vấn đề 3 — `CREATE INDEX CONCURRENTLY` chờ cả người không liên quan
 
@@ -160,7 +160,7 @@ Nguyên tắc: tại mọi thời điểm, **phiên bản ứng dụng cũ và m
 
 Bẫy của backfill: một `UPDATE` khổng lồ tạo dead tuple bằng cả bảng, sinh WAL lớn, làm replica trễ và giữ khoá hàng lâu. Cập nhật theo khoảng khoá chính, mỗi lô vài nghìn hàng, có điều kiện `where id_new is null` để chạy lại được.
 
-Với kế hoạch generic/prepared statement ở client: đổi kiểu cột kết quả có thể gây lỗi `cached plan must not change result type` (◇), nên tránh `SELECT *` và chuẩn bị recycle pool.
+Với kế hoạch generic/prepared statement ở client: đổi kiểu cột kết quả có thể gây lỗi `cached plan must not change result type` [PC] (lab 16.16: `prepare` một `select *`, đổi `int` thành `bigint`, `execute` lại thì lỗi), nên tránh `SELECT *` và chuẩn bị recycle pool.
 
 ### Vấn đề 5 — `pg_upgrade`: đường lui
 
@@ -194,7 +194,7 @@ sau ANALYZE:    Index Scan        rows=103
 
 **Logical slot và subscription.** Lab tạo slot `cdc` trước khi nâng cấp; sau đó `pg_replication_slots` có **0** dòng, không cảnh báo nào trong output tôi giữ lại. Tài liệu: chỉ cluster cũ **17 trở lên** mới được chuyển slot và trạng thái subscription; cũ hơn thì bị bỏ qua âm thầm. [U2] Consumer CDC phải được xử lý trong runbook (xem [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-26-Logical-Decoding-Va-CDC]]). Physical slot cũng phải tạo lại. [U1]
 
-**Khác.** Extension cần bản thư viện cho phiên bản mới; index FTS/`pg_trgm` cần reindex (18 với ICU/builtin, 19) [V2][V3]; thay đổi collation của OS khi đổi máy chủ cũng đòi reindex (◇).
+**Khác.** Extension cần bản thư viện cho phiên bản mới; index FTS/`pg_trgm` nên reindex khi cluster dùng provider ICU/builtin (18, 19) [V2][V3]; khi định nghĩa collation đổi (lên major OS mới, ICU mới hơn) thì mọi đối tượng phụ thuộc collation đó phải dựng lại, ví dụ `REINDEX`, rồi `ALTER COLLATION ... REFRESH VERSION` [C1].
 
 ### Vấn đề 7 — Nâng cấp bằng logical replication để giảm downtime
 
@@ -282,7 +282,10 @@ Chưa chạy: nâng cấp giữa hai major khác nhau, `--swap`, standby rsync, 
 
 | Khẳng định | Nguồn |
 |---|---|
-| Mức khoá, rewrite, `NOT VALID`, `SET NOT NULL`, không an toàn MVCC | A1 |
+| Mức khoá, rewrite, `NOT VALID`, `SET NOT NULL`, `USING INDEX`, không an toàn MVCC | A1 |
+| Autovacuum chống wraparound không bị ngắt | M1 |
+| Lỗi cached plan | PC |
+| Collation đổi phiên bản | C1 |
 | Các pha CIC, invalid index, hạn chế | I1 |
 | Chế độ `pg_upgrade`, `--check`, statistics, standby | U1 |
 | Điều kiện chuyển logical slot | U2 |
@@ -291,6 +294,9 @@ Chưa chạy: nâng cấp giữa hai major khác nhau, `--swap`, standby rsync, 
 
 - **A1** https://www.postgresql.org/docs/current/sql-altertable.html
 - **I1** https://www.postgresql.org/docs/current/sql-createindex.html
+- **M1** https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/maintenance.sgml (mục autovacuum)
+- **PC** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/src/backend/utils/cache/plancache.c
+- **C1** https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/ref/alter_collation.sgml
 - **U1** https://www.postgresql.org/docs/current/pgupgrade.html
 - **U2** https://www.postgresql.org/docs/current/logical-replication-upgrade.html
 - **P1** postgres.ai, 23/09/2021: https://postgres.ai/blog/20210923-zero-downtime-postgres-schema-migrations-lock-timeout-and-retries
@@ -298,4 +304,13 @@ Chưa chạy: nâng cấp giữa hai major khác nhau, `--swap`, standby rsync, 
 - **V2** https://www.postgresql.org/docs/release/18.0/
 - **V3** https://www.postgresql.org/docs/19/release-19.html
 
-> Lưu ý trung thực: (1) ◇ Chưa đối chiếu: hành vi autovacuum anti-wraparound với DDL; `USING INDEX`; lỗi cached plan; collation khi đổi OS. (2) Quy trình expand/contract là khuyến nghị thiết kế, chưa chạy trọn trong lab. (3) `pg_upgrade` lab là 16 → 16 nên chỉ minh hoạ cơ chế. (4) Vòng lặp bash thử lại ở vấn đề 1 là bản minh hoạ; bản đã chạy là vòng lặp trong `DO`.
+> Lưu ý trung thực: (1) Hành vi autovacuum chống wraparound và collation dựa trên tài liệu, không chạy lab. (2) Quy trình expand/contract là khuyến nghị thiết kế, chưa chạy trọn trong lab. (3) `pg_upgrade` lab là 16 → 16 nên chỉ minh hoạ cơ chế. (4) Vòng lặp bash thử lại ở vấn đề 1 là bản minh hoạ; bản đã chạy là vòng lặp trong `DO`.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-29-Quan-Sat-Va-Chan-Doan|REL-PG-29 PostgreSQL: quan sát và chẩn đoán]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-31-Extension-PostGIS-Partman-Cron-FDW-Citus|REL-PG-31 Extension đáng biết: cơ chế mở rộng, PostGIS, pg_partman, pg_cron, FDW, Citus]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đổi schema, nâng cấp và chuyển đổi|Đổi schema, nâng cấp và chuyển đổi]]:** [[Database-Mastery/03-Relational/MySQL/REL-MY-07-Doi-Schema-Online-Instant-Inplace-gh-ost-pt-osc|REL-MY-07 Đổi schema online: INSTANT, INPLACE, COPY, gh-ost, pt-online-schema-change]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

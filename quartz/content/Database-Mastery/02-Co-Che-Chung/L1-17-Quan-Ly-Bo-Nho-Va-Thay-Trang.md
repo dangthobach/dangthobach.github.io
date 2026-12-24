@@ -563,3 +563,12 @@ for name,mk in POL:
 - Bài báo gốc (trích theo tên, không mở trong đợt này): Johnson & Shasha, *2Q: A Low Overhead High Performance Buffer Management Replacement Algorithm*, VLDB 1994; Megiddo & Modha, *ARC: A Self-Tuning, Low Overhead Replacement Cache*, FAST 2003; Jiang & Zhang, *LIRS: An Efficient Low Inter-reference Recency Set Replacement Policy*, SIGMETRICS 2002; O'Neil, O'Neil & Weikum, *The LRU-K Page Replacement Algorithm for Database Disk Buffering*, SIGMOD 1993; Denning, *The Working Set Model for Program Behavior*, CACM 1968.
 
 > Lưu ý trung thực: (1) Bảng mô phỏng là kết quả của **mã do tôi viết**, không phải số liệu từ bài báo hay từ sản phẩm; các bản cài ARC và LIRS của tôi dựa trên hiểu biết về thuật toán và mô tả ở [W2][W3], chưa được đối chiếu từng dòng với bài báo gốc. Kết luận định tính (ai bị lừa bởi mẫu nào) đáng tin hơn con số tuyệt đối. (2) Trong mô phỏng, "cửa sổ 50" của chèn giữa tính bằng số lần truy cập, không phải mili-giây; và clock-sweep cho page mới vào với count 1 là giả định của tôi về hành vi PostgreSQL. (3) Mô phỏng clock-sweep **không** gồm vòng buffer, nên nó cho thấy điểm yếu của riêng thuật toán, không phải hành vi của PostgreSQL trước scan lớn. (4) Trang [W3] không nêu tỷ lệ HIR 1%; con số đó là tham số tôi chọn theo khuyến nghị thường gặp. (5) Trang [W2] không nêu năm công bố ARC; năm 2003 lấy từ tên hội nghị của bài báo gốc. (6) Lab 1 dùng buffer pool rất nhỏ (32 MB) để hiện tượng dễ thấy; tỷ lệ trên hệ thống thật sẽ khác.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-16-Nen-Va-Ma-Hoa-Du-Lieu|L1-16 Nén và mã hoá dữ liệu trong database]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-18-Mo-Hinh-Loi-Va-Kiem-Chung|L1-18 Mô hình lỗi và kiểm chứng]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-16-Nen-Va-Ma-Hoa-Du-Lieu|L1-16 Nén và mã hoá dữ liệu trong database]] · [[Database-Mastery/05-Key-Value/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 Redis: kiến trúc và cơ chế bên trong]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

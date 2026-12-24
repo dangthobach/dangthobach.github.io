@@ -577,3 +577,11 @@ Kết quả: truy vấn `*1..3` trả `"An"`, `"Binh"`, `"Chi"` (An tới lại 
 - **P16** — PostgreSQL, danh sách phát hành: https://www.postgresql.org/docs/release/
 
 > Lưu ý trung thực: (1) Phần SQL/PGQ **chưa chạy**: sandbox chỉ có PostgreSQL 16.16. Hai câu lệnh ở mục 3.1 viết theo cú pháp tài liệu; mệnh đề `KEY … REFERENCES` có thể cần chỉnh theo bản 19 thật. (2) Trang release notes của PostgreSQL 19 quá dài, công cụ đọc của tôi không lấy được mục nói về SQL/PGQ; thông tin tính năng lấy từ hai trang tài liệu [P2][P3], thư trên pgsql-hackers [P4] và một blog [P5]. Việc "viết lại thành join" không được hai trang tài liệu nói trực tiếp mà đến từ [P5]. (3) AGE trong lab là **1.5.0** theo gói Ubuntu, trong khi bản mới nhất upstream là 1.8.0; bố cục bảng và kế hoạch thực thi có thể đã thay đổi. Mô tả về `agtype` và `graphid` là từ quan sát kết quả lab cộng kiến thức nền, không phải từ trang tài liệu AGE. (4) JanusGraph, Dgraph, Neptune chỉ được mô tả theo tài liệu, tôi **không chạy** hệ nào trong ba hệ đó; trang tài liệu JanusGraph và Dgraph không ghi phiên bản. (5) Số liệu Zanzibar là của năm 2018 theo bài báo. (6) Thời gian đo trên máy 2 vCPU với dữ liệu nằm trọn trong cache; tỷ lệ giữa các phương án có ý nghĩa hơn giá trị tuyệt đối. (7) Các mục ◇ chưa được đối chiếu.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/13-Graph/GR-02-Neo4j-Ben-Trong-Luu-Tru-Khoa-Va-Cluster|GR-02 Neo4j bên trong: lưu trữ native, khoá, isolation và cluster Raft]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/13-Graph/GR-01-Mo-Hinh-Va-Truy-Van-Do-Thi|GR-01 Mô hình và truy vấn đồ thị: property graph, RDF, và vì sao join sâu thì đắt]]
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

@@ -4,7 +4,7 @@ domain: database
 status: active
 created: 2026-12-23
 updated: 2026-12-24
-source_checked: 2026-12-23
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 28 min
 tags: [database, database-mastery, data-modeling, data-warehouse, star-schema, scd, data-vault, postgresql, learning]
@@ -159,7 +159,7 @@ Star schema giả định bạn đã biết cách tích hợp nguồn. Khi có n
  sat_customer_web ──┘
 ```
 
-Thêm nguồn mới là thêm satellite, không sửa bảng cũ. Giá phải trả: một câu hỏi đơn giản cần nhiều join, "trạng thái tại ngày D" phải chọn row mới nhất ở **từng** satellite. Vì vậy thực hành thường dựng bảng phụ PIT (point-in-time) và bridge ◇, rồi phát sinh star schema cho người dùng cuối. Data Vault 2.0 thường dùng hash của business key làm khoá để nạp song song không cần tra bảng ◇.
+Thêm nguồn mới là thêm satellite, không sửa bảng cũ. Giá phải trả: một câu hỏi đơn giản cần nhiều join, "trạng thái tại ngày D" phải chọn row mới nhất ở **từng** satellite. Vì vậy thực hành thường dựng bảng phụ PIT (point-in-time) [S5] và bridge ◇, rồi phát sinh star schema cho người dùng cuối. Data Vault 2.0 thường dùng hash của business key làm khoá để nạp song song không cần tra bảng ◇.
 
 | Tiêu chí | Star (Kimball) | Data vault |
 |---|---|---|
@@ -200,7 +200,7 @@ FULL JOIN (SELECT customer_nk, sum(paid) paid FROM fact_pay GROUP BY 1) p USING 
 
 **Nguyên nhân.** Nguồn không đồng bộ. Fact muộn phải lấy khoá dimension có hiệu lực **lúc sự kiện xảy ra** [S1]; nếu pipeline lấy `is_current`, lịch sử bị gán sai.
 
-**Xử lý.** Luôn tra theo khoảng hiệu lực. Dimension muộn: chèn row "tạm" (inferred member) với natural key và thuộc tính `unknown`, sau đó điền **tại chỗ** (type 1), giữ surrogate key. Thay đổi dimension muộn khó hơn: phải chèn phiên bản vào **giữa** lịch sử, tách khoảng, rồi cập nhật surrogate key của các fact rơi vào đoạn đó. Ghi số lượng row bị ảnh hưởng thành metric.
+**Xử lý.** Luôn tra theo khoảng hiệu lực. Dimension muộn: chèn row "tạm" (inferred member) với natural key và thuộc tính `unknown`, sau đó điền **tại chỗ** (type 1), giữ surrogate key [S1]. Thay đổi dimension muộn khó hơn: phải chèn phiên bản vào **giữa** lịch sử, tách khoảng, rồi cập nhật surrogate key của các fact rơi vào đoạn đó. Ghi số lượng row bị ảnh hưởng thành metric.
 
 **Giới hạn.** Báo cáo đã phát hành sẽ đổi số. Cần tái lập số cũ thì phải bitemporal hoặc đóng băng snapshot.
 
@@ -239,7 +239,7 @@ Cùng kết quả. BRIN lossy (15.548 row bị loại khi recheck) nhưng rẻ, 
 
 **Nguyên nhân.** Fact chỉ `INSERT` không có khoá tự nhiên; SCD2 so với row hiện hành nên nạp một lô **cũ** sau lô mới sẽ tạo phiên bản "lùi thời gian".
 
-**Xử lý.** Fact: nạp theo đơn vị thay thế được (xoá rồi chèn cả ngày/partition trong một transaction) hoặc unique trên grain + `ON CONFLICT`. Dimension: từ chối `changed_on` cũ hơn `valid_from` hiện hành và đưa vào đường xử lý dữ liệu muộn; CHECK `valid_from < valid_to`. Một lô chứa hai thay đổi của cùng khoá phải được xử lý tuần tự theo thời gian, nếu không `MERGE` báo lỗi tác động một row hai lần.
+**Xử lý.** Fact: nạp theo đơn vị thay thế được (xoá rồi chèn cả ngày/partition trong một transaction) hoặc unique trên grain + `ON CONFLICT`. Dimension: từ chối `changed_on` cũ hơn `valid_from` hiện hành và đưa vào đường xử lý dữ liệu muộn; CHECK `valid_from < valid_to`. Một lô chứa hai thay đổi của cùng khoá phải được xử lý tuần tự theo thời gian, nếu không `MERGE` báo lỗi tác động một row hai lần [S6].
 
 ---
 
@@ -290,12 +290,27 @@ Cùng kết quả. BRIN lossy (15.548 row bị loại khi recheck) nhưng rẻ, 
 | Danh mục SCD type 0–7 | S2 |
 | Type 2: row mới, surrogate key, ba cột bổ sung | S3 |
 | Hub, link, satellite | S4 |
+| Inferred member (dòng tạm rồi ghi đè type 1), đổi type 2 lùi thời gian và chỉnh lại key của fact, bridge cho dimension nhiều giá trị | S1 |
+| Bảng PIT (nguồn của hãng, thứ cấp) | S5 |
+| `MERGE` báo lỗi khi tác động một row hai lần | S6 |
 | Mọi con số và hành vi lab | Chạy trên PostgreSQL 16.16 |
 
 - **S1** — https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques11.pdf
 - **S2** — https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling/
 - **S3** — https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/type-2/
 - **S4** — https://en.wikipedia.org/wiki/Data_vault_modeling (nguồn thứ cấp)
-- Sách (trích theo tên): Kimball & Ross, *The Data Warehouse Toolkit*; Linstedt & Olschimke, *Building a Scalable Data Warehouse with Data Vault 2.0*.
+- **S5** — https://www.snowflake.com/en/blog/point-in-time-constructs-and-join-trees/ (bài của hãng, nguồn thứ cấp)
+- **S6** — https://www.postgresql.org/docs/current/sql-merge.html
+- Đọc thêm, không có link mở được và không dùng làm dẫn chứng cho khẳng định nào: Kimball & Ross, *The Data Warehouse Toolkit*; Linstedt & Olschimke, *Building a Scalable Data Warehouse with Data Vault 2.0*.
 
-> Lưu ý trung thực: ◇ PIT/bridge table, hash key của Data Vault 2.0, inferred member và thao tác chèn phiên bản giữa lịch sử là kiến thức nền chưa đối chiếu trong đợt này. Hành vi `MERGE` báo lỗi khi tác động một row hai lần chưa được lab riêng ở bài này. Số đo thời gian là một lần chạy trên một máy.
+> Lưu ý trung thực: ◇ bridge table của Data Vault, việc dùng hash key để nạp song song và các bước tách khoảng khi chèn phiên bản giữa lịch sử là kiến thức nền; chưa có nguồn chính thức mở được. Hành vi `MERGE` báo lỗi khi tác động một row hai lần chưa được lab riêng ở bài này. Số đo thời gian là một lần chạy trên một máy.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-07-Mo-Hinh-Hoa-Phan-Cap-Va-Da-Hinh|F-07 Mô hình hoá phân cấp và đa hình: adjacency list, nested set, closure table, kế thừa bảng, EAV]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-09-Window-Function-Frame-Peer-Va-Gaps-Islands|F-09 Window function: frame, peer, thứ tự đánh giá, chi phí sort, gaps-and-islands]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-07-Mo-Hinh-Hoa-Phan-Cap-Va-Da-Hinh|F-07 Mô hình hoá phân cấp và đa hình: adjacency list, nested set, closure table, kế thừa bảng, EAV]] · [[Database-Mastery/06-Document/DOC-01-MongoDB-Mo-Hinh-Tai-Lieu-Va-BSON|DOC-01 MongoDB: mô hình tài liệu và BSON]] →
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Phân tích: columnar, warehouse, lakehouse|Phân tích: columnar, warehouse, lakehouse]]:** [[Database-Mastery/09-OLAP/OLAP-01-Nen-Tang-Columnar-Codec-Va-Vector-Hoa|OLAP-01 Nền tảng columnar: lưu theo cột, codec, vector hoá và late materialization]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

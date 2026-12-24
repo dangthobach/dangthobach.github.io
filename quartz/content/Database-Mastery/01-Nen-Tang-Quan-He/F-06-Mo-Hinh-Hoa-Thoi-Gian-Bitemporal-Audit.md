@@ -332,3 +332,12 @@ timestamptz '2026-03-07 12:00' + interval '24 hours' -> 2026-03-08 13:00:00-04
 - Sách/paper (trích theo tên, không mở trong đợt này): R. Snodgrass, *Developing Time-Oriented Database Applications in SQL*; Kulkarni & Michels, *Temporal features in SQL:2011*.
 
 > Lưu ý trung thực: ◇ `NULLS NOT DISTINCT`, `track_commit_timestamp`, logical decoding theo thứ tự commit, và kỹ thuật huỷ khoá là kiến thức nền chưa đối chiếu trong đợt này. Cú pháp PostgreSQL 18 chưa chạy. Việc `FOR PORTION OF` bị revert dựa trên một bài blog của bên thứ ba cộng với việc tài liệu hiện hành không còn mục đó.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-05-Phi-Chuan-Hoa-Co-Kiem-Soat|F-05 Phi chuẩn hoá có kiểm soát]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-07-Mo-Hinh-Hoa-Phan-Cap-Va-Da-Hinh|F-07 Mô hình hoá phân cấp và đa hình: adjacency list, nested set, closure table, kế thừa bảng, EAV]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-05-Phi-Chuan-Hoa-Co-Kiem-Soat|F-05 Phi chuẩn hoá có kiểm soát]] · [[Database-Mastery/01-Nen-Tang-Quan-He/F-07-Mo-Hinh-Hoa-Phan-Cap-Va-Da-Hinh|F-07 Mô hình hoá phân cấp và đa hình: adjacency list, nested set, closure table, kế thừa bảng, EAV]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

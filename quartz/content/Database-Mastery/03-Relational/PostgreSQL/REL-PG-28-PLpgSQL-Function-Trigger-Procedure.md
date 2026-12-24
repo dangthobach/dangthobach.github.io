@@ -88,7 +88,7 @@ where id = slow_s(5)   -- STABLE   →  Index Scan, Index Cond: (id = slow_s(5))
 
 ### 2.4 Inlining hàm SQL
 
-Planner có thể **thay lời gọi bằng thân hàm**. Với hàm vô hướng: `LANGUAGE sql`, không `SECURITY DEFINER`, không `SET`, thân là một biểu thức `SELECT` đơn không `FROM`, volatility của thân không "mạnh" hơn nhãn, cùng vài điều kiện về `STRICT` và đối số. Với hàm trả bảng: thêm yêu cầu `STABLE`/`IMMUTABLE`, **không** `STRICT`, thân là một `SELECT`. [W1] (Trang wiki này viết cho 8.4–9.5; lab dưới đây xác nhận phần cốt lõi còn đúng trên 16.)
+Planner có thể **thay lời gọi bằng thân hàm**. Với hàm vô hướng: `LANGUAGE sql`, không `SECURITY DEFINER`, không `SET`, thân là một biểu thức `SELECT` đơn không `FROM`, volatility của thân không "mạnh" hơn nhãn, cùng vài điều kiện về `STRICT` và đối số. Với hàm trả bảng: khai `RETURNS SETOF`/`TABLE`, `STABLE` hoặc `IMMUTABLE`, **không** `STRICT`, không `SECURITY DEFINER`/`SET`, đối số không chứa hàm volatile hay sub-select, thân là một `SELECT`. [W1] (Đối chiếu trên mã nguồn 16.16; lab dưới đây xác nhận phần cốt lõi.)
 
 `EXPLAIN VERBOSE` của `select sql_add(v), pl_add(v), sql_add_sd(v)`:
 
@@ -199,7 +199,7 @@ Trong lab cả hai vẫn chọn index nên không chậm; sai số 500 lần là
 | Procedure `SECURITY DEFINER` | `invalid transaction termination` |
 | Procedure có `SET work_mem = '8MB'` | `invalid transaction termination` |
 
-Dòng đầu trong bảng lỗi hay gặp nhất từ ứng dụng: framework mở transaction trước (`autocommit = false`, `@Transactional`), rồi gọi procedure batch có `COMMIT`. Phải gọi ở chế độ autocommit.
+Giới hạn với `SECURITY DEFINER` và mệnh đề `SET` được ghi ở `CREATE PROCEDURE` [P5], với transaction tường minh ở `CALL` [P6]. Dòng đầu trong bảng lỗi hay gặp nhất từ ứng dụng: framework mở transaction trước (`autocommit = false`, `@Transactional`), rồi gọi procedure batch có `COMMIT`. Phải gọi ở chế độ autocommit.
 
 Vòng lặp `FOR r IN SELECT ... LOOP ... COMMIT` hợp lệ: `COMMIT` đầu tiên biến cursor thành holdable, **materialize toàn bộ** kết quả còn lại và nhả khoá của truy vấn đó. [P4] Vòng lặp theo lệnh ghi (`UPDATE ... RETURNING`) thì không được. [P4]
 
@@ -209,7 +209,7 @@ Vòng lặp `FOR r IN SELECT ... LOOP ... COMMIT` hợp lệ: `COMMIT` đầu ti
 
 **Đo.** 10.000 lần lặp `begin insert ... exception` để lại **10.000 giá trị `xmin` khác nhau** (1433 → 11432): mỗi vòng tiêu một XID. 200.000 insert: 478 ms không `EXCEPTION`, 656 ms có (khoảng +37%).
 
-**Hệ quả lớn hơn chi phí CPU.** XID tiêu nhanh làm tiến nhanh tới freeze; transaction có nhiều subtransaction đang mở làm tràn cache subxid của backend và đẩy việc kiểm tra visibility sang SLRU (◇ ngưỡng 64; chủ đề tranh chấp lock/SLRU thuộc bài khác trong track).
+**Hệ quả lớn hơn chi phí CPU.** XID tiêu nhanh làm tiến nhanh tới freeze. Mỗi backend chỉ cache được 64 subxid của transaction hiện tại (`PGPROC_MAX_CACHED_SUBXIDS`); vượt ngưỡng thì phải tra thêm `pg_subtrans`, chi phí I/O tăng đáng kể [S1][S2]. Subtransaction đã kết thúc thành công vẫn chiếm chỗ tới khi transaction ngoài cùng kết thúc: trên 16.16, sau 50 vòng `EXCEPTION` có insert, `pg_stat_get_backend_subxact` báo `50 | f`; thêm 50 vòng nữa trong cùng transaction thì `64 | t` (tràn) (lab).
 
 **Cũng lưu ý.** `WHEN OTHERS` không bắt `QUERY_CANCELED` và `ASSERT_FAILURE` [P3]; lab: `statement_timeout` 500 ms vẫn ném ra ngoài khối `others`. Nhưng `OTHERS` nuốt được `serialization_failure` và `deadlock_detected`, làm tầng retry của ứng dụng mù.
 
@@ -330,6 +330,9 @@ Số thời gian đo một lần trên máy ảo 2 vCPU, chỉ so tương đối
 | Điều khiển transaction | P4 |
 | Thứ tự và ngữ nghĩa trigger | T1 |
 | Điều kiện inline | W1 |
+| Ngưỡng cache subxid, chi phí `pg_subtrans` | S1, S2 |
+| Procedure `SECURITY DEFINER`/`SET` không được điều khiển transaction | P5 |
+| `CALL` trong transaction tường minh | P6 |
 
 - **F1** https://www.postgresql.org/docs/current/xfunc-volatility.html
 - **F2** https://www.postgresql.org/docs/current/sql-createfunction.html
@@ -338,8 +341,21 @@ Số thời gian đo một lần trên máy ảo 2 vCPU, chỉ so tương đối
 - **P3** https://www.postgresql.org/docs/current/plpgsql-control-structures.html
 - **P4** https://www.postgresql.org/docs/current/plpgsql-transactions.html
 - **T1** https://www.postgresql.org/docs/current/trigger-definition.html
-- **W1** https://wiki.postgresql.org/wiki/Inlining_of_SQL_functions
+- **W1** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/src/backend/optimizer/util/clauses.c (`inline_function`, `inline_set_returning_function`)
+- **S1** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/src/include/storage/proc.h
+- **S2** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/xact.sgml
+- **P5** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/ref/create_procedure.sgml
+- **P6** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/ref/call.sgml
 - **V1** https://www.postgresql.org/support/versioning/
 - **V2** https://www.postgresql.org/docs/19/release-19.html
 
-> Lưu ý trung thực: (1) ◇ Chưa đối chiếu: ngưỡng cache subxid. (2) Trang `plpgsql-transactions` không nhắc `SECURITY DEFINER`, mệnh đề `SET` hay transaction tường minh; ba hàng đó dựa trên lab 16.16. (3) Trang wiki inline cũ. (4) Lab trên 16.16, chưa thử tối ưu mới của 19.
+> Lưu ý trung thực: (1) Trang `plpgsql-transactions` không nhắc `SECURITY DEFINER`, mệnh đề `SET` hay transaction tường minh; ba hàng đó được xác nhận bằng trang `CREATE PROCEDURE`, `CALL` [P5][P6] và lab 16.16. (2) Điều kiện inline đọc từ mã 16.16; bản khác có thể đổi. (3) Lab trên 16.16, chưa thử tối ưu mới của 19.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-27-Full-Text-Search-Va-Trigram|REL-PG-27 PostgreSQL: full-text search và trigram]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-29-Quan-Sat-Va-Chan-Doan|REL-PG-29 PostgreSQL: quan sát và chẩn đoán]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lập trình trong database|Lập trình trong database]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-03-Rang-Buoc-Toan-Ven|F-03 Ràng buộc toàn vẹn: database hay ứng dụng?]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-44-System-Catalog-DDL-View-Rule|REL-PG-44 System catalog, DDL bên trong, view và rule system]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

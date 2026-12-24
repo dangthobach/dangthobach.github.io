@@ -539,3 +539,11 @@ Một chi tiết quan sát được: `listCollections` ngay sau khi tạo chỉ 
 - **D13** — MongoDB Manual, *Release Notes for MongoDB 9.0*: https://www.mongodb.com/docs/manual/release-notes/9.0/
 
 > Lưu ý trung thực: (1) Trang giới hạn rất dài, công cụ đọc của tôi chỉ lấy được khoảng 100 000 ký tự đầu, nên phần cuối trang chưa được đối chiếu. (2) Độ sâu lồng: tài liệu ghi 100, thực nghiệm trên 9.0.9 cho 180; tôi không tìm nguồn giải thích chênh lệch này trong đợt này. (3) Trang mức validation không nhắc giá trị `off`, nên bài không nêu nó. (4) Các mục đánh dấu ◇ là kiến thức nền chưa đối chiếu. (5) Mục 9 là lập luận thiết kế dựa trên các cơ chế đã dẫn nguồn, không phải trích từ một tài liệu. (6) Số đo thời gian ở lab 5 lấy trên một máy sandbox, một lần chạy; tỷ lệ mới là điều đáng tin, không phải trị tuyệt đối.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/06-Document/DOC-02-MongoDB-WiredTiger-Internals|DOC-02 MongoDB: WiredTiger internals]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-08-Mo-Hinh-Hoa-Cho-Phan-Tich-Star-SCD-Data-Vault|F-08 Mô hình hoá cho phân tích: star schema, slowly changing dimension, data vault]] · [[Database-Mastery/08-Wide-Column/WC-01-Wide-Column-Mo-Hinh-Du-Lieu-Partition-Va-Clustering|WC-01 Wide-column: mô hình dữ liệu, partition key và clustering key]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

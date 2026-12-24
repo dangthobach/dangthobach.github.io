@@ -13,7 +13,7 @@ aliases: [MongoDB replica set, MongoDB oplog, write concern, read concern, Mongo
 
 # DOC-03 — MongoDB: replica set
 
-> **Bài này dành cọ ai?** Bạn hiểu streaming replication và `synchronous_commit` của PostgreSQL, và muốn biết MongoDB nhân bản bằng cơ chế gì: oplog chứa gì, primary được bầu ra sao, "majority" được tính thế nào, và những lúc nào một lệnh ghi đã trả `OK` vẫn biến mất.
+> **Bài này dành cho ai?** Bạn hiểu streaming replication và `synchronous_commit` của PostgreSQL, và muốn biết MongoDB nhân bản bằng cơ chế gì: oplog chứa gì, primary được bầu ra sao, "majority" được tính thế nào, và những lúc nào một lệnh ghi đã trả `OK` vẫn biến mất.
 > Thuộc series [[Database-Mastery/00-Hub-Database-Mastery]], họ Document. Bài trước: [[Database-Mastery/06-Document/DOC-02-MongoDB-WiredTiger-Internals]].
 
 > [!question] Đọc xong bạn trả lời được 6 câu này
@@ -489,3 +489,12 @@ Kịch bản rollback: `kill -9` hai secondary → trên primary insert `A2`, `B
 - Bài báo (trích theo tên, không mở trong đợt này): Ongaro, Ousterhout, *In Search of an Understandable Consensus Algorithm*, USENIX ATC 2014.
 
 > Lưu ý trung thực: (1) README về replication dài gần 200 000 ký tự; công cụ đọc của tôi chỉ lấy được nửa đầu (bản lưu ngày 2026-10-23, nhánh master chứ không phải nhánh 9.0), nên phần bầu chọn chi tiết, rollback và oplog hole **không** được đối chiếu; các luật bầu chọn đánh dấu ◇ là luật Raft nguyên bản. (2) Trang read preference không nêu con số tối thiểu của `maxStalenessSeconds` hay mặc định `localThresholdMS`, nên bài không nêu. (3) Mọi "phân vùng mạng" trong lab là mô phỏng bằng tín hiệu tiến trình trên một máy; thời gian bầu chọn thực tế phụ thuộc mạng. (4) Giải thích ở 7.1(b) và ở ghi chú `SIGSTOP` là suy luận từ cơ chế, không phải điều đã được chứng minh. (5) Con số 65/300 phụ thuộc mạnh vào tải và phần cứng; ý nghĩa của nó là "khác 0".
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/06-Document/DOC-02-MongoDB-WiredTiger-Internals|DOC-02 MongoDB: WiredTiger internals]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/06-Document/DOC-04-MongoDB-Sharding|DOC-04 MongoDB: sharding]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/05-Key-Value/KV-04-Redis-Replication-Sentinel-Cluster|KV-04 Redis: replication, Sentinel và Cluster]] · [[Database-Mastery/06-Document/DOC-06-MongoDB-Transaction-Da-Tai-Lieu|DOC-06 MongoDB: transaction đa tài liệu]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

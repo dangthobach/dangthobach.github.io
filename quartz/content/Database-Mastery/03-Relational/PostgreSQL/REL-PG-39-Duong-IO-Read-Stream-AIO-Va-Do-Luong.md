@@ -53,6 +53,8 @@ Theo README của buffer manager, một page chỉ được quét lớn chạm m
 | `bulkwrite` | 16 MB, không quá 1/8 `shared_buffers` | `COPY IN`, `CREATE TABLE AS` |
 | `vacuum` | `vacuum_buffer_usage_limit`, mặc định 256 kB trên lab | `VACUUM`, autovacuum |
 
+Bảng trên là của PG16. Hai kích thước đổi ở bản mới (đọc từ source và docs, chưa chạy): từ 17, `vacuum_buffer_usage_limit` mặc định là **2 MB** ([config 18](https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/config.sgml), [freelist.c 17](https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/src/backend/storage/buffer/freelist.c)); từ 18, ring `bulkread` không còn cố định 256 kB mà bắt đầu từ 256 kB rồi cộng thêm `io_combine_limit × effective_io_concurrency` block, chặn bởi giới hạn pin của backend ([freelist.c 18](https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/storage/buffer/freelist.c), [19](https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/storage/buffer/freelist.c)).
+
 Hai quy tắc ít người để ý:
 
 - Với `bulkread`, nếu buffer trong vòng đã bị làm bẩn và muốn tái dùng thì phải flush WAL trước, buffer đó bị **loại khỏi vòng** và backend lấy buffer khác bằng clock sweep. README nói thẳng: với bulk `UPDATE`/`DELETE` sửa mọi page, chiến lược ring suy biến về chiến lược thường.
@@ -157,7 +159,7 @@ pganalyze đo trên c7i.8xlarge, ổ io2 20k IOPS, `COUNT(*)` lạnh trên bản
 
 ### Vấn đề 2. `I/O Timings` giảm một nửa nhưng đĩa không nhanh hơn
 
-**Cơ chế.** Với IO bất đồng bộ, thời gian được tính là phần backend **phải chờ**, không phải thời gian thiết bị làm việc. pganalyze ghi nhận cùng 442.478 buffer, con số này giảm từ 14,8 s xuống 7,2 s. Tương tự, trên PG16, eic = 16 làm `I/O Timings` của lab còn khoảng 100 ms so với 640 đến 810 ms ở eic = 0, dù lượng dữ liệu đọc y hệt.
+**Cơ chế.** Với IO bất đồng bộ, thời gian được tính là phần backend **phải chờ**, không phải thời gian thiết bị làm việc. pganalyze ghi nhận cùng 442.478 buffer, con số này giảm từ 14,8 s (PG17) xuống 7,2 s (PG18, `worker`); trong cùng phép đo, thời gian thực thi cũng giảm từ 18,0 s xuống 10,5 s, nên phải đọc cả hai số. Tương tự, trên PG16, eic = 16 làm `I/O Timings` của lab còn khoảng 100 ms so với 640 đến 810 ms ở eic = 0, dù lượng dữ liệu đọc y hệt.
 
 **Cách xử lý.** Khi so trước/sau nâng cấp, so tổng thời gian thực thi và băng thông ở mức OS. Với `io_uring`, IO đang bay không hiện ra qua wait event của backend như trước; xem view `pg_aios`. Wait event liên quan trong docs: `AioIoCompletion`, `AioIoUringExecution`, `AioIoUringSubmit`.
 
@@ -185,7 +187,7 @@ pganalyze đo trên c7i.8xlarge, ổ io2 20k IOPS, `COUNT(*)` lạnh trên bản
 
 **Cơ chế.** Tham số là độ sâu yêu cầu cho **một** truy vấn, không phải ngân sách toàn máy. 100 backend mỗi cái xin 200 IO đồng thời là tải rất khác một backend. Trên lab, lợi ích bão hoà quanh 16.
 
-**Cách xử lý.** Đo trên đúng loại lưu trữ bằng một bitmap scan lạnh với vài mức; đặt theo tablespace nếu có nhiều loại đĩa (`ALTER TABLESPACE ... SET (effective_io_concurrency = ...)`) ◇. pganalyze lưu ý rằng bitmap scan thưa được lợi nhiều từ giá trị cao, còn quét dày có thể để readahead của kernel lo.
+**Cách xử lý.** Đo trên đúng loại lưu trữ bằng một bitmap scan lạnh với vài mức; đặt theo tablespace nếu có nhiều loại đĩa (`ALTER TABLESPACE ... SET (effective_io_concurrency = ...)`, [docs ALTER TABLESPACE](https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/ref/alter_tablespace.sgml)). pganalyze lưu ý rằng bitmap scan thưa được lợi nhiều từ giá trị cao, còn quét dày có thể để readahead của kernel lo.
 
 **Giới hạn.** Trên PG16 nó không tác động tới seq scan hay index scan thường: trace seq scan ở mục 2 không có `fadvise`. Giá trị mặc định đổi từ PG18, nên file cấu hình chép từ bản cũ có thể đang **hạ** mặc định mới.
 
@@ -249,7 +251,7 @@ FROM pg_stat_io WHERE object = 'relation' ORDER BY 1, 2;
 > - "`effective_io_concurrency` làm seq scan trên PG16 nhanh hơn." Lab không thấy `fadvise` nào trong seq scan.
 > - "Có AIO nghĩa là PostgreSQL bỏ page cache." Không: AIO và direct I/O là hai chuyện.
 > - "AIO làm mọi truy vấn nhanh hơn." Release notes 18 nêu seq scan, bitmap heap scan và vacuum; truy vấn trúng cache hoặc index scan điểm không thuộc danh sách đó.
-> - "Bảng lớn quét xong sẽ nằm trong cache." Với ring `bulkread`, lab chỉ còn 32 buffer.
+> - "Bảng lớn quét xong sẽ nằm trong cache." Với ring `bulkread`, lab PG16 chỉ còn 32 buffer (từ 18 ring có thể lớn hơn).
 
 > [!question]- Tự kiểm tra (có đáp án)
 > 1. Bảng 100 MB, `shared_buffers` 1 GB, seq scan có dùng ring không? **Không**: chưa vượt 1/4 pool (256 MB).
@@ -293,11 +295,26 @@ FROM pg_stat_io WHERE object = 'relation' ORDER BY 1, 2;
 - https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/storage/aio/README.md
 - https://pganalyze.com/blog/postgres-18-async-io
 - https://pganalyze.com/blog/5mins-postgres-linux-readahead-effective-io-concurrency
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/config.sgml (đối chiếu nguyên văn mặc định các tham số IO)
+- https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/config.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/ref/alter_tablespace.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/src/backend/storage/buffer/freelist.c
+- https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/storage/buffer/freelist.c
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/storage/buffer/freelist.c
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/access/heap/heapam.c
 
 ## Lưu ý trung thực
 
 - **Chưa chạy:** mọi hành vi của PG17, 18, 19 (read stream, gộp đọc, AIO, `pg_aios`, `EXPLAIN ... IO`).
-- ◇ Cú pháp đặt `effective_io_concurrency` theo tablespace là kiến thức nền chưa đối chiếu trong phiên này.
-- Ngưỡng 1/4 được đọc từ source REL_16; các bản mới hơn chưa được đối chiếu lại.
+- Ngưỡng 1/4 đọc từ source REL_16 và đối chiếu lại ở REL_19 (`heapam.c`), vẫn là `NBuffers / 4`.
 - Trang Monitoring Statistics được đọc qua bản tóm tắt của công cụ fetch.
 - Số đo lab đến từ một VM nhỏ với đĩa ảo, chỉ dùng để thấy cơ chế và xu hướng, không dùng làm chuẩn hiệu năng.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-38-Bloat-Va-Rebuild-Online|REL-PG-38 Bloat và rebuild online: đo, REINDEX CONCURRENTLY, pg_repack]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-40-Playbook-Su-Co-Production|REL-PG-40 Playbook sự cố production: cạn connection, khoá dây chuyền, đầy đĩa WAL, plan đổi đột ngột]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Chẩn đoán, cấu hình và sự cố|Chẩn đoán, cấu hình và sự cố]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-29-Quan-Sat-Va-Chan-Doan|REL-PG-29 PostgreSQL: quan sát và chẩn đoán]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-42-Cau-Hinh-Server-Va-He-Dieu-Hanh|REL-PG-42 Cấu hình server và hệ điều hành: bộ nhớ, huge page, I/O, tablespace]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

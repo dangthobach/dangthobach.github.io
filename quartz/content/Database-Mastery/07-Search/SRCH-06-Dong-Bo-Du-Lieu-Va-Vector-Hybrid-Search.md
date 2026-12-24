@@ -538,3 +538,11 @@ Với bộ lọc giữ 1% doc, `k`=10: vẫn trả đủ 10 hit, 6,78 ms (10 seg
 - **L4** https://github.com/opensearch-project/OpenSearch
 
 > Lưu ý trung thực: (1) Không có lab nào chạy trên Elasticsearch, OpenSearch, Debezium hay Kafka. (2) Các điểm ◇ chưa đối chiếu: mẫu outbox và bảng so sánh của nó; cách phân loại lỗi 429/mapping trong bulk; LSN đi lùi khi chuyển sang cluster mới; chi phí bộ nhớ khi tăng `gc_deletes`. (3) Phần sau cũng là suy luận của tôi chứ không trích tài liệu: thứ tự LSN theo từng hàng, lý do `version + 1` an toàn, rủi ro dùng offset Kafka, các quy trình ở 6.2, 6.5, 6.6, mô tả cách HNSW duyệt tầng, và các phép tính dung lượng. (4) Tôi chưa kiểm tra OpenSearch có hành xử external version và giữ version sau xoá giống hệt không. (5) Bộ lọc kNN và `num_candidates` lấy từ tài liệu 8.11, bản hiện hành có thể khác. (6) Debezium 2.3.4 là bản cũ.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/07-Search/SRCH-05-Cluster-Va-Phan-Tan|SRCH-05 Cluster và phân tán: cluster state, bầu master, phân bổ shard, vòng đời index]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** ← [[Database-Mastery/07-Search/SRCH-04-Thuc-Thi-Truy-Van-Va-Aggregation|SRCH-04 Thực thi truy vấn và aggregation]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-27-Full-Text-Search-Va-Trigram|REL-PG-27 PostgreSQL: full-text search và trigram]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

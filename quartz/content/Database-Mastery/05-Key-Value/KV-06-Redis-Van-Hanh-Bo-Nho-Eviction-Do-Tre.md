@@ -513,3 +513,11 @@ Hạn chế của lần chạy này: vòng lặp nạp mất khoảng 18 giây, 
 - **V9** — Valkey releases: https://github.com/valkey-io/valkey/releases
 
 > Lưu ý trung thực: (1) **Active defrag chưa được chạy**: bản Redis trong sandbox từ chối bật nó. Mọi mô tả về cách nó hoạt động là theo chú thích `redis.conf` và kiến thức nền, không phải quan sát. (2) Thí nghiệm so sánh `maxmemory-samples` 5 với 10 của tôi **không kết luận được** (hai lượt loại số key khác nhau vì eviction chạy theo đợt), nên bài chỉ nêu điều chắc chắn quan sát được: không key vừa được chạm nào bị loại. (3) Thí nghiệm hết hạn đồng loạt có lỗi thiết kế đã nêu ở Lab 5; các con số ở mục 6.2 vẫn là số đo thật nhưng nên coi là minh hoạ định tính. (4) Trang eviction hiện hành không nêu giá trị khởi đầu 5 của bộ đếm LFU hay công thức tăng; hai chi tiết đó lấy từ `redis.conf` và `evict.c` nhánh 7.0. (5) Tài liệu latency nói hết hạn chủ động xoá "khoảng 200 key mỗi giây" trong điều kiện thường; lab cho thấy khi có rất nhiều key quá hạn, tốc độ thực tế cao hơn nhiều bậc (hơn 100 nghìn key mỗi giây) vì vòng lặp 25% chạy liên tục. Đây không phải mâu thuẫn mà là hai chế độ khác nhau của cùng thuật toán. (6) Số đo lấy trên máy ảo 2 vCPU; trên phần cứng thật các con số tuyệt đối sẽ khác.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/05-Key-Value/KV-05-Redis-Pattern-Va-Ngu-Nghia|KV-05 Redis: pattern và ngữ nghĩa]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Chẩn đoán, cấu hình và sự cố|Chẩn đoán, cấu hình và sự cố]]:** ← [[Database-Mastery/03-Relational/SQL-Server/REL-MS-15-Tranh-Chap-Latch-Va-Spinlock|REL-MS-15 SQL Server: tranh chấp latch và spinlock]] · [[Database-Mastery/18-Ung-Dung-Van-Hanh/L3-13-Quan-Sat-Metric-Slow-Query-Wait-Canh-Bao|L3-13 Quan sát database: metric vàng, slow query, wait analysis, cảnh báo]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

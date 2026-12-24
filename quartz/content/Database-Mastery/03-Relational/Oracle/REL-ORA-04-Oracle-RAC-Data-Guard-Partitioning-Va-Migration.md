@@ -572,3 +572,12 @@ SELECT index_name, status FROM user_indexes WHERE table_name = 'EV';   -- kỳ v
 - **A1** — Ora2Pg documentation: https://ora2pg.darold.net/documentation.html
 
 > Lưu ý trung thực: (1) **Không lệnh Oracle nào được chạy.** Phần PostgreSQL chạy thật trên 16.16, không phải 19; các hành vi được thử (chuỗi rỗng, `date`, DDL trong transaction, transaction aborted, sequence, ràng buộc khoá trên bảng partition) là hành vi nền tảng lâu đời, nhưng tôi không kiểm lại trên 19. (2) Cơ chế chi tiết của cache fusion (mode N/S/X, past image, ba kịch bản) lấy từ một bài bên thứ ba (RK) không ghi tác giả và ngày; tài liệu chính thức tôi mở được chỉ mô tả ở mức tổng quan, cộng với mô tả wait event xác nhận gián tiếp bước "redo flush trước khi chuyển". (3) Trang giới thiệu RAC 26ai và 19c bị cắt bớt khi đọc; số instance tối đa của RAC và mô tả chính thức về instance recovery trong RAC không nằm trong phần tôi đọc được nên không nêu. (4) Trang *Background Processes* không có RFS, NSA trong phần tôi đọc được nên bài không gọi tên tiến trình nhận redo trên standby. (5) Tôi không xác minh được Oracle Free có bao gồm Partitioning, RAC hay Data Guard; Lab 7 ghi điều kiện "cần bản có tính năng Partitioning". (6) Trang tài liệu ora2pg tôi mở chỉ có phần giới thiệu, nên bài không nêu chi tiết ánh xạ kiểu hay tuỳ chọn của công cụ. (7) Tài liệu Oracle từ lâu cảnh báo hành vi "chuỗi rỗng là NULL" có thể đổi; tôi không tìm thấy thông báo nào rằng nó đã đổi ở 26ai.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/Oracle/REL-ORA-03-Oracle-Redo-Khoa-Va-Optimizer|REL-ORA-03 Oracle: redo, khoá và optimizer]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/Oracle/REL-ORA-05-Oracle-Index-Va-Access-Path|REL-ORA-05 Oracle: index và access path]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Replication, HA và CDC|Replication, HA và CDC]]:** ← [[Database-Mastery/03-Relational/MySQL/REL-MY-11-MySQL-Mo-Rong-Va-HA-ProxySQL-InnoDB-Cluster-Router-Vitess|REL-MY-11 Mở rộng và HA: ProxySQL, InnoDB Cluster, Router, Vitess]] · [[Database-Mastery/03-Relational/Oracle/REL-ORA-21-Oracle-Chuyen-Du-Lieu-Va-CDC-Data-Pump-SQL-Loader-LogMiner-GoldenGate|REL-ORA-21 Chuyển dữ liệu và CDC: Data Pump, SQL*Loader, LogMiner, GoldenGate]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

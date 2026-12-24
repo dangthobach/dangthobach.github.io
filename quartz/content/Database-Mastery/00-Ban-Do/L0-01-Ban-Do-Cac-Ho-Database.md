@@ -312,3 +312,11 @@ Bài L0-02 (dự kiến) sẽ mở rộng bảng này thành quy trình chọn c
 
 - Dòng **Wide-column** ở mục 3 và dòng **Leaderless** ở mục 4: nguồn S3 chỉ chứng minh phần lưu trữ (commit log, memtable, SSTable, compaction). Các ý "không join, mô hình hoá theo truy vấn" và "client chọn số node xác nhận" là kiến thức nền theo P1 và P3, tôi chưa mở trang Cassandra tương ứng trong đợt này; sẽ có nguồn trực tiếp ở WC-01 và WC-03.
 - Việc xếp MongoDB replica set, PostgreSQL, MySQL vào **single-leader** ở mục 4 cũng là kiến thức nền theo P1, chưa mở tài liệu replication của từng hệ trong đợt này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/00-Ban-Do/L0-02-Khung-Chon-Database-Theo-Workload|L0-02 Khung chọn database theo workload: đo gì, hỏi gì, loại gì]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** [[Database-Mastery/00-Ban-Do/L0-02-Khung-Chon-Database-Theo-Workload|L0-02 Khung chọn database theo workload: đo gì, hỏi gì, loại gì]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

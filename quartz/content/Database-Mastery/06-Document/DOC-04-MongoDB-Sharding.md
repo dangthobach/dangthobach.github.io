@@ -502,3 +502,12 @@ Chọn `a`, `b` cùng shard hoặc khác shard bằng cách `explain` từng `_i
 - Read concern `available` trả tài liệu mồ côi: MongoDB Manual, *Read Concern*: https://www.mongodb.com/docs/manual/reference/read-concern/
 
 > Lưu ý trung thực: (1) Ba chỗ tài liệu và thực nghiệm (hoặc hai trang tài liệu) không khớp: trang data partitioning ghi hashed tạo 2 chunk mỗi shard, trang hashed sharding ghi 1 chunk mỗi shard từ 8.0, lab cho 1; trang query router ghi `updateOne` phải có shard key hoặc `_id`, lab 9.0.9 cho thấy không bắt buộc; tôi nhớ `orphanCleanupDelaySecs` từng là 900 nhưng node lab trả 3 600 và trang balancer không nêu con số. (2) Lab dùng range 1 MB và shard một node; hành vi cân bằng trên dữ liệu thật với range 128 MB chậm và thô hơn nhiều. (3) Tôi không mở được tài liệu nội bộ về sharding trong mã nguồn; các mục về versioning và lọc orphan đánh dấu ◇. (4) Tên "two-phase commit" được suy ra từ các entry `prepare` và `commitTransaction` quan sát trong oplog, trang tài liệu tôi đọc không dùng từ đó. (5) Số đo độ trễ transaction lấy trên một máy, mọi tiến trình chung CPU và đĩa; tỷ lệ mới đáng tin.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/06-Document/DOC-03-MongoDB-Replica-Set|DOC-03 MongoDB: replica set]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/06-Document/DOC-05-MongoDB-Index-Va-Aggregation|DOC-05 MongoDB: index và aggregation]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Partitioning và sharding|Partitioning và sharding]]:** ← [[Database-Mastery/03-Relational/SQL-Server/REL-MS-13-Partitioning-Va-Sliding-Window|REL-MS-13 SQL Server: partitioning và sliding window]] · [[Database-Mastery/08-Wide-Column/WC-03-Wide-Column-Phan-Tan-Token-Ring-Consistency-Repair|WC-03 Phân tán: token ring, tunable consistency và ba cơ chế sửa replica]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

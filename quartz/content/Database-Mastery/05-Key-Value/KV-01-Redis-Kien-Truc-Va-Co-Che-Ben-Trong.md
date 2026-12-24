@@ -420,3 +420,11 @@ Tôi **chưa chạy** lab 4 trong đợt này. Kỳ vọng: độ trễ ở cử
 - **V3** — Valkey blog, *Valkey 9.1*: https://valkey.io/blog/valkey-9-1-delivers-improvements-in-security-performance-and-more/
 
 > Lưu ý trung thực: (1) Trang `redis.conf` và trang `EXPIRE` rất dài, công cụ đọc của tôi chỉ lấy được một phần, nên các mặc định `hz`, `lfu-log-factor`, `lfu-decay-time` **không** được nêu trong bài. (2) Tài liệu hiện hành không còn ghi con số cụ thể của vòng hết hạn chủ động (bao nhiêu lần mỗi giây, lấy mẫu bao nhiêu key), nên bài chỉ mô tả định tính. (3) Lab chạy trên 7.0.15, không phải 8.x; hai điểm khác biệt đã ghi ở mục 8. (4) Trang eviction hiện liệt kê thêm policy `allkeys-lrm`/`volatile-lrm` và một cơ chế bảo vệ key từ 8.12 mà bài này chưa bàn tới.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/05-Key-Value/KV-02-Redis-Cau-Truc-Du-Lieu-Ben-Trong|KV-02 Redis: cấu trúc dữ liệu bên trong]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-17-Quan-Ly-Bo-Nho-Va-Thay-Trang|L1-17 Quản lý bộ nhớ và thay trang]] · [[Database-Mastery/05-Key-Value/KV-02-Redis-Cau-Truc-Du-Lieu-Ben-Trong|KV-02 Redis: cấu trúc dữ liệu bên trong]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

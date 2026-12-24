@@ -44,11 +44,13 @@ aliases: [Thứ tự xử lý logic SQL, NULL và logic ba trị, NOT IN NULL, S
 ## 1. Thứ tự xử lý logic
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
-> Mô tả dựa trên tài liệu PostgreSQL 19 (GA 2026-11-19). Lab chạy trên **19.0** và **18.7**. Khác biệt đáng kể: PostgreSQL 19 có thể biến `NOT IN` thành anti-join khi chứng minh được không có NULL, và đơn giản hoá `IS [NOT] DISTINCT FROM` trên đầu vào không NULL [S7].
+> Mô tả dựa trên tài liệu PostgreSQL 19 (GA 2026-11-19). Lab chạy trên **PostgreSQL 16.16**, gói chính thức của bản phân phối (`postgresql-16` 16.16-0ubuntu0.24.04.1, kho Ubuntu), máy 2 vCPU. **Chưa chạy** (PostgreSQL 19, không truy cập được kho PGDG): biến `NOT IN` thành anti-join khi không có NULL, và đơn giản hoá `IS [NOT] DISTINCT FROM` trên đầu vào không NULL [S7] (https://www.postgresql.org/docs/19/release-19.html).
 
 Tài liệu `SELECT` mô tả trình tự chung [S1]:
 
 ![[Database-Mastery/assets/dbm-f-02-thu-tu-logic.svg]]
+
+Các bước theo [S1]:
 
 | Bước | Làm gì | Hệ quả hay gặp |
 |---|---|---|
@@ -67,9 +69,9 @@ Tài liệu `SELECT` mô tả trình tự chung [S1]:
 
 - Tên cột đầu ra dùng được trong `ORDER BY` và `GROUP BY`, **không** dùng được trong `WHERE`/`HAVING` [S1].
 - Khi một tên trùng cả cột đầu ra lẫn cột đầu vào: `ORDER BY` chọn **đầu ra**, `GROUP BY` chọn **đầu vào** [S1]. Đây là nguồn lỗi thầm lặng khi viết `select lower(email) as email ... group by email`.
-- Trong `ORDER BY`, alias phải đứng một mình: `order by d+1` báo `column "d" does not exist` (đã kiểm trên 19.0).
+- Trong `ORDER BY`, alias phải đứng một mình: `order by d+1` báo `column "d" does not exist` [S9] (đã kiểm trên 16.16).
 
-Window function được tính sau lọc và gom nhóm, nên `where row_number() over (...) = 1` bị từ chối (`window functions are not allowed in WHERE`). Bọc nó trong subquery.
+Window function được tính sau lọc và gom nhóm, nên `where row_number() over (...) = 1` bị từ chối (`window functions are not allowed in WHERE`, lab). Bọc nó trong subquery.
 
 ### 1.2 `DISTINCT ON`
 
@@ -87,6 +89,8 @@ select distinct on (location) location, time, report
 
 ### 2.1 Bảng chân trị
 
+Bảng theo [S3].
+
 So sánh thông thường (`=`, `<>`, `<`…) cho NULL khi một vế là NULL; vì thế `x = NULL` không bao giờ đúng, phải dùng `IS NULL` [S2].
 
 | a | b | a AND b | a OR b |
@@ -95,7 +99,7 @@ So sánh thông thường (`=`, `<>`, `<`…) cho NULL khi một vế là NULL; 
 | FALSE | NULL | FALSE | NULL |
 | NULL | NULL | NULL | NULL |
 
-`NOT NULL` vẫn là NULL [S3]. Mẹo nhớ: coi NULL là "chưa biết đúng hay sai"; nếu kết quả không phụ thuộc vào điều chưa biết thì có đáp án (`FALSE AND ?` = FALSE).
+`NOT NULL` vẫn là NULL [S3]. Mẹo nhớ ◇: coi NULL là "chưa biết đúng hay sai"; nếu kết quả không phụ thuộc vào điều chưa biết thì có đáp án (`FALSE AND ?` = FALSE).
 
 ### 2.2 So sánh coi NULL như một giá trị
 
@@ -132,13 +136,13 @@ select count(*),count(v),sum(v),avg(v), sum(v)::numeric/count(*) from t;
 --        3        2      30     15            10
 ```
 
-`avg(v)` là `sum/count(v)`, không phải `sum/count(*)`. Nếu "thiếu" nghĩa là 0 thì phải `avg(coalesce(v,0))`: đây là quyết định nghiệp vụ.
+`avg(v)` là `sum/count(v)` [S5], không phải `sum/count(*)`. Nếu "thiếu" nghĩa là 0 thì phải `avg(coalesce(v,0))`: đây là quyết định nghiệp vụ.
 
 ### 3.2 Tập rỗng
 
 Ngoài `count` (trả 0), mọi aggregate trên không hàng trả **NULL**, kể cả `sum` và `array_agg` [S5]. `coalesce(sum(amount),0)` là thói quen đúng khi cộng tiền.
 
-Tinh tế hơn: `select count(*) from t where false` trả **một hàng** chứa 0; thêm `group by v` thì trả **không hàng nào**. Mã ứng dụng đọc "hàng đầu tiên" sẽ vỡ ở trường hợp sau.
+Tinh tế hơn: `select count(*) from t where false` trả **một hàng** chứa 0; thêm `group by v` thì trả **không hàng nào** (lab). Mã ứng dụng đọc "hàng đầu tiên" sẽ vỡ ở trường hợp sau.
 
 ### 3.3 `FILTER`, `GROUP BY` và phân hoạch
 
@@ -158,7 +162,7 @@ select count(*) total,
 
 ## 4. Những vấn đề hóc búa
 
-Lab trong mục này **đã chạy thật** ngày 2026-12-24.
+Lab trong mục này **đã chạy thật** ngày 2026-12-24 trên PostgreSQL 16.16.
 
 ### 4.1 `NOT IN` và một NULL
 
@@ -181,7 +185,7 @@ select * from users u where not exists
 
 **Điều kiện biên.** Subquery rỗng: `NOT IN` là TRUE kể cả khi vế trái NULL, `IN` là FALSE [S4]. Với vế trái NULL và subquery không rỗng, `NOT IN` cho NULL (hàng bị loại), còn `NOT EXISTS` **giữ** hàng đó. Vậy hai cách **không** thay thế nhau một cách máy móc.
 
-**Phát hiện.** `select count(*) from blocked where user_id is null`; rà code tìm `NOT IN (select`.
+**Phát hiện.** ◇ `select count(*) from blocked where user_id is null`; rà code tìm `NOT IN (select`.
 
 **Xử lý.** Ưu tiên `NOT EXISTS`; khai cột khoá `NOT NULL`. Nếu danh sách đến từ ứng dụng (`not (id = any(?))`), lọc phần tử null trước khi bind.
 
@@ -198,19 +202,19 @@ set work_mem='64kB';
 select count(*) from u where id not in (select user_id from b where user_id<=20000);
 ```
 
-**Cơ chế.** Đến PostgreSQL 18, `NOT IN (subquery)` không thành join mà thành *SubPlan*: nếu planner ước lượng bảng băm vừa bộ nhớ thì dùng *hashed SubPlan* (mỗi hàng ngoài tra một lần); không vừa thì mỗi hàng ngoài **quét lại** tập trong, chi phí O(N·M). PostgreSQL 19 biến được thành **Hash Anti Join** khi chứng minh được không có NULL [S7].
+**Cơ chế.** Trên 16.16, `NOT IN (subquery)` không thành join mà thành *SubPlan*: nếu planner ước lượng bảng băm vừa bộ nhớ thì dùng *hashed SubPlan* (chạy một lần, mỗi hàng ngoài tra hash) [S12]; không vừa thì mỗi hàng ngoài **quét lại** tập trong (đã materialize), chi phí O(N·M). Theo release notes, PostgreSQL 19 biến được `NOT IN` thành anti-join khi không có NULL [S7] (https://www.postgresql.org/docs/19/release-19.html); **chưa chạy**.
 
-Quan sát:
+Quan sát trên 16.16 (`max_parallel_workers_per_gather=0`):
 
-| Phiên bản, cấu hình | Kế hoạch | Thời gian |
+| Câu, cấu hình | Kế hoạch | Thời gian |
 |---|---|---|
-| 18.7, `work_mem=4MB`, tập trong 100 000 | `hashed SubPlan` | ~47 ms |
-| 18.7, `work_mem=64kB`, tập trong 10 000 | `SubPlan` + `Materialize` | **~167 s** |
-| 19.0, cùng câu, `work_mem=64kB` | `Hash Anti Join` | ~47 ms |
+| `NOT IN`, `work_mem=4MB`, tập trong 100 000 | `hashed SubPlan` | 36 – 46 ms |
+| `NOT IN`, `work_mem=64kB`, tập trong 10 000 | `SubPlan` + `Materialize` | **66 – 68 s** |
+| `NOT EXISTS`, `work_mem=64kB`, tập trong 10 000 | `Hash Anti Join` | 21 – 32 ms |
 
 ![[Database-Mastery/assets/dbm-f-02-not-in-ke-hoach.svg]]
 
-**Giới hạn còn lại.** Trên 19.0, nếu cột trong **nullable**, kế hoạch vẫn là SubPlan; thêm `where user_id is not null` trong subquery là đủ để trở lại `Hash Anti Join` (đã kiểm). Con số 64kB là để tái hiện; trên production ngưỡng phụ thuộc `work_mem` và kích thước tập.
+**Giới hạn còn lại.** Trên 16.16, khai `NOT NULL` hay thêm `where user_id is not null` **không** đổi được kế hoạch của `NOT IN` (đã kiểm: vẫn là SubPlan). Trên 19, hành vi khi cột nullable hoặc khi thêm điều kiện `IS NOT NULL` chưa được chạy ◇. Con số 64kB là để tái hiện; trên production ngưỡng phụ thuộc `work_mem` và kích thước tập.
 
 **Phát hiện.** `EXPLAIN` thấy `SubPlan` (không có chữ `hashed`) nằm trong `Filter` của một bảng lớn. **Xử lý:** viết `NOT EXISTS`, không dựa vào tăng `work_mem`.
 
@@ -220,12 +224,12 @@ Quan sát:
 
 **Cơ chế.** `AND`/`OR` không bảo đảm đánh giá trái sang phải [S3]; thứ tự đánh giá biểu thức con nói chung không xác định [S6]. `CASE` là cách ép thứ tự tốt hơn, nhưng có hai lỗ hổng [S6]:
 
-1. Biểu thức **hằng** có thể được gập lúc lập kế hoạch: `case when v>0 then v else 1/0 end` ném lỗi dù mọi `v` đều dương (đã tái hiện trên 19.0).
-2. **Aggregate** được tính trước khi `CASE` xét: `case when min(n)>0 then avg(x/n) end` vẫn có thể chia cho 0.
+1. Biểu thức **hằng** có thể được gập lúc lập kế hoạch: `case when v>0 then v else 1/0 end` ném lỗi dù mọi `v` đều dương (đã tái hiện trên 16.16).
+2. **Aggregate** được tính trước khi `CASE` xét: `case when min(n)>0 then avg(x/n) end` vẫn có thể chia cho 0 (đã tái hiện trên 16.16).
 
-**Xử lý.** Dùng `x / nullif(n,0)`; lọc hàng xấu bằng `WHERE` hoặc `FILTER` **trước** aggregate; `CHECK` dữ liệu ngay từ lúc ghi.
+**Xử lý.** ◇ Dùng `x / nullif(n,0)`; lọc hàng xấu bằng `WHERE` hoặc `FILTER` **trước** aggregate; `CHECK` dữ liệu ngay từ lúc ghi.
 
-**Phát hiện.** Test với dữ liệu biên (0, NULL, chuỗi không ép kiểu được), không chỉ với dữ liệu đẹp.
+**Phát hiện.** ◇ Test với dữ liệu biên (0, NULL, chuỗi không ép kiểu được), không chỉ với dữ liệu đẹp.
 
 ### 4.4 Side effect làm lộ thứ tự vật lý
 
@@ -237,9 +241,9 @@ select nextval('s') n, g from generate_series(1,100) g order by g desc limit 2;
 select last_value from s;
 ```
 
-Kết quả trên 19.0: `(1,100)`, `(2,99)`, `last_value = 2`. PostgreSQL hoãn gọi `nextval` đến sau khi sắp và cắt.
+Kết quả trên 16.16: `(1,100)`, `(2,99)`, `last_value = 2`. PostgreSQL hoãn gọi `nextval` đến sau khi sắp và cắt; tài liệu cũng nêu biểu thức đầu ra không tham gia `DISTINCT`/`ORDER BY`/`GROUP BY` được tính sau `ORDER BY` và `LIMIT` [S1].
 
-**Bài học.** Thứ tự logic là hợp đồng về **kết quả** của biểu thức thuần. Với hàm có side effect (gửi thông báo, cấp số, khoá advisory), số lần và thứ tự gọi phụ thuộc kế hoạch. `select pg_advisory_lock(id) from jobs limit 10` là ví dụ nguy hiểm cùng loại ◇: số khoá thực lấy có thể khác 10. Muốn chắc chắn, chọn hàng trong một CTE `MATERIALIZED` trước, rồi mới gọi hàm ở tầng ngoài.
+**Bài học.** Thứ tự logic là hợp đồng về **kết quả** của biểu thức thuần. Với hàm có side effect (gửi thông báo, cấp số, khoá advisory), số lần và thứ tự gọi phụ thuộc kế hoạch. `select pg_advisory_lock(id) from jobs limit 10` là ví dụ nguy hiểm cùng loại [S13]: `LIMIT` không bảo đảm được áp trước khi hàm khoá chạy. Muốn chắc chắn, giới hạn hàng trong subquery trước rồi mới gọi hàm ở tầng ngoài [S13].
 
 ### 4.5 `ORDER BY ... FOR UPDATE` và kết quả sai thứ tự
 
@@ -249,11 +253,16 @@ Kết quả trên 19.0: `(1,100)`, `(2,99)`, `last_value = 2`. PostgreSQL hoãn 
 
 **Cách vòng và giới hạn.** `select * from (select * from t for update) ss order by c;` cho thứ tự đúng nhưng **khoá mọi hàng**, chậm hơn nhiều. Ở `REPEATABLE READ`/`SERIALIZABLE`, tình huống này thành lỗi serialization `40001` [S1].
 
-**Trong thực tế.** Đừng sắp theo cột mà giao dịch khác hay sửa; hoặc chấp nhận và sắp lại ở ứng dụng; hoặc khoá theo khoá bất biến (`ORDER BY id`) để tránh deadlock. *Lab hai phiên này tôi chưa chạy; hành vi là theo tài liệu.*
+**Trong thực tế.** ◇ Đừng sắp theo cột mà giao dịch khác hay sửa; hoặc chấp nhận và sắp lại ở ứng dụng; hoặc khoá theo khoá bất biến (`ORDER BY id`) để tránh deadlock. Lab hai phiên trên 16.16: phiên 1 `update o set c=10 where id=1` và giữ giao dịch; phiên 2 `select * from o order by c for update` (dữ liệu `c` = 1, 2, 3).
+
+| Phiên 2 | Kết quả |
+|---|---|
+| `read committed` | `1\|10`, `2\|2`, `3\|3`: sai thứ tự |
+| `repeatable read` | `ERROR: could not serialize access due to concurrent update` |
 
 ### 4.6 `LIMIT` không `ORDER BY` và phân trang
 
-`LIMIT` không `ORDER BY` trả một tập con **không đoán được**, và các `OFFSET` khác nhau có thể không nhất quán [S1]. Ngay cả có `ORDER BY created_at`, nếu nhiều hàng cùng `created_at` thì ranh giới trang vẫn trôi. Sắp theo khoá duy nhất, và ưu tiên keyset pagination:
+`LIMIT` không `ORDER BY` trả một tập con **không đoán được**, và các `OFFSET` khác nhau có thể không nhất quán [S1]. Ngay cả có `ORDER BY created_at`, nếu nhiều hàng cùng `created_at` thì ranh giới trang vẫn trôi. Sắp theo khoá duy nhất [S1], và ưu tiên keyset pagination ◇:
 
 ```sql
 select * from orders
@@ -262,11 +271,13 @@ select * from orders
  limit 20;
 ```
 
-Keyset còn giữ chi phí theo cỡ trang, trong khi `OFFSET n` vẫn phải sinh ra rồi bỏ n hàng ◇. Nếu cột nullable, so sánh bộ `(a,b) < (x,y)` gặp UNKNOWN và làm mất hàng NULL: khai `NOT NULL` cho cột phân trang.
+Keyset còn giữ chi phí theo cỡ trang ◇, trong khi hàng bị `OFFSET n` bỏ qua vẫn phải được tính trong server [S14][S10]. Nếu cột nullable, so sánh bộ `(a,b) < (x,y)` cho NULL khi NULL rơi vào cặp quyết định kết quả [S15], và hàng đó bị loại: khai `NOT NULL` cho cột phân trang.
 
 ---
 
 ## 5. Hiểu lầm thường gặp
+
+Cơ sở: các mục 2–4 và nguồn ở bảng cuối bài.
 
 > [!question]- "NULL bằng NULL"
 > `NULL = NULL` cho NULL. Muốn coi bằng nhau dùng `IS NOT DISTINCT FROM`.
@@ -278,13 +289,13 @@ Keyset còn giữ chi phí theo cỡ trang, trong khi `OFFSET n` vẫn phải si
 > NULL lọt qua [S8]. Thêm `NOT NULL`.
 
 > [!question]- "`UNIQUE (email, deleted_at)` chặn trùng email chưa xoá"
-> Hàng chưa xoá có `deleted_at` NULL, mà các NULL không trùng nhau. Dùng `NULLS NOT DISTINCT` hoặc partial unique index `... (email) where deleted_at is null`.
+> Hàng chưa xoá có `deleted_at` NULL, mà các NULL không trùng nhau [S8]. Dùng `NULLS NOT DISTINCT` hoặc partial unique index `... (email) where deleted_at is null`.
 
 > [!question]- "`coalesce(col,'') = ''` là cách xử lý NULL vô hại"
-> Nó gộp "rỗng" với "không biết", và biểu thức bọc cột thường làm index thường trên `col` không dùng được cho điều kiện đó ◇.
+> Nó gộp "rỗng" với "không biết", và trong lab 16.16, điều kiện `coalesce(c,'')='v5'` trên cột có index thường không tạo được `Index Cond` (chỉ còn `Filter`), trong khi `c='v5'` thì có.
 
 > [!question]- "CTE luôn chạy trước và một lần"
-> Từ PostgreSQL 12, CTE không đệ quy, không side effect, được tham chiếu một lần thì mặc định được gộp vào câu ngoài; `MATERIALIZED` để ép tách ◇.
+> Từ PostgreSQL 12, CTE không đệ quy, không side effect, được tham chiếu một lần thì mặc định được gộp vào câu ngoài; `MATERIALIZED` để ép tách [S16][S17].
 
 ---
 
@@ -305,8 +316,8 @@ Keyset còn giữ chi phí theo cỡ trang, trong khi `OFFSET n` vẫn phải si
 > [!question]- Câu 5. `order by score desc limit 10` với `score` nullable trả gì đầu tiên?
 > Các hàng NULL, vì `DESC` mặc định `NULLS FIRST`. Thêm `NULLS LAST` (và index khai cùng thứ tự nếu cần).
 
-> [!question]- Câu 6. Trên 19.0, điều kiện gì để `NOT IN` thành anti-join?
-> Planner phải chứng minh được cả vế trái lẫn cột subquery không NULL (ràng buộc `NOT NULL` hoặc điều kiện loại NULL).
+> [!question]- Câu 6. Trên PostgreSQL 19 (chưa chạy), điều kiện gì để `NOT IN` thành anti-join?
+> Release notes chỉ nói "khi không có NULL" [S7]; suy ra planner phải chứng minh được điều đó cho cả hai vế ◇ (chưa chạy trên 19).
 
 ---
 
@@ -331,35 +342,41 @@ Keyset còn giữ chi phí theo cỡ trang, trong khi `OFFSET n` vẫn phải si
 
 ## 📚 Tài liệu dẫn chứng
 
-| Khẳng định trong bài | Nguồn |
-|---|---|
-| Trình tự xử lý `SELECT`; quy tắc tên; `DISTINCT ON`; `FOR UPDATE` với `ORDER BY`; `LIMIT` không `ORDER BY` | S1 |
-| So sánh với NULL; `IS DISTINCT FROM`; `IS NULL` trên row | S2 |
-| Bảng chân trị; thứ tự `AND`/`OR` không bảo đảm | S3 |
-| `IN`, `NOT IN`, `ANY`, `ALL` với NULL và tập rỗng | S4 |
-| Aggregate với NULL và tập rỗng | S5 |
-| Quy tắc đánh giá biểu thức, lỗ hổng của `CASE` | S6 |
-| PostgreSQL 19: `NOT IN` thành anti-join, `IS DISTINCT FROM` | S7 |
-| `CHECK` cho NULL qua; `UNIQUE NULLS NOT DISTINCT` | S8 |
-| Thứ tự NULL mặc định | S9 |
-| Mọi kết quả lab, thời gian, kế hoạch | Tự chạy trên PostgreSQL 19.0 / 18.7, 2026-12-24 |
-| ◇ advisory lock với `LIMIT`; chi phí `OFFSET`; biểu thức bọc cột và index; gộp CTE từ PG12 | Kiến thức nền, chưa mở nguồn đối chiếu trong bài này |
+Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24.
 
-- **S1** — https://www.postgresql.org/docs/19/sql-select.html
-- **S2** — https://www.postgresql.org/docs/19/functions-comparison.html
-- **S3** — https://www.postgresql.org/docs/19/functions-logical.html
-- **S4** — https://www.postgresql.org/docs/19/functions-subquery.html
-- **S5** — https://www.postgresql.org/docs/19/functions-aggregate.html
-- **S6** — https://www.postgresql.org/docs/19/sql-expressions.html
-- **S7** — https://www.postgresql.org/docs/19/release-19.html
-- **S8** — https://www.postgresql.org/docs/19/ddl-constraints.html
-- **S9** — https://www.postgresql.org/docs/19/queries-order.html
+| Mã | Khẳng định trong bài | Nguồn (URL) |
+|---|---|---|
+| S1 | Trình tự xử lý `SELECT`; quy tắc tên; `DISTINCT ON`; biểu thức đầu ra tính sau `LIMIT`; `FOR UPDATE` với `ORDER BY`; `LIMIT` không `ORDER BY` | https://www.postgresql.org/docs/19/sql-select.html |
+| S2 | So sánh với NULL; `IS DISTINCT FROM`; `IS NULL` trên row | https://www.postgresql.org/docs/19/functions-comparison.html |
+| S3 | Bảng chân trị; thứ tự `AND`/`OR` không bảo đảm | https://www.postgresql.org/docs/19/functions-logical.html |
+| S4 | `IN`, `NOT IN`, `ANY`, `ALL` với NULL và tập rỗng | https://www.postgresql.org/docs/19/functions-subquery.html |
+| S5 | Aggregate với NULL và tập rỗng | https://www.postgresql.org/docs/19/functions-aggregate.html |
+| S6 | Thứ tự đánh giá biểu thức, lỗ hổng của `CASE` | https://www.postgresql.org/docs/19/sql-expressions.html |
+| S7 | PostgreSQL 19: `NOT IN` thành anti-join, `IS DISTINCT FROM` (chưa chạy) | https://www.postgresql.org/docs/19/release-19.html |
+| S8 | `CHECK` cho NULL qua; `UNIQUE NULLS NOT DISTINCT` | https://www.postgresql.org/docs/19/ddl-constraints.html |
+| S9 | Thứ tự NULL mặc định; tên cột đầu ra trong `ORDER BY` phải đứng một mình | https://www.postgresql.org/docs/19/queries-order.html |
+| S10 | `OFFSET` phải đọc rồi bỏ; chèn dữ liệu làm trang lặp; đánh đổi của keyset | https://use-the-index-luke.com/no-offset |
+| S11 | `WHERE` so với `CHECK` với UNKNOWN; tính năng F571 | https://modern-sql.com/concept/three-valued-logic |
+| S12 | Hashed SubPlan cho `NOT IN` | https://www.postgresql.org/docs/19/using-explain.html |
+| S13 | Cảnh báo advisory lock với `LIMIT` | https://www.postgresql.org/docs/19/explicit-locking.html |
+| S14 | Hàng bị `OFFSET` bỏ qua vẫn được tính | https://www.postgresql.org/docs/19/queries-limit.html |
+| S15 | So sánh row constructor có NULL | https://www.postgresql.org/docs/19/functions-comparisons.html |
+| S16 | Gộp CTE, `MATERIALIZED` | https://www.postgresql.org/docs/19/queries-with.html |
+| S17 | CTE được inline từ PostgreSQL 12 | https://www.postgresql.org/docs/release/12.0/ |
+| Lab | Mọi kết quả SQL, thời gian, kế hoạch | Tự chạy trên PostgreSQL 16.16 (gói Ubuntu), 2026-12-24 |
+| ◇ | Các chỗ đánh dấu ◇ trong bài | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 
-> Lưu ý trung thực: (1) Thời gian đo một lần trên sandbox, dùng để so bậc độ lớn. (2) Lab `FOR UPDATE` hai phiên chưa chạy. (3) Bài mô tả PostgreSQL; MySQL, Oracle, SQL Server khác ở thứ tự NULL, chuỗi rỗng và một số quy tắc tên, không được bàn ở đây. (4) Binary lab lấy từ gói npm `@embedded-postgres/linux-x64`.
+> Quy ước nguồn: đoạn không gắn mã [S#] là kết quả quan sát trong lab (dòng Lab), ví dụ minh hoạ, ẩn dụ, hoặc suy luận trực tiếp từ các mục đã dẫn; khẳng định nền chưa đối chiếu được đánh dấu ◇.
 
----
+> Lưu ý trung thực: (1) Thời gian đo ít lần trên sandbox, dùng để so bậc độ lớn. (2) Hành vi riêng của PostgreSQL 19 chưa được chạy. (3) Bài mô tả PostgreSQL; MySQL, Oracle, SQL Server có thể khác ở thứ tự NULL, chuỗi rỗng và quy tắc tên ◇, không được bàn ở đây. (4) Phần xử lý, checklist và tự kiểm tra là khuyến nghị suy ra từ cơ chế.
 
-## 📚 Bổ sung: nguồn chuyên sâu (mở ngày 2026-12-24)
+Ghi chú thêm [S11]: `IS [NOT] TRUE/FALSE` thuộc tính năng tuỳ chọn F571, không phải database nào cũng có; cách viết khả chuyển cho `(<điều kiện>) IS NOT TRUE` là `CASE WHEN <điều kiện> THEN 0 ELSE 1 END = 1` (đã kiểm trên 16.16: cùng đếm được 2 hàng như mục 3.3).
 
-- **S10** — Use The Index, Luke, *No Offset*: https://use-the-index-luke.com/no-offset. Xác nhận nhận định ở mục 4.6 (ở đó còn đánh dấu ◇): để bỏ qua n hàng, database vẫn phải đọc và sắp chúng; chèn dữ liệu giữa hai lần gọi làm trang bị lặp. Đánh đổi của keyset: không nhảy thẳng tới trang số k, phải truyền đủ bộ khoá, hợp cuộn vô hạn hơn là phân trang đánh số.
-- **S11** — Modern SQL, *Three-Valued Logic*: https://modern-sql.com/concept/three-valued-logic. Trình bày cùng quy tắc `WHERE` và `CHECK`; lưu ý thêm rằng `IS [NOT] TRUE/FALSE` thuộc tính năng tuỳ chọn F571, không phải database nào cũng có. Cách viết khả chuyển: `CASE WHEN <điều kiện> THEN 0 ELSE 1 END = 1` thay cho `(<điều kiện>) IS NOT TRUE`.
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-01-Mo-Hinh-Quan-He-Va-Dai-So-Quan-He|F-01 Mô hình quan hệ và đại số quan hệ]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-03-Rang-Buoc-Toan-Ven|F-03 Ràng buộc toàn vẹn: database hay ứng dụng?]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#SQL, kiểu dữ liệu và ngữ nghĩa|SQL, kiểu dữ liệu và ngữ nghĩa]]:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-09-Window-Function-Frame-Peer-Va-Gaps-Islands|F-09 Window function: frame, peer, thứ tự đánh giá, chi phí sort, gaps-and-islands]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

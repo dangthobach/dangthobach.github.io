@@ -348,3 +348,12 @@ Khi bỏ dữ liệu cũ, `DETACH PARTITION` rẻ hơn nhiều so với `DELETE`
 - Trích theo tên, không mở: Dean & Barroso, *The Tail at Scale*, CACM 2013.
 
 > Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn trong đợt này: mô hình partition key + clustering key; co-location join; trình tự 5 bước di chuyển mảnh; vòng xoáy tái phân bố khi nhầm nút chậm là chết; vnode của Cassandra. (2) Nguồn về rendezvous hashing là Wikipedia, không phải bài báo gốc. (3) Mô phỏng băm dùng một bộ khoá và một hàm băm; các tỉ lệ sẽ dao động theo lần chạy và cách đặt token. (4) Không có lab nhiều máy. (5) Công thức 63% giả định các mảnh chậm độc lập nhau, điều thực tế thường không đúng hẳn.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-09-Replication|L1-09 Replication]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-12-Thuat-Toan-Dieu-Khien-Dong-Thoi|L1-12 Thuật toán điều khiển đồng thời: 2PL, T/O, OCC, MVCC và SSI]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Partitioning và sharding|Partitioning và sharding]]:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-22-Declarative-Partitioning|REL-PG-22 PostgreSQL: declarative partitioning]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

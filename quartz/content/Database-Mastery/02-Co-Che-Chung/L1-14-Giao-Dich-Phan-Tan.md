@@ -310,3 +310,12 @@ Hai quan sát phụ: giao dịch đã dùng bảng tạm bị từ chối với 
 - **SG** — Garcia-Molina & Salem, *Sagas* (bản tóm tắt báo cáo kỹ thuật): https://www.cs.princeton.edu/research/techreps/598
 
 > Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn: `@Transactional` trên hai datasource; JTA và các TM cụ thể; orchestration và choreography; các biện pháp bù isolation; outbox; lệnh bù đến trước; các cách xử lý deadlock phân tán. (2) Với *Sagas* tôi chỉ đọc phần tóm tắt, không đọc toàn văn bài SIGMOD 1987. (3) Phần 3PC dựa trên Wikipedia, không phải bài gốc của Skeen. (4) Phần lý giải vì sao participant không tự quyết và bảng kịch bản lỗi là trình bày lại kiến thức chuẩn về 2PC, chỉ có ý "chặn khi TM hỏng" được dẫn nguồn. (5) Lab không dùng TM thật và không thử XA của MySQL.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-13-Engine-Thuc-Thi-Truy-Van|L1-13 Engine thực thi truy vấn]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-15-Phan-Cung-Va-He-Dieu-Hanh-Duoi-Database|L1-15 Phần cứng và hệ điều hành dưới database]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** [[Database-Mastery/11-Distributed-SQL/DSQL-01-Distributed-SQL-Kien-Truc-Chung|DSQL-01 Distributed SQL: kiến trúc chung từ bảng SQL xuống key-value, range và Raft]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

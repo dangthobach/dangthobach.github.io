@@ -470,3 +470,12 @@ GET orders/_search { "profile": true, "query": { ... } }
 - Bài báo: Flajolet, Fusy, Gandouet, Meunier — *HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm* (2007); Heule, Nunkesser, Hall — *HyperLogLog in Practice* (2013). Trích theo tên; tôi không mở trong đợt này.
 
 > Lưu ý trung thực: (1) **Không lệnh REST nào được chạy.** Lab 1 đo Lucene một shard trong RAM trên máy 2 vCPU; con số tuyệt đối không chuyển sang cluster thật. Lab 2–3 là mô phỏng của tôi, một lần chạy cho mỗi cấu hình. (2) Các điểm ◇ chưa đối chiếu: filter context không tính điểm; cách dựng global ordinals; sai số chuẩn `1,04/√m` và các cải tiến của HLL++ (lấy từ hai bài báo nêu tên, không mở); circuit breaker; tên trường thống kê PIT/scroll; ảnh hưởng của `now` tới cache và cú pháp làm tròn. (3) Trang Q6 chỉ đọc được phần thiết lập; phần mô tả "cache cái gì" tôi ghép từ Q2 (`request_cache` cho `size = 0`) và Q6. (4) Mô tả pha query bên trong shard (cây iterator, hàng đợi ưu tiên) là kiến thức về Lucene, phù hợp với hành vi đo được ở Lab 1 nhưng không trích từ một trang cụ thể. (5) Câu về chi phí giữ segment của PIT dựa trên đoạn tài liệu viết cho scroll; trang Q1 không nêu riêng chi phí của PIT. (6) Giải thích vì sao `count` nhanh là suy đoán có ghi rõ. (7) Không mặc định nào của OpenSearch được đối chiếu riêng.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/07-Search/SRCH-03-Mapping-Analyzer-Va-Cham-Diem-BM25|SRCH-03 Mapping, analyzer và chấm điểm BM25]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/07-Search/SRCH-05-Cluster-Va-Phan-Tan|SRCH-05 Cluster và phân tán: cluster state, bầu master, phân bổ shard, vòng đời index]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** ← [[Database-Mastery/07-Search/SRCH-03-Mapping-Analyzer-Va-Cham-Diem-BM25|SRCH-03 Mapping, analyzer và chấm điểm BM25]] · [[Database-Mastery/07-Search/SRCH-06-Dong-Bo-Du-Lieu-Va-Vector-Hybrid-Search|SRCH-06 Đồng bộ từ database gốc, và vector/hybrid search]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

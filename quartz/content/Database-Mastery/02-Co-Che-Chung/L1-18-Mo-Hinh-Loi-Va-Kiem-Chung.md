@@ -320,3 +320,11 @@ Gợi ý mở rộng (chưa chạy): dùng `iptables` hoặc Toxiproxy để t�
 - **J12** — Jepsen, *PostgreSQL 12.3*: https://jepsen.io/analyses/postgresql-12.3
 
 > Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn: định nghĩa crash-stop, crash-recovery, omission; database thường không chịu lỗi Byzantine; gợi ý health check; bầu chủ đa số; STONITH và các cách chặn khác; mặc định của `synchronous_commit`; Knossos và Elle dùng thuật toán khác vét cạn; cách chọn timeout; vòng lặp bầu chủ khi partition một phần; mất ghi do last-write-wins. (2) Phần Byzantine dẫn theo ghi chú bài giảng, không phải bài báo gốc. (3) Checker là đồ chơi vét cạn, chỉ cho một thanh ghi. (4) Lab split-brain chạy hai instance trên một máy, mô phỏng bằng promote thủ công, không có partition thật.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-17-Quan-Ly-Bo-Nho-Va-Thay-Trang|L1-17 Quản lý bộ nhớ và thay trang]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Replication, HA và CDC|Replication, HA và CDC]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-09-Replication|L1-09 Replication]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-21-Replication-Va-HA|REL-PG-21 PostgreSQL: replication và high availability]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

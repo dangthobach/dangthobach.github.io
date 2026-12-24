@@ -441,3 +441,12 @@ Trên đĩa ảo nhanh, ngẫu nhiên lạnh vẫn chậm hơn tuần tự kho�
 - **M10** — MySQL 8.4, *Optimizing InnoDB Disk I/O*: https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-diskio.html
 
 > Lưu ý trung thực: (1) Môi trường lab là máy ảo mount `nobarrier`; mọi con số đồng bộ ở mục 8 thấp hơn phần cứng thật và chỉ có giá trị so sánh tương đối trong cùng môi trường. (2) Tôi **không tái hiện** được fsyncgate; mục 7.1 dựa hoàn toàn vào [F1], [F2], [P9]. (3) Trang man `fsync(2)` hiện hành không mô tả số phận của page bẩn sau một `fsync` lỗi; chi tiết "đánh dấu sạch" lấy từ wiki PostgreSQL [F1]. (4) Trang sysctl của kernel không nêu giá trị mặc định cho các tham số `dirty_*`; các số 10/20/3000/500 là giá trị đọc trên máy lab, không phải "mặc định của Linux". (5) Trang MySQL tôi mở không nêu giá trị mặc định của `innodb_flush_method`, nên bài không khẳng định. (6) Phần SSD dựa trên một bài Wikipedia, không phải đặc tả của nhà sản xuất; kích thước khối xoá cụ thể không được nêu. (7) Chênh lệch `fsync`/`fdatasync` và thời gian I/O 4,4 ms so với 6,4 ms ở Lab 3 nằm trong nhiễu của máy ảo; đừng suy diễn từ chúng.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-14-Giao-Dich-Phan-Tan|L1-14 Giao dịch phân tán]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-16-Nen-Va-Ma-Hoa-Du-Lieu|L1-16 Nén và mã hoá dữ liệu trong database]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-01-Page-Buffer-Pool-Va-Duong-Di-Doc-Ghi|L1-01 Page, slotted page, buffer pool và đường đi của một lần đọc/ghi]] · [[Database-Mastery/02-Co-Che-Chung/L1-16-Nen-Va-Ma-Hoa-Du-Lieu|L1-16 Nén và mã hoá dữ liệu trong database]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

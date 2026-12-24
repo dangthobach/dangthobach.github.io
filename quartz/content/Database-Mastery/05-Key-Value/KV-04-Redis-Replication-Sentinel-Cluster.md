@@ -530,3 +530,12 @@ Giết master 6412: kết quả ở mục 4.3. Sau failover `CLUSTER NODES` cho 
 - **N7** — Valkey releases: https://github.com/valkey-io/valkey/releases
 
 > Lưu ý trung thực: (1) Mọi lab chạy trên một máy, không có độ trễ hay phân vùng mạng thật; các mốc thời gian failover là cận dưới so với môi trường thật. (2) Kịch bản split-brain được dựng bằng cách khởi động lại master cũ chứ không phải cắt mạng, nên tôi **không** tự kiểm chứng được câu "master thiểu số của Cluster ngừng nhận ghi sau `NODE_TIMEOUT`"; câu đó theo đặc tả [N3]. (3) Trang đặc tả Cluster dài hơn giới hạn công cụ đọc (thiếu khoảng 4 000 ký tự cuối). (4) Tôi không mở trang lệnh `WAIT`, `MIGRATE`, `PSYNC` riêng; phần `WAIT` dựa trên trang Replication và lab. (5) Không có mâu thuẫn nào giữa tài liệu và lab trong bài này; điểm dễ gây nhầm duy nhất là `WAIT` tính theo kết nối, lab cho thấy gọi từ kết nối khác trả kết quả "đẹp" một cách vô nghĩa. (6) So sánh với `synchronous_commit` của PostgreSQL là diễn giải của tôi, không trích từ tài liệu Redis.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/05-Key-Value/KV-03-Redis-Persistence-Chuyen-Sau|KV-03 Redis: persistence chuyên sâu]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/05-Key-Value/KV-05-Redis-Pattern-Va-Ngu-Nghia|KV-05 Redis: pattern và ngữ nghĩa]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/11-Distributed-SQL/DSQL-05-Bay-Chung-Va-Khi-Nao-Khong-Can-Distributed-SQL|DSQL-05 Những bẫy chung và khi nào không cần distributed SQL]] · [[Database-Mastery/06-Document/DOC-03-MongoDB-Replica-Set|DOC-03 MongoDB: replica set]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

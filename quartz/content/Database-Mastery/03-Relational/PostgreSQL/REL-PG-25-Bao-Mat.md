@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, postgresql, relational, security, roles, privileges, row-level-security, scram, tls, pg-hba, security-definer, audit, learning]
@@ -81,9 +81,11 @@ Mỗi dòng gồm loại kết nối (`local`, `host`, `hostssl`, `hostnossl`, `
 |---|---|---|
 | `disable` | Không chống | Không |
 | `allow`, `prefer` (mặc định) | Có thể | Không |
-| `require` | Có | Không |
+| `require` | Có | Không (xem ghi chú) |
 | `verify-ca` | Có | Tuỳ chính sách CA |
 | `verify-full` | Có | Có |
+
+Ghi chú: nếu có sẵn file root CA, `require` hành xử như `verify-ca` để tương thích ngược; đừng dựa vào điều đó. [S10]
 
 Mặc định `prefer` chỉ giữ để tương thích ngược, không khuyến nghị cho triển khai an toàn. [S10] Phía server dùng `hostssl` để **ép** TLS; phía client dùng `verify-full` để biết mình đang nói chuyện với ai. Hai việc độc lập.
 
@@ -162,7 +164,7 @@ View thường kiểm quyền và **policy theo chủ view**; view `security_inv
 
 Biến thể: `ALTER DEFAULT PRIVILEGES … IN SCHEMA shop REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` **không làm gì**: lab cho `bob` vẫn `execute` được. Chỉ dạng không có `IN SCHEMA` mới gỡ được (lab: `f`). [S3]
 
-**Đo.** `\ddp` trong psql ◇, `pg_default_acl` ◇, `has_table_privilege()`.
+**Đo.** `\ddp` trong psql [V1], catalog `pg_default_acl`, `has_table_privilege()`.
 
 **Xử lý.** Mọi DDL chạy dưới một role chủ sở hữu duy nhất (`SET ROLE` nếu cần); đặt default privilege cho role đó; thêm test CI kiểm `has_table_privilege` sau migration.
 
@@ -176,7 +178,16 @@ Biến thể: `ALTER DEFAULT PRIVILEGES … IN SCHEMA shop REVOKE EXECUTE ON FUN
 
 **Giới hạn.** Quyền `TEMPORARY` mặc định thuộc `PUBLIC`. [S2] `SET search_path = admin` mà quên `pg_temp` vẫn hỏng, vì bảng tạm không liệt kê thì được tìm trước. [S16]
 
-**Xử lý.** Đặt `search_path` kết thúc bằng `pg_temp`, ghi rõ schema trong thân hàm, chủ hàm là role hẹp nhất đủ dùng, thu hồi `EXECUTE` của `PUBLIC`. Rà soát: `select proname from pg_proc where prosecdef and proconfig is null` ◇.
+**Xử lý.** Đặt `search_path` kết thúc bằng `pg_temp`, ghi rõ schema trong thân hàm, chủ hàm là role hẹp nhất đủ dùng, thu hồi `EXECUTE` của `PUBLIC`. Rà soát mọi hàm `SECURITY DEFINER` không đặt `search_path`:
+
+```sql
+select p.oid::regprocedure, p.proconfig from pg_proc p
+where p.prosecdef
+  and not exists (select 1 from unnest(coalesce(p.proconfig, '{}'::text[])) c
+                  where c like 'search_path=%');
+```
+
+Đừng lọc bằng `proconfig is null`: trên 16.16, hàm chỉ có `SET work_mem` vẫn thiếu `search_path` nhưng `proconfig` khác null nên lọt qua. Với hàm đã đặt, còn phải xem `pg_temp` có ở cuối không. [V2]
 
 ### Vấn đề 3 — RLS bật rồi mà vẫn thấy tất cả
 
@@ -215,7 +226,7 @@ create policy tenant on crm.orders
   using (tenant_id = nullif(current_setting('app.tenant', true), '')::int);
 ```
 
-và đặt bằng `SET LOCAL` (hoặc `set_config(..., true)` ◇) **bên trong** transaction của request. Lab: với `nullif`, sau khi transaction kết thúc, truy vấn trả **0 hàng**: hỏng theo hướng đóng. Trong Spring, đặt ở đầu transaction, cùng kết nối ◇.
+và đặt bằng `SET LOCAL` (hoặc `set_config(..., true)` [V3]) **bên trong** transaction của request. Lab: với `nullif`, sau khi transaction kết thúc, truy vấn trả **0 hàng**: hỏng theo hướng đóng. Trong Spring, đặt ở đầu transaction và chạy trên đúng kết nối của transaction đó: `DataSourceTransactionManager` gắn một `Connection` vào thread hiện tại, và mã JDBC phải lấy nó qua `JdbcTemplate` hoặc `DataSourceUtils.getConnection` thay vì gọi thẳng `DataSource.getConnection()`. [V4]
 
 **Giới hạn phải nói thẳng.** Bất kỳ ai chạy được SQL trên kết nối đó đều `SET app.tenant` được. Mô hình này chống **lỗi lập trình** (quên `WHERE`), không chống SQL injection hay ứng dụng bị chiếm. Muốn ranh giới mạnh hơn phải gắn tenant với role/đăng nhập (`current_user`) hoặc tách database, đổi lại khó pool.
 
@@ -258,8 +269,6 @@ pg_dump: error: query failed: ERROR:  query would be affected by row-level secur
 **Log.** `log_statement` (`none`/`ddl`/`mod`/`all`) có thể ghi dữ liệu nhạy cảm và cả mật khẩu rõ trong câu lệnh. [S11] Đặt mật khẩu bằng `\password` của psql thay vì gõ trong SQL [S9], và giới hạn quyền đọc log. Từ 18, `log_connections` không còn chỉ là boolean mà chọn được mức chi tiết (`receipt`, `authentication`, `authorization`…); xác thực thất bại luôn được ghi. [S11][S20]
 
 **Audit.** `log_statement` ghi điều người dùng **gửi**, không ghi điều database **làm**. Lab: chạy `DO $$ … execute 'delete from plain …' $$` và log chỉ có câu `do`; không có dòng `delete` nào dạng câu lệnh riêng. pgaudit ghi được câu lệnh bên trong và tên đối tượng, có chế độ theo lớp (session) và theo đối tượng; tài liệu của nó nói không thể audit superuser một cách đáng tin. [S19]
-
-(**S20**: PostgreSQL 18 release notes, https://www.postgresql.org/docs/18/release-18.html)
 
 ---
 
@@ -364,7 +373,7 @@ Thứ tự dòng: `reject all` đứng trước `trust web` → `web` bị từ 
 > `SET LOCAL` ngoài transaction chỉ cảnh báo và không có hiệu lực. [S18] Policy thấy NULL hoặc rỗng.
 
 > [!question]- Câu 6. Log chỉ thấy `DO $$…$$` nhưng dữ liệu bị xoá. Vì sao không thấy `DELETE`?
-> `log_statement` ghi câu client gửi. Cần pgaudit hoặc trigger audit ◇.
+> `log_statement` ghi câu client gửi. Cần pgaudit, hoặc trigger audit ghi lại từng hàng bị thêm, sửa, xoá [V5].
 
 ---
 
@@ -405,7 +414,11 @@ Thứ tự dòng: `reject all` đứng trước `trust web` → `web` bị từ 
 | `SET` và `SET LOCAL` | S18 |
 | pgaudit | S19 |
 | Kết quả lab, chuỗi rỗng sau `SET LOCAL`, `proleakproof`, `DETAIL` bị ẩn | Lab trên 16.16 |
-| ◇ `\ddp`, `pg_default_acl`, truy vấn rà `prosecdef`, `set_config`, tích hợp Spring, trigger audit | Kiến thức nền, chưa đối chiếu nguồn |
+| `\ddp`, `pg_default_acl` | V1 |
+| Truy vấn rà `prosecdef` | V2 và lab trên 16.16 |
+| `set_config` | V3 |
+| Kết nối gắn với transaction trong Spring | V4 |
+| Trigger audit | V5 |
 
 ### Danh mục nguồn
 
@@ -427,6 +440,21 @@ Thứ tự dòng: `reject all` đứng trước `trust web` → `web` bị từ 
 - **S16** https://www.postgresql.org/docs/current/runtime-config-client.html
 - **S17** https://www.postgresql.org/docs/current/sql-createview.html
 - **S18** https://www.postgresql.org/docs/current/sql-set.html
+- **S20** PostgreSQL 18 release notes: https://www.postgresql.org/docs/18/release-18.html
 - **S19** pgAudit README: https://raw.githubusercontent.com/pgaudit/pgaudit/master/README.md
+- **V1** `psql-ref.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/ref/psql-ref.sgml
+- **V2** `catalogs.sgml` (19.0), `pg_proc`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/catalogs.sgml
+- **V3** `func-admin.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/func/func-admin.sgml
+- **V4** Spring Framework 7.0.0, `DataSourceTransactionManager`: https://raw.githubusercontent.com/spring-projects/spring-framework/v7.0.0/spring-jdbc/src/main/java/org/springframework/jdbc/datasource/DataSourceTransactionManager.java
+- **V5** `plpgsql.sgml` (19.0), *A PL/pgSQL Trigger Function for Auditing*: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/plpgsql.sgml
 
 > Lưu ý trung thực: (1) Các trang "current" là tài liệu bản 19, lab chạy 16.16. (2) Không đăng nhập bằng mật khẩu trong lab, nên phần SCRAM/MD5 hoàn toàn theo tài liệu. (3) Release notes 19 tôi đọc không thấy mục nào về RLS. (4) Bài không phải quy trình hardening đầy đủ: không bàn mã hoá dữ liệu lúc nghỉ, quản lý khoá, hay bảo mật hệ điều hành.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-24-TOAST-Va-Gia-Tri-Lon|REL-PG-24 PostgreSQL: TOAST và giá trị lớn]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-26-Logical-Decoding-Va-CDC|REL-PG-26 PostgreSQL: logical decoding và CDC]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Bảo mật|Bảo mật]]:** [[Database-Mastery/03-Relational/MySQL/REL-MY-12-Bao-Mat-Xac-Thuc-Quyen-Role-TLS-Ma-Hoa-Audit|REL-MY-12 Bảo mật: xác thực, quyền, role, TLS, mã hoá, audit]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

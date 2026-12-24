@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, postgresql, relational, process-model, shared-memory, shared-buffers, work-mem, memory-context, connection-pooling, checkpointer, learning]
@@ -77,9 +77,9 @@ Process đầu tiên của instance. Nó làm ba việc và cố tình **không 
 2. Với mỗi yêu cầu kết nối, sinh ra một backend process mới.
 3. Khởi động và giám sát các process phụ trợ; khi một process con chết, quyết định khởi động lại nó hay khởi động lại cả instance.
 
-Tài liệu gọi đây là mô hình "process per user": mỗi client nối với đúng một backend. [P1] Trên Unix việc sinh process dùng `fork()` ◇, nên backend thừa hưởng sẵn ánh xạ tới shared memory của postmaster mà không phải nạp lại.
+Tài liệu gọi đây là mô hình "process per user": mỗi client nối với đúng một backend. [P1] Trên Unix việc sinh process dùng `fork()` [K1], nên backend thừa hưởng sẵn ánh xạ tới shared memory của postmaster mà không phải nạp lại.
 
-postmaster gần như không chạm vào shared memory. Đó là chủ ý thiết kế ◇: nếu một backend làm hỏng shared memory, postmaster vẫn còn nguyên để dọn dẹp và khởi động lại.
+postmaster gần như không chạm vào shared memory. Đó là chủ ý thiết kế, ghi ngay trong chú thích của `postmaster.c` [K2]: nếu một backend làm hỏng shared memory, postmaster vẫn còn nguyên để dọn dẹp và khởi động lại.
 
 ### 2.2 Backend
 
@@ -130,9 +130,9 @@ Hai loại "khoá" trên buffer cần phân biệt [P11]:
 2. Nếu buffer đang bị pin hoặc `usage_count > 0`: giảm `usage_count` đi 1, quay lại bước 1.
 3. Nếu không: pin buffer đó và dùng nó (ghi nội dung cũ xuống đĩa trước nếu đang bẩn).
 
-`usage_count` tăng mỗi lần buffer được pin, tới một giới hạn nhỏ (5 ◇). Đây là xấp xỉ của LRU với chi phí O(1) cho mỗi lần truy cập: không có danh sách liên kết nào phải sắp lại khi đọc một page, chỉ một phép tăng bộ đếm.
+`usage_count` tăng mỗi lần buffer được pin, tới một giới hạn nhỏ (`BM_MAX_USAGE_COUNT = 5`) [K3]. Đây là xấp xỉ của LRU với chi phí O(1) cho mỗi lần truy cập: không có danh sách liên kết nào phải sắp lại khi đọc một page, chỉ một phép tăng bộ đếm.
 
-**Buffer ring.** Một lần sequential scan bảng lớn sẽ đẩy hết page nóng ra khỏi buffer pool nếu để mặc. PostgreSQL tránh bằng cách cho các thao tác quét lớn dùng một vòng buffer nhỏ riêng: 256 kB cho sequential scan lớn, 16 MB (không quá 1/8 `shared_buffers`) cho ghi hàng loạt như `COPY`, và `vacuum_buffer_usage_limit` (2 MB) cho VACUUM. [P11][P3]
+**Buffer ring.** Một lần sequential scan bảng lớn (hơn 1/4 `shared_buffers`) sẽ đẩy hết page nóng ra khỏi buffer pool nếu để mặc. PostgreSQL tránh bằng cách cho các thao tác quét lớn dùng một vòng buffer nhỏ riêng: cho sequential scan lớn là 256 kB ở bản 17 trở về trước; từ 18 là 256 kB cộng phần cho I/O đồng thời (`io_combine_limit × effective_io_concurrency`), bị chặn bởi hạn mức pin của mỗi backend [K8]. Cho ghi hàng loạt như `COPY` là 16 MB (không quá 1/8 `shared_buffers`) [P11], và cho VACUUM là `vacuum_buffer_usage_limit` (mặc định 2 MB) [K6]. README của buffer manager vẫn ghi 256 KB cho sequential scan, không phản ánh phần cộng thêm từ bản 18.
 
 **Double buffering.** PostgreSQL đọc ghi file qua page cache của hệ điều hành, nên một page có thể nằm ở cả hai nơi. Tài liệu khuyên bắt đầu ở 25% RAM trên máy chuyên dụng và nói rằng vượt 40% hiếm khi có lợi. [P3] Mặc định 128 MB chỉ phù hợp để khởi động được trên máy nhỏ.
 
@@ -142,11 +142,11 @@ Vùng đệm cho bản ghi WAL chưa được ghi ra file. Mặc định `wal_bu
 
 ### 3.3 Lock table
 
-Bảng băm chứa các **heavyweight lock** (khoá bảng, khoá hàng đang chờ, advisory lock…). Kích thước cố định: có chỗ cho `max_locks_per_transaction` đối tượng cho **mỗi** server process hoặc prepared transaction. [P5] Đây là **tổng chung**, không phải hạn mức từng transaction: một transaction có thể khoá nhiều hơn con số đó miễn là cả bảng còn chỗ. Khi bảng đầy, lỗi là `out of shared memory` (xem vấn đề 5).
+Bảng băm chứa các **heavyweight lock** (khoá bảng, khoá hàng đang chờ, advisory lock…). Kích thước cố định: có chỗ cho `max_locks_per_transaction` đối tượng cho **mỗi** server process hoặc prepared transaction. [P5] Đây là **tổng chung**, không phải hạn mức từng transaction: một transaction có thể khoá nhiều hơn con số đó miễn là cả bảng còn chỗ. Số mục danh nghĩa là `max_locks_per_transaction × (số slot process + max_prepared_transactions)` [K7]. Bản 19 đổi cách cấp phát lock table: để giữ cùng sức chứa như bản cũ, giá trị đặt phải gấp đôi [P15]. Khi bảng đầy, lỗi là `out of shared memory` (xem vấn đề 5).
 
 ### 3.4 ProcArray và các cấu trúc khác
 
-- **ProcArray** ◇: mỗi process một phần tử, ghi XID đang chạy và `xmin` của nó. Để tạo một MVCC snapshot, backend phải biết tập transaction nào đang chạy, và nguồn dữ liệu là mảng này. Kích thước tỷ lệ với `max_connections`.
+- **ProcArray**: mỗi backend một phần tử, ghi XID đang chạy và `xmin` của nó [K4]. Để tạo một MVCC snapshot, backend phải biết tập transaction nào đang chạy, và nguồn dữ liệu là mảng này. Kích thước tính theo số slot process (gồm `max_connections`, các worker, walsender) cộng `max_prepared_transactions`. [K4]
 - **SLRU**: các cache nhỏ cho trạng thái commit (`pg_xact`), subtransaction, multixact. Trong lab chúng hiện ra với tên `Xact`, `Subtrans`, `MultiXactMember`, `CommitTs`.
 - **Thống kê tích luỹ** (`Shared Memory Stats`), hàng đợi thông báo vô hiệu cache, trạng thái checkpointer, replication slot.
 - **Semaphore**: mỗi slot kết nối, autovacuum worker, walsender, worker process cần một semaphore. [P8]
@@ -201,7 +201,7 @@ Mỗi backend tự giữ bản sao những gì nó đã tra từ catalog:
 - **relcache**: mô tả đã dựng sẵn của từng bảng và index nó từng mở.
 - **plan cache**: plan của prepared statement.
 
-Chúng nằm trong `CacheMemoryContext`, chỉ lớn lên và không được chia sẻ giữa các backend. Khi ai đó đổi schema, các backend khác nhận thông báo vô hiệu qua hàng đợi trong shared memory và tự dựng lại mục tương ứng khi cần ◇.
+Chúng nằm trong `CacheMemoryContext`, chỉ lớn lên và không được chia sẻ giữa các backend. Khi ai đó đổi schema, các backend khác nhận thông báo vô hiệu qua hàng đợi trong shared memory và tự dựng lại mục tương ứng khi cần [K5].
 
 ---
 
@@ -277,7 +277,7 @@ Nếu bị giết là **postmaster** thì tệ hơn: không còn ai nhận kết
 
 **Nguyên nhân.** Mỗi backend dựng một mục relcache cho từng bảng và index nó chạm tới, giữ trong `CacheMemoryContext`, vốn không bao giờ reset. [P12] Kết nối trong pool sống hàng giờ nên dần dần mỗi backend chạm đủ mọi bảng. Trong lab 3, một backend mới có 1,3 MB memory context; sau khi `SELECT` trên 3.000 bảng (mỗi bảng có một index khoá chính) con số là **23 MB**, trong đó 19 MB thuộc `CacheMemoryContext` và các context con. Nhân với 200 kết nối là 4,6 GB không xuất hiện trong bất kỳ tham số cấu hình nào.
 
-**Giới hạn.** Không có tham số nào đặt trần cho relcache ◇. Bộ nhớ chỉ được trả khi backend thoát.
+**Giới hạn.** Danh sách tham số của 19.0 không có tham số nào đặt trần cho relcache hay catcache [K6]. Bộ nhớ chỉ được trả khi backend thoát.
 
 **Cách đo.** `pg_backend_memory_contexts` cho phiên hiện tại; `pg_log_backend_memory_contexts(pid)` ghi cây context của backend khác ra log server.
 
@@ -291,7 +291,7 @@ Nếu bị giết là **postmaster** thì tệ hơn: không còn ai nhận kết
 
 **Cách đo đúng.** Đọc `/proc/<pid>/smaps_rollup` và nhìn `Pss_Anon` hoặc `Private_Dirty`; hoặc từ bên trong, `pg_backend_memory_contexts`.
 
-**Liên quan: huge pages.** Với trang 4 kB, mỗi process cần bảng trang riêng để ánh xạ `shared_buffers`; buffer pool vài chục GB nhân với vài trăm backend thành nhiều GB bảng trang ◇. `huge_pages = try` (mặc định) dùng trang 2 MB nếu kernel đã dành sẵn; tính số trang cần bằng `postgres -C shared_memory_size_in_huge_pages`. [P3][P8] Trong lab, `huge_pages` là `try` nhưng sandbox không dành sẵn trang nào nên instance chạy với trang thường.
+**Liên quan: huge pages.** Với trang 4 kB, mỗi process cần bảng trang riêng để ánh xạ `shared_buffers`; đo trên 16.16 với `huge_pages = off`, một backend chạm đủ 1 GB buffer pool có `VmPTE` tăng từ 184 kB lên 2.148 kB, tức khoảng 2 MB cho mỗi GB. Nếu 200 backend đều chạm hết pool 32 GB thì bảng trang cộng lại khoảng 13 GB (ngoại suy, đây là trường hợp xấu nhất). Tài liệu cũng nêu huge pages làm bảng trang nhỏ đi [P3]. `huge_pages = try` (mặc định) dùng trang 2 MB nếu kernel đã dành sẵn; tính số trang cần bằng `postgres -C shared_memory_size_in_huge_pages`. [P3][P8] Trong lab, `huge_pages` là `try` nhưng sandbox không dành sẵn trang nào nên instance chạy với trang thường.
 
 ### Vấn đề 5 — `out of shared memory` khi RAM còn thừa
 
@@ -299,13 +299,13 @@ Nếu bị giết là **postmaster** thì tệ hơn: không còn ai nhận kết
 
 **Nguyên nhân.** Thứ hết là **lock table**, một bảng băm kích thước cố định trong shared memory (mục 3.3). Mọi bảng, index, bảng TOAST mà một transaction chạm tới đều cần một mục, giữ tới cuối transaction. Các tình huống điển hình: truy vấn trên bảng có hàng nghìn partition mà không prune được; `pg_dump` hoặc migration tạo/xoá hàng nghìn đối tượng trong một transaction.
 
-Lab 5 gặp đúng lỗi này một cách tình cờ: tạo bảng trong một khối `DO` duy nhất (một transaction), với mặc định `max_locks_per_transaction = 64` và `max_connections = 100` của bản 16, lỗi xuất hiện ở bảng thứ **2.142**. Mỗi `CREATE TABLE` có cột `text` và khoá chính khoá bốn đối tượng (bảng, index khoá chính, bảng TOAST, index của TOAST), tức khoảng 8.500 mục; con số này khớp với dung lượng cỡ 64 × (100 + các process phụ trợ) cộng phần dư ◇.
+Lab 5 gặp đúng lỗi này một cách tình cờ: tạo bảng trong một khối `DO` duy nhất (một transaction), với mặc định `max_locks_per_transaction = 64` và `max_connections = 100` của bản 16, lỗi xuất hiện ở bảng thứ **2.142**. Mỗi `CREATE TABLE` có cột `text` và khoá chính khoá bốn relation (bảng, index khoá chính, bảng TOAST, index của TOAST), cùng với row type và ràng buộc khoá chính là sáu đối tượng khoá được cho mỗi bảng. Đếm `pg_locks` ngay trước ngưỡng cho khoảng 12.850 đối tượng khác nhau. Con số này **lớn hơn** dung lượng danh nghĩa `64 × 122 = 7.808` (122 = 100 kết nối + 3 autovacuum worker + 1 launcher + 8 worker process + 10 walsender): trên bản 16, bảng băm còn lấy được thêm từ phần shared memory dư [K7]. Vì thế đừng coi công thức là ngưỡng chính xác, và đừng mang ngưỡng 2.142 sang bản 19, nơi cách cấp phát đã đổi [P15].
 
 **Giới hạn.** Tham số chỉ đổi được bằng restart, và trên standby phải bằng hoặc lớn hơn primary. [P5]
 
-**Cách đo.** `SELECT count(*) FROM pg_locks` so với `max_locks_per_transaction × max_connections`.
+**Cách đo.** `SELECT count(*) FROM pg_locks` so với `max_locks_per_transaction × max_connections`. Đây chỉ là ước lượng thô: `pg_locks` có thể liệt kê nhiều mode cho cùng một đối tượng, và một phần khoá yếu nằm ở fast path, không chiếm chỗ trong bảng băm.
 
-**Cách xử lý.** Chia thao tác DDL hàng loạt thành nhiều transaction; bảo đảm truy vấn trên bảng partition có điều kiện prune được; tăng tham số khi số partition lớn là chủ ý. Bản 19 đã nâng mặc định lên 128. [P15]
+**Cách xử lý.** Chia thao tác DDL hàng loạt thành nhiều transaction; bảo đảm truy vấn trên bảng partition có điều kiện prune được; tăng tham số khi số partition lớn là chủ ý. Bản 19 đã nâng mặc định lên 128, nhưng vì cách cấp phát đổi nên 128 ở bản 19 chỉ tương đương sức chứa cỡ 64 trước đây. [P15]
 
 ### Vấn đề 6 — Ai thật sự ghi page xuống đĩa
 
@@ -516,14 +516,22 @@ Quan sát phụ: lần chạy sort trong bộ nhớ (726 ms) không nhanh hơn e
 | mmap ẩn danh + segment SysV nhỏ; semaphore mỗi slot; OOM killer, `overcommit_memory`, `oom_score_adj`; hành vi khi process con bị giết; huge pages | P8 |
 | Định nghĩa các process phụ trợ, backend, background worker, shared memory | P9 |
 | Giá trị `backend_type`, các view `pg_stat_*` | P10 |
-| Pin và content lock; bảng ánh xạ phân vùng; clock sweep; buffer ring 256 kB / 16 MB; background writer; backend tự ghi buffer bẩn | P11 |
+| Pin và content lock; bảng ánh xạ phân vùng; clock sweep; buffer ring (README ghi 256 kB / 16 MB); background writer; backend tự ghi buffer bẩn | P11 |
 | Memory context, cây context, các context toàn cục và thời gian sống, AllocSet/Slab/Generation/Bump | P12 |
 | Số đo TPS với kết nối nhàn rỗi trên PG 12; chi phí bộ nhớ dưới 2 MiB mỗi kết nối; snapshot là nút cổ chai; đã xử lý ở 14; khuyến nghị pooler và hạn chế của transaction pooling | P13 |
 | Thay đổi của bản 18 (AIO, `pg_backend_memory_contexts`, `log_connections`) | P14 |
 | Thay đổi của bản 19 (`io_workers` bị bỏ, `max_locks_per_transaction` 128, JIT tắt, đổi tên wait event) | P15 |
 | Bảng phiên bản và ngày hết hỗ trợ | P16 |
 | Kết quả lab 1–6 | Tôi chạy trực tiếp trên PostgreSQL 16.16 ngày 2026-12-23 |
-| ◇ `fork()` trên Unix; postmaster tránh chạm shared memory; giới hạn `usage_count` là 5; chi tiết ProcArray; thông báo vô hiệu cache; không có trần cho relcache; chi phí bảng trang khi không dùng huge pages; công thức kích thước lock table | Kiến thức nền từ mã nguồn, **chưa mở nguồn đối chiếu trong đợt này** |
+| `fork()` trên Unix | K1 |
+| postmaster tránh chạm shared memory | K2 |
+| Trần `usage_count` là 5 | K3 |
+| ProcArray | K4 |
+| Thông báo vô hiệu cache | K5 |
+| Không có tham số trần cho relcache; mặc định `vacuum_buffer_usage_limit` | K6 |
+| Công thức lock table và phần dư của bản 16 | K7, P15 |
+| Kích thước ring của sequential scan theo phiên bản | K8 |
+| Kích thước bảng trang đo được; ngưỡng 2.142 bảng và số đối tượng bị khoá | Lab trên 16.16 |
 
 ### Danh mục nguồn
 
@@ -543,5 +551,21 @@ Quan sát phụ: lần chạy sort trong bộ nhớ (726 ms) không nhanh hơn e
 - **P14** — PostgreSQL 18 release notes: https://www.postgresql.org/docs/release/18.0/
 - **P15** — PostgreSQL 19 release notes: https://www.postgresql.org/docs/release/19.0/
 - **P16** — PostgreSQL *Versioning Policy*: https://www.postgresql.org/support/versioning/
+- **K1** — `launch_backend.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/postmaster/launch_backend.c
+- **K2** — `postmaster.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/postmaster/postmaster.c
+- **K3** — `buf_internals.h` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/include/storage/buf_internals.h
+- **K4** — `procarray.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/storage/ipc/procarray.c
+- **K5** — `inval.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/utils/cache/inval.c
+- **K6** — `guc_parameters.dat` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/utils/misc/guc_parameters.dat
+- **K7** — `lock.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/storage/lmgr/lock.c và (16.16): https://raw.githubusercontent.com/postgres/postgres/REL_16_16/src/backend/storage/lmgr/lock.c
+- **K8** — `freelist.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/storage/buffer/freelist.c
 
-> Lưu ý trung thực: (1) Lab chạy trên 16.16, không phải 19; các điểm bản mới khác (AIO, tên cột `pg_backend_memory_contexts`, mặc định `max_locks_per_transaction`) lấy từ tài liệu, tôi chưa chạy lại. (2) Trang tài liệu bản 19 không nêu công thức kích thước lock table và không nói lỗi gì xảy ra khi đầy; thông báo lỗi và ngưỡng 2.142 bảng là quan sát thực nghiệm, phần giải thích số học được đánh dấu ◇. (3) README của buffer manager không ghi giá trị số của số phân vùng bảng ánh xạ và trần `usage_count`. (4) Số liệu về kết nối nhàn rỗi là của PostgreSQL 12 trên phần cứng của tác giả bài phân tích; tôi không tái lập phép đo đó, và chưa mở bài tiếp theo mô tả chi tiết thay đổi ở bản 14. (5) Phép đo sort ở lab 6 chỉ chạy một lần mỗi cấu hình.
+> Lưu ý trung thực: (1) Lab chạy trên 16.16, không phải 19; các điểm bản mới khác (AIO, tên cột `pg_backend_memory_contexts`, mặc định `max_locks_per_transaction`) lấy từ tài liệu và mã nguồn, chưa chạy lại. (2) Trang tài liệu bản 19 không nêu công thức kích thước lock table và không nói lỗi gì xảy ra khi đầy; thông báo lỗi và ngưỡng 2.142 bảng là quan sát thực nghiệm trên 16.16; công thức lấy từ mã nguồn. (3) README của buffer manager không ghi giá trị số của số phân vùng bảng ánh xạ và trần `usage_count`. (4) Số liệu về kết nối nhàn rỗi là của PostgreSQL 12 trên phần cứng của tác giả bài phân tích; tôi không tái lập phép đo đó, và chưa mở bài tiếp theo mô tả chi tiết thay đổi ở bản 14. (5) Phép đo sort ở lab 6 chỉ chạy một lần mỗi cấu hình.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-21-Replication-Va-HA|REL-PG-21 PostgreSQL: replication và high availability]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/08-Wide-Column/WC-06-Bigtable-Va-HBase-Tablet-Region-Server-HDFS|WC-06 Bigtable và HBase: tablet, region server, tầng file phân tán]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-24-TOAST-Va-Gia-Tri-Lon|REL-PG-24 PostgreSQL: TOAST và giá trị lớn]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

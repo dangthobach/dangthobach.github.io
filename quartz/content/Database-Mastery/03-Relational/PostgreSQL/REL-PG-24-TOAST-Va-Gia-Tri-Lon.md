@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 35 min
 tags: [database, database-mastery, postgresql, relational, toast, jsonb, compression, lz4, pglz, bloat, vacuum, learning]
@@ -163,9 +163,9 @@ Sau đó `pg_stat_all_tables` báo bảng toast có 31.000 dead tuple. `VACUUM` 
 
 **Nguyên nhân.** `EXPLAIN ANALYZE` thực thi plan nhưng không chuyển kết quả sang dạng gửi cho client, nên cột lớn không bị detoast. Lab: `EXPLAIN` 0,16 ms; `SELECT * … \g /dev/null` **179 ms**; `SELECT id` 0,7 ms.
 
-**Đo.** Bấm giờ thật ở client; cộng `pg_statio_all_tables.toast_blks_hit/read` ◇; từ bản 17 có `EXPLAIN (SERIALIZE)` ◇.
+**Đo.** Bấm giờ thật ở client; cộng `pg_statio_all_tables.toast_blks_hit/read` [U1]; từ bản 17 có `EXPLAIN (SERIALIZE)` [U2].
 
-**Xử lý.** Đừng `SELECT *` trên bảng có cột lớn. Với JPA/Hibernate, ánh xạ cột lớn sao cho không bị nạp mặc định (projection/DTO, hoặc tách entity) ◇.
+**Xử lý.** Đừng `SELECT *` trên bảng có cột lớn. Với JPA/Hibernate, ánh xạ cột lớn sao cho không bị nạp mặc định (projection/DTO, hoặc tách entity). Đừng trông vào riêng `@Basic(fetch = LAZY)`: nạp lười từng thuộc tính trong Hibernate cần **bytecode enhancement**, và mặc định các thuộc tính lười đơn trị chung một nhóm, chạm một cái là nạp cả nhóm. [U3]
 
 ### Vấn đề 2 — Planner không thấy TOAST
 
@@ -183,7 +183,7 @@ Sau đó `pg_stat_all_tables` báo bảng toast có 31.000 dead tuple. `VACUUM` 
 
 **Nguyên nhân.** Kết quả detoast không được dùng chung giữa các biểu thức. Lab: `doc->>'k1'` đọc 10.674 buffer, 14,8 ms; năm khoá `k1…k5` đọc **53.338 buffer** (đúng 5 lần), 36 ms.
 
-**Xử lý.** Lấy cả tài liệu một lần rồi tách ở ứng dụng; hoặc tách các trường nóng thành cột; hoặc dùng `jsonb_to_record` để một lần gọi trả nhiều trường ◇ (chưa đo trong lab).
+**Xử lý.** Lấy cả tài liệu một lần rồi tách ở ứng dụng; hoặc tách các trường nóng thành cột; hoặc dùng `jsonb_to_record` để một lần gọi trả nhiều trường. Đo trên 16.16 với 300 tài liệu khoảng 60 kB (dữ liệu khác bảng `docs` ở trên): một khoá `->>` đọc 3.212 buffer, năm khoá `->>` đọc 16.002 buffer, còn `jsonb_to_record` lấy đủ năm khoá chỉ đọc 3.202 buffer.
 
 ### Vấn đề 4 — JSONB lớn bị sửa liên tục
 
@@ -201,7 +201,7 @@ Sau đó `pg_stat_all_tables` báo bảng toast có 31.000 dead tuple. `VACUUM` 
 
 **Đo.** Theo dõi riêng `n_dead_tup` và kích thước của bảng toast (`pg_stat_all_tables`, `pg_relation_size(reltoastrelid)`); `pg_table_size` đã gồm toast.
 
-**Xử lý.** Đặt giới hạn cho transaction nhàn rỗi/dài; chỉnh autovacuum riêng cho toast bằng tham số `toast.*` (nếu không đặt, bảng toast dùng giá trị của bảng chính). [T5] Muốn trả đĩa phải viết lại bảng (`VACUUM FULL` khoá `ACCESS EXCLUSIVE`, hoặc công cụ repack) ◇.
+**Xử lý.** Đặt giới hạn cho transaction nhàn rỗi/dài; chỉnh autovacuum riêng cho toast bằng tham số `toast.*` (nếu không đặt, bảng toast dùng giá trị của bảng chính). [T5] Muốn trả đĩa thì thường phải viết lại bảng: `VACUUM FULL` khoá độc quyền bảng [U4]; bản 19 có thêm lệnh `REPACK (CONCURRENTLY)` cho phép đọc ghi trong lúc viết lại [U5][T7]; bản cũ hơn dùng công cụ ngoài như pg_repack.
 
 ### Vấn đề 6 — Đổi chiến lược mà dữ liệu cũ vẫn thế
 
@@ -209,7 +209,7 @@ Sau đó `pg_stat_all_tables` báo bảng toast có 31.000 dead tuple. `VACUUM` 
 
 **Nguyên nhân.** `SET STORAGE` không tự đổi gì trong bảng; `SET COMPRESSION` không viết lại bảng. [T3] Lab còn cho thấy sau `SET COMPRESSION lz4`: `VACUUM FULL` → vẫn `pglz`; `UPDATE c SET v = v` → vẫn `pglz`; `CREATE TABLE … AS SELECT` → vẫn `pglz`; chỉ khi giá trị được tính lại (`SET v = v || ''`) mới thành `lz4`. Tài liệu nói `pg_restore` nén lại toàn bộ theo cấu hình. [T3]
 
-**Xử lý.** Viết lại theo lô nhỏ với một biểu thức tạo giá trị mới, chấp nhận WAL và bloat tạm (mục 5); hoặc dump/restore khi nâng cấp. Kiểm tiến độ: `count(*) … group by pg_column_compression(v)` (câu này chỉ đọc con trỏ/header ◇).
+**Xử lý.** Viết lại theo lô nhỏ với một biểu thức tạo giá trị mới, chấp nhận WAL và bloat tạm (mục 5); hoặc dump/restore khi nâng cấp. Kiểm tiến độ: `count(*) … group by pg_column_compression(v)` (câu này không phải giải nén hay đọc bảng toast: phương thức nén đọc được từ con trỏ hoặc header [U6]; lab `pg_column_compression` trên 300 hàng ngoài dòng chỉ đọc 2 buffer).
 
 ### Vấn đề 7 — Giới hạn ít ai nhớ: OID và index
 
@@ -348,7 +348,7 @@ Số liệu ở mục 5 và vấn đề 2, 3, 5. Lưu ý: chuỗi hex ngẫu nhi
 - [ ] Phần hay đổi tách khỏi payload lớn.
 - [ ] Theo dõi dead tuple của bảng toast và tuổi của transaction cũ nhất.
 - [ ] Chọn `STORAGE`/`COMPRESSION` trước khi nạp; đo bằng `pg_column_compression` trên dữ liệu thật.
-- [ ] Blob rất lớn, ít khi cần giao dịch cùng hàng: cân nhắc lưu ở object storage, database giữ tham chiếu ◇.
+- [ ] Blob rất lớn, ít khi cần giao dịch cùng hàng: cân nhắc lưu ở object storage, database giữ tham chiếu ◇ (khuyến nghị thiết kế, không phải điều tài liệu PostgreSQL nói).
 
 ---
 
@@ -372,7 +372,13 @@ Số liệu ở mục 5 và vấn đề 2, 3, 5. Lưu ý: chuỗi hex ngẫu nhi
 | `substr` trên encoding nhiều byte | T13 |
 | pglz lấy một phần, lz4 lấy toàn bộ | T14 |
 | Mọi số đo | Lab trên 16.16 |
-| ◇ `pg_statio_all_tables.toast_blks_*`, `EXPLAIN (SERIALIZE)` từ 17, cách ánh xạ trong JPA, `jsonb_to_record` giảm detoast, `VACUUM FULL`/repack, đọc `pg_column_compression` không detoast, khuyến nghị object storage | Kiến thức nền, chưa đối chiếu nguồn trong đợt này |
+| `pg_statio_all_tables.toast_blks_*` | U1 |
+| `EXPLAIN (SERIALIZE)` từ 17 | U2 |
+| Nạp lười thuộc tính trong Hibernate | U3 |
+| `jsonb_to_record` giảm detoast | Lab trên 16.16 |
+| `VACUUM FULL`, `REPACK` | U4, U5, T7 |
+| `pg_column_compression` không detoast | U6 và lab |
+| ◇ Khuyến nghị object storage | Ý kiến thiết kế |
 
 ### Danh mục nguồn
 
@@ -390,5 +396,20 @@ Số liệu ở mục 5 và vấn đề 2, 3, 5. Lưu ý: chuỗi hex ngẫu nhi
 - **T12** — `pg_lzcompress.c`: https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/common/pg_lzcompress.c
 - **T13** — `varlena.c`: https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/utils/adt/varlena.c
 - **T14** — `detoast.c`: https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/access/common/detoast.c
+- **U1** — `monitoring.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/monitoring.sgml
+- **U2** — `release-17.sgml`: https://raw.githubusercontent.com/postgres/postgres/REL_17_0/doc/src/sgml/release-17.sgml
+- **U3** — Hibernate ORM 7.4.9, *Bytecode Enhancement*: https://raw.githubusercontent.com/hibernate/hibernate-orm/7.4.9/documentation/src/main/asciidoc/userguide/chapters/pc/BytecodeEnhancement.adoc
+- **U4** — `vacuum.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/ref/vacuum.sgml
+- **U5** — `repack.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/ref/repack.sgml
+- **U6** — `varlena.c` (19.0), `pg_column_compression`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/utils/adt/varlena.c
 
-> Lưu ý trung thực: (1) Mã nguồn đối chiếu là nhánh 19, lab chạy 16.16; hành vi đo được khớp với những gì đã đọc nhưng không chứng minh mã hai bản giống nhau. (2) Trang TOAST không mô tả bốn lượt; phần đó lấy từ comment mã nguồn qua công cụ tóm tắt, không phải tôi đọc từng dòng. (3) Số thời gian đo trên máy 2 vCPU, dữ liệu nằm trong cache, dữ liệu tổng hợp.
+> Lưu ý trung thực: (1) Mã nguồn đối chiếu là nhánh 19, lab chạy 16.16; hành vi đo được khớp với những gì đã đọc nhưng không chứng minh mã hai bản giống nhau. (2) Trang TOAST không mô tả bốn lượt; phần đó lấy từ `heaptoast.c` (đã đối chiếu lại trực tiếp với mã 19.0 ngày 2026-12-24). (3) Số thời gian đo trên máy 2 vCPU, dữ liệu nằm trong cache, dữ liệu tổng hợp.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-23-Backup-Va-PITR|REL-PG-23 PostgreSQL: backup và point-in-time recovery]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-25-Bao-Mat|REL-PG-25 PostgreSQL: bảo mật từ kết nối tới từng hàng]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-20-Kien-Truc-Process-Va-Bo-Nho|REL-PG-20 PostgreSQL: kiến trúc process và bộ nhớ]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-01-InnoDB-Kien-Truc-Page-Index-Buffer-Pool|REL-MY-01 InnoDB: kiến trúc page, index và buffer pool]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

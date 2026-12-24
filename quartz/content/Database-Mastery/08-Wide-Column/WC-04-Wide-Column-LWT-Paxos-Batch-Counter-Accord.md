@@ -451,3 +451,12 @@ CREATE TABLE lab.tickets_by_user (user text, show int, seat text, PRIMARY KEY (u
 - **S2** — ScyllaDB blog, *ScyllaDB 2026.3* (08/09/2026): https://www.scylladb.com/2026/09/08/scylladb-2026-3/
 
 > Lưu ý trung thực: (1) Toàn bộ lab **chưa chạy**. Riêng lab 3 tôi cố ý không ghi kết quả kỳ vọng vì nó phụ thuộc quy tắc phân xử hoà timestamp mà tôi chưa đối chiếu nguồn. (2) Phần Accord dựa trên **nguồn thứ cấp**: một bản nháp tài liệu tự nhận là không chính thức và hai bài blog nhà cung cấp. Tài liệu 6.0-alpha2 của Apache chặn công cụ đọc của tôi; bài báo Accord và trang CEP-15 không được mở. Mô tả các pha giao thức (PreAccept, Accept, Commit, Execute) là hiểu biết nền của tôi về bài báo, đánh dấu ◇. (3) **Mâu thuẫn giữa nguồn:** bài Instaclustr dùng `COMMIT TRANSACTION` ở ví dụ nhưng viết "END TRANSACTION" ở một đoạn khác; bản nháp dùng `COMMIT TRANSACTION`. Mức isolation được gọi là "strict serializable" ở một nguồn và "serializable" ở nguồn kia. (4) Mô tả bốn pha Paxos lấy từ tài liệu 3.x; số lượt đi-về của từng biến thể lấy từ chú thích `cassandra.yaml` 5.0 (ghi "khoảng 4 lượt cho ghi, 3 cho đọc" với v1). (5) Tôi không tìm được trong các nguồn đã mở mô tả chính thức về cơ chế bên trong của counter ngoài chú thích "đọc giá trị hiện tại trước khi tăng"; phần còn lại đánh dấu ◇. (6) Ngày phát hành của 6.0-alpha2 không được xác minh.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-03-Wide-Column-Phan-Tan-Token-Ring-Consistency-Repair|WC-03 Phân tán: token ring, tunable consistency và ba cơ chế sửa replica]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-05-ScyllaDB-Shard-Per-Core-IO-Scheduler-Tablets|WC-05 ScyllaDB: shard-per-core, I/O scheduler trong userspace và tablets]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/17-Log/LOG-03-Ledger-Du-Lieu-Chong-Sua-Hash-Chain-Merkle-Tree|LOG-03 Ledger và dữ liệu chống sửa: hash chain, Merkle tree]] · [[Database-Mastery/09-OLAP/OLAP-04-Replication-Keeper-Va-Truy-Van-Phan-Tan|OLAP-04 Replication và phân tán: ReplicatedMergeTree, Keeper, bảng Distributed]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

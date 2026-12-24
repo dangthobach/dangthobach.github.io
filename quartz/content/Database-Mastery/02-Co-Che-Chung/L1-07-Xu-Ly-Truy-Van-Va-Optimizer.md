@@ -493,3 +493,12 @@ Một chi tiết của Lab 3: lần chạy `q(1)` đầu tiên trong phiên củ
 - Trích theo tên, không mở trong đợt này: Selinger et al., *Access Path Selection in a Relational Database Management System*, SIGMOD 1979.
 
 > Lưu ý trung thực: (1) Các điểm đánh dấu ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: mô tả chi tiết parser/analyzer/rewriter; ý nghĩa của `correlation`; chi tiết bài báo Selinger (interesting orders) và pathkeys; giả định containment; cách PostgreSQL ngoại suy `n_distinct` từ mẫu; `prepareThreshold` của pgJDBC; các ô ◇ về MySQL, SQL Server, Oracle trong bảng mục 8; dấu hiệu trong `pg_stat_statements`; đáp án câu 1 phần tự kiểm tra. (2) Lab chạy trên PostgreSQL 16.16, không phải bản 19 hiện hành. (3) Giải thích nguyên nhân ở mục 9.5 là suy luận từ plan và cấu hình, tôi chưa chạy thử nghiệm tách từng yếu tố (đổi `random_page_cost`, tắt JIT, tắt parallel). (4) Trang Oracle tôi đọc có một câu tự mâu thuẫn về điều kiện để cursor là bind-sensitive; bài chỉ dùng phần mô tả cơ chế chung. (5) Con số 111 lần ở mục 9.1 là 2 000 / 18; phép nhân lý thuyết cho 20.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-03-WAL-Checkpoint-Va-Crash-Recovery|L1-03 WAL, checkpoint và crash recovery]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-08-Ho-Cau-Truc-Index|L1-08 Họ cấu trúc index]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Optimizer và thực thi truy vấn|Optimizer và thực thi truy vấn]]:** [[Database-Mastery/02-Co-Che-Chung/L1-13-Engine-Thuc-Thi-Truy-Van|L1-13 Engine thực thi truy vấn]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

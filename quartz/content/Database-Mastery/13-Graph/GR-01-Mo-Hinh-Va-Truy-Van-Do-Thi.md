@@ -296,7 +296,7 @@ Ví dụ với pattern vô hướng `(a)-[:KNOWS]-(b)-[:KNOWS]-(c)` trên đồ 
 
 **Hiện tượng.** Pattern không cận trên `-[:KNOWS*]->` trên đồ thị có chu trình không treo vô hạn trong Cypher, nhưng cũng không trả về.
 
-**Nguyên nhân.** Quy tắc không đi lại relationship [G4] khiến mỗi đường dài tối đa `E` cạnh, nên tập kết quả hữu hạn. Nhưng số đường đi không lặp cạnh (trail) trong đồ thị có chu trình vẫn tăng theo hàm mũ của kích thước đồ thị. Đếm đường đi đơn giữa hai đỉnh là bài toán `#P`-đầy-đủ. ◇ Kết quả kinh điển của Valiant (1979), trích theo tên.
+**Nguyên nhân.** Quy tắc không đi lại relationship [G4] khiến mỗi đường dài tối đa `E` cạnh, nên tập kết quả hữu hạn. Nhưng số đường đi không lặp cạnh (trail) trong đồ thị có chu trình vẫn tăng theo hàm mũ của kích thước đồ thị. Đếm đường đi đơn giữa hai đỉnh là bài toán #P-đầy-đủ. ◇ Kết quả kinh điển của Valiant (1979), trích theo tên.
 
 **Các ngôn ngữ chọn gì.**
 - SQL `WITH RECURSIVE` không có quy tắc nào: `UNION ALL` trên đồ thị có chu trình lặp vô hạn, phải tự chặn bằng `UNION`, mảng đường đi, hoặc mệnh đề `CYCLE`. [G8] Chi tiết và lab ở bài GR-03 (dự kiến).
@@ -446,7 +446,7 @@ Kỳ vọng theo tài liệu: `paths` có thể nhỏ hơn 1 111 110 một chút
 ## 🔗 Chuỗi tri thức liên quan
 
 - Hub và bản đồ: [[Database-Mastery/00-Hub-Database-Mastery]] · [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database]]
-- Các bài tiếp theo của track GR (dự kiến, chưa có link): GR-02 về bên trong Neo4j; GR-03 về đồ thị trên PostgreSQL và đồ thị phân tán.
+- Các bài tiếp theo của track GR: [[Database-Mastery/13-Graph/GR-02-Neo4j-Ben-Trong-Luu-Tru-Khoa-Va-Cluster|GR-02]] về bên trong Neo4j; [[Database-Mastery/13-Graph/GR-03-Do-Thi-Tren-PostgreSQL-Do-Thi-Phan-Tan-Va-Zanzibar|GR-03]] về đồ thị trên PostgreSQL và đồ thị phân tán.
 
 ---
 
@@ -469,7 +469,7 @@ Kỳ vọng theo tài liệu: `paths` có thể nhỏ hơn 1 111 110 một chút
 | SQL/PGQ là ISO/IEC 9075-16:2023; PostgreSQL 19 phát hành 19/11/2026, có `GRAPH_TABLE` | G11, G12 |
 | Bảng đo theo độ sâu, kế hoạch thực thi, thời gian BFS; kế hoạch của Apache AGE có `_ag_enforce_edge_uniqueness` | Tôi chạy trực tiếp trên PostgreSQL 16.16 + AGE 1.5.0 và Python 3.13, ngày 2026-12-23 |
 | ◇ GQL và SQL/PGQ dùng chung ngôn ngữ con khớp pattern | Deutsch và cộng sự, SIGMOD 2022, trích theo tên |
-| ◇ Đếm đường đi đơn là `#P`-đầy-đủ; ngữ nghĩa đếm của bản nháp SPARQL 1.1 không khả thi | Valiant 1979; Arenas, Conca, Pérez, WWW 2012, trích theo tên |
+| ◇ Đếm đường đi đơn là #P-đầy-đủ; ngữ nghĩa đếm của bản nháp SPARQL 1.1 không khả thi | Valiant 1979; Arenas, Conca, Pérez, WWW 2012, trích theo tên |
 | ◇ Cú pháp Turtle 1.2 của triple term; sai số ước lượng nhân theo số join; các dạng `DISTINCT` mà planner tự tối ưu | Kiến thức nền, **chưa đối chiếu trong đợt này** |
 
 ### Danh mục nguồn
@@ -488,3 +488,11 @@ Kỳ vọng theo tài liệu: `paths` có thể nhỏ hơn 1 111 110 một chút
 - **G12** — Christophe Pettus, *SQL/PGQ in PostgreSQL 19* (blog, nguồn thứ cấp cho số hiệu chuẩn 9075-16:2023): https://thebuild.com/blog/sqlpgq-in-postgresql-19-graph-queries-without-the-graph-database/
 
 > Lưu ý trung thực: (1) Tôi **không chạy được Neo4j** trong sandbox (không tải được bản cài), nên mọi điều về Cypher là theo tài liệu, và phép so sánh "traversal" dùng một BFS Python trên mảng kề làm đại diện, không phải một graph database. (2) Trang match modes riêng của Cypher Manual không đọc được bằng công cụ của tôi; thông tin về `REPEATABLE ELEMENTS` và `ACYCLIC` lấy từ trang tổng quan Patterns [G4], chưa có chi tiết về các hạn chế của từng mode. (3) Ví dụ SQL/PGQ ở mục 2.1 viết theo cú pháp trong tài liệu PostgreSQL 19 nhưng **chưa chạy** (sandbox chỉ có PostgreSQL 16). (4) Các mục ◇ là kiến thức nền hoặc trích theo tên bài báo, chưa mở nguồn trong đợt này. (5) Phân tích chi phí ở mục 3 dùng mô hình bậc đều; đồ thị thật lệch bậc nên con số thực tế phụ thuộc node xuất phát.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/13-Graph/GR-02-Neo4j-Ben-Trong-Luu-Tru-Khoa-Va-Cluster|GR-02 Neo4j bên trong: lưu trữ native, khoá, isolation và cluster Raft]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/08-Wide-Column/WC-01-Wide-Column-Mo-Hinh-Du-Lieu-Partition-Va-Clustering|WC-01 Wide-column: mô hình dữ liệu, partition key và clustering key]] · [[Database-Mastery/13-Graph/GR-03-Do-Thi-Tren-PostgreSQL-Do-Thi-Phan-Tan-Va-Zanzibar|GR-03 Đồ thị không cần graph database, đồ thị phân tán, và phân quyền kiểu Zanzibar]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

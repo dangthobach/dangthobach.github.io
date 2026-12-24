@@ -30,7 +30,7 @@ aliases: [PostgreSQL monitoring, pg_stat_statements, wait events, auto_explain, 
 > 3. Một lệnh chờ `ACCESS EXCLUSIVE` chặn cả những `SELECT` đến sau.
 > 4. Tìm **gốc** của cây khoá bằng `pg_blocking_pids`, đừng giết người đang chờ.
 > 5. `log_analyze` đo **mọi** câu lệnh, không chỉ câu chậm.
-> 6. `queryid` gắn với OID: tạo lại bảng là thành câu "mới".
+> 6. `queryid` không bền: tới bản 17, tạo lại bảng là thành câu "mới" (OID đổi); từ 18, bảng được gộp theo tên.
 
 ---
 
@@ -45,7 +45,7 @@ aliases: [PostgreSQL monitoring, pg_stat_statements, wait events, auto_explain, 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
 > - Hiện hành **PostgreSQL 19**. [V1]
 > - **18**: `EXPLAIN ANALYZE` tự kèm `BUFFERS`; `pg_stat_io` có số byte; `pg_stat_statements` thêm `wal_buffers_full` và cột parallel worker. [V2]
-> - **19**: view `pg_stat_lock`; `log_lock_waits` bật mặc định; `pg_stat_statements` đếm generic/custom plan; `auto_explain.log_io`; `EXPLAIN (ANALYZE, IO)`; đổi tên wait event (`BufferPin` → `BufferCleanup`, `BufferContent` tách ba). [V3] Đo thời gian trên x86-64 dùng TSC, giảm overhead (bài blog viết trước khi phát hành; tham số `timing_clock_source`). [B1]
+> - **19**: view `pg_stat_lock`; `log_lock_waits` bật mặc định; `pg_stat_statements` đếm generic/custom plan; `auto_explain.log_io`; `EXPLAIN (ANALYZE, IO)`; đổi tên wait event (`BufferPin` → `BufferCleanup`, `BufferContent` tách ba). [V3] Tham số mới `timing_clock_source` (mặc định `auto`: dùng TSC trên CPU x86-64 được hỗ trợ) giảm overhead đo thời gian. [V3][D19][B1]
 > - Lab chạy trên **16.16**, nên tên wait event và view theo bản 16.
 
 ---
@@ -76,7 +76,7 @@ Lab: trong `BEGIN`, đếm phiên `late` được 0; 2 giây sau phiên đó đ�
 
 ### 2.3 `pg_stat_statements`
 
-- Gộp câu lệnh theo cây sau phân tích: hằng số thành `$n`. `queryid` tính từ cây đó, gồm cả **OID** đối tượng; ổn định giữa primary và physical replica, không bảo đảm với logical replica hay qua phiên bản major. [S1]
+- Gộp câu lệnh theo cây sau phân tích: hằng số thành `$n`. `queryid` tính từ cây đó, gồm cả định danh nội bộ (OID) của nhiều đối tượng; riêng bảng thì từ PostgreSQL 18 được tính theo **tên** thay vì OID [V2][S1] (bản 16: theo OID [S16]); ổn định giữa primary và physical replica, không bảo đảm với logical replica hay qua phiên bản major. [S1]
 - `max` mặc định **5000** (đổi phải restart); đầy thì bỏ các mục ít được gọi và tăng `pg_stat_statements_info.dealloc`. `track` mặc định `top` (không thấy câu bên trong hàm); `track_utility` bật; `track_planning` tắt vì có thể tốn đáng kể khi nhiều kết nối tranh nhau cập nhật vài mục. [S1]
 
 ### 2.4 `auto_explain`
@@ -171,7 +171,7 @@ Lưu ý khi dùng: `pg_blocking_pids` cần truy cập độc quyền trạng th
  w   | active              | Lock:transactionid  | {bug} | update pgbench_accounts ...
 ```
 
-Cột `query` của `bug` là **câu cuối cùng** nó chạy, không phải câu giữ khoá. Trang wiki về giám sát khoá cũng lưu ý điều này. [W1]
+Cột `query` của `bug` là **câu cuối cùng** nó chạy, không phải câu giữ khoá: khi `state` không phải `active`, cột này chỉ hiện câu đã chạy gần nhất [M1].
 
 **Xử lý.** Đặt `application_name` và `log_line_prefix` để lần ra mã nguồn; `idle_in_transaction_session_timeout`; ở tầng ứng dụng không gọi HTTP giữa transaction.
 
@@ -179,8 +179,8 @@ Cột `query` của `bug` là **câu cuối cùng** nó chạy, không phải c�
 
 Bốn cách, ba cách đã đo:
 
-1. **Mảnh vụn do `IN` độ dài khác nhau.** Trên 16.16, `in (1,2)`, `in (1,2,3)`, `in (1,2,3,4,5)` thành **ba** `queryid` riêng. Bản tài liệu hiện hành cho thấy chúng được gộp thành `IN ($1 /*, ... */)`. [S1] Với bản cũ, dùng `= any($1::int[])`.
-2. **Tạo lại đối tượng.** `select * from k`, `drop table k`, tạo lại, chạy lại: hai `queryid` khác nhau cho cùng một chuỗi. Bảng tạm và thao tác swap bảng làm đứt chuỗi thời gian.
+1. **Mảnh vụn do `IN` độ dài khác nhau.** Trên 16.16, `in (1,2)`, `in (1,2,3)`, `in (1,2,3,4,5)` thành **ba** `queryid` riêng. Từ PostgreSQL 18, danh sách hằng được gộp khi tính `queryid` [V2], hiện thành `IN ($1 /*, ... */)` [S1]. Với bản cũ hơn, dùng `= any($1::int[])`.
+2. **Tạo lại đối tượng.** `select * from k`, `drop table k`, tạo lại, chạy lại: hai `queryid` khác nhau cho cùng một chuỗi (trên 16.16, đúng với tài liệu bản 16 [S16]). Bảng tạm và thao tác swap bảng làm đứt chuỗi thời gian. **Từ 18 thì khác:** truy vấn dùng cùng tên bảng được gộp, kể cả khi bảng ở schema khác nhau và có cột khác nhau [V2]; tài liệu hiện hành nói hai câu giống nhau trước và sau khi tạo lại bảng có thể được coi là một [S1]. Hàm bị tạo lại thì vẫn thành mục mới [S1].
 3. **Bị đẩy ra.** Sinh 6.000 bảng tạm khác tên: `dealloc = 29`, view giữ 4.759 mục; câu gọi nhiều (`id=$1`, 3 lần) vẫn còn. Câu hiếm nhưng nặng (báo cáo tháng) là ứng viên bị mất.
 4. **Không thấy bên trong hàm** khi `track = top`. [S1]
 
@@ -287,17 +287,19 @@ PGOPTIONS="-c session_preload_libraries=auto_explain -c auto_explain.log_min_dur
 | Tham số và cảnh báo `auto_explain` | A1 |
 | Xung đột `ACCESS EXCLUSIVE` | L1 |
 | `pg_blocking_pids`, soft block, cảnh báo | F1 |
-| Cột `query` của phiên chặn | W1 |
+| Cột `query` của phiên chặn | M1 |
+| `timing_clock_source` | D19 |
 | Ba cách tìm slow query | C1 |
 | TSC ở bản 19; cấu hình `auto_explain` đề xuất | B1, B2 |
 | Thay đổi 18, 19 | V2, V3 |
 
 - **M1** https://www.postgresql.org/docs/current/monitoring-stats.html
 - **S1** https://www.postgresql.org/docs/current/pgstatstatements.html
+- **S16** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/pgstatstatements.sgml
 - **A1** https://www.postgresql.org/docs/current/auto-explain.html
 - **L1** https://www.postgresql.org/docs/current/explicit-locking.html
 - **F1** https://www.postgresql.org/docs/current/functions-info.html
-- **W1** https://wiki.postgresql.org/wiki/Lock_Monitoring
+- **D19** https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/config.sgml (`timing_clock_source`)
 - **C1** CYBERTEC, H.-J. Schönig, 2018, cập nhật 08/2026: https://www.cybertec-postgresql.com/en/3-ways-to-detect-slow-queries-in-postgresql/
 - **B1** pganalyze, 11/04/2026: https://pganalyze.com/blog/5mins-postgres-19-reduced-timing-overhead-explain-analyze
 - **B2** pganalyze, R. Booz, 14/12/2026: https://pganalyze.com/blog/postgres-auto-explain-for-sql-server-dbas
@@ -305,4 +307,13 @@ PGOPTIONS="-c session_preload_libraries=auto_explain -c auto_explain.log_min_dur
 - **V2** https://www.postgresql.org/docs/release/18.0/
 - **V3** https://www.postgresql.org/docs/19/release-19.html
 
-> Lưu ý trung thực: (1) Trang giám sát chỉ đọc được phần đầu. (2) B1 mô tả bản phát triển của 19; release notes tôi đọc không xác nhận chi tiết TSC. (3) Lab trên 16.16. Số overhead đo một lần mỗi cấu hình. (4) Không đo `pg_stat_io` và `log_lock_waits`.
+> Lưu ý trung thực: (1) B1 viết trước khi 19 phát hành; chi tiết TSC đã đối chiếu lại với tài liệu cấu hình của 19.0 [D19]. (2) Lab trên 16.16. Số overhead đo một lần mỗi cấu hình. (3) Không đo `pg_stat_io` và `log_lock_waits`.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-28-PLpgSQL-Function-Trigger-Procedure|REL-PG-28 PostgreSQL: PL/pgSQL, function, trigger, procedure]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-30-Nang-Cap-Va-Doi-Schema-Khong-Dung|REL-PG-30 PostgreSQL: nâng cấp phiên bản và đổi schema không dừng]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Chẩn đoán, cấu hình và sự cố|Chẩn đoán, cấu hình và sự cố]]:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-39-Duong-IO-Read-Stream-AIO-Va-Do-Luong|REL-PG-39 Đường I/O: asynchronous I/O, read stream, effective_io_concurrency và cách đo]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

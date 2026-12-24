@@ -4,7 +4,7 @@ domain: database
 status: active
 created: 2026-12-23
 updated: 2026-12-23
-source_checked: 2026-12-23
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, olap, clickhouse, replication, clickhouse-keeper, raft, quorum, deduplication, distributed, sharding, consistency, learning]
@@ -73,7 +73,7 @@ Các tính chất ở mức bảng [C1]:
 
 Ví dụ ba node trong bài báo VLDB: node 1 nhận hai insert và ghi chúng vào log; node 2 đọc mục đầu và tải part của nó từ node 1; node 3 phát lại cả hai mục; sau đó node 3 gộp hai part thành một, xoá hai nguồn và ghi mục merge vào log. [C4]
 
-Chi tiết hoá thành trình tự (các tên đường dẫn trong Keeper như `/blocks`, `/log`, `/replicas/<tên>/queue` là kiến thức nền từ cấu trúc znode của ClickHouse, ◇ chưa đối chiếu trong đợt này):
+Chi tiết hoá thành trình tự (các tên đường dẫn trong Keeper như `/blocks`, `/log`, `/replicas/<tên>/queue` có trong mã nguồn [M1]; thứ tự các bước dưới đây là kiến thức nền ◇):
 
 1. Replica nhận insert sắp xếp, nén và ghi part vào thư mục tạm, y như bảng không replicated.
 2. Nó tính hash của block và, trong các giao dịch với Keeper, vừa đăng ký hash (để khử trùng) vừa thêm mục "có part mới" vào log. Tài liệu cho con số: mỗi block chèn sinh khoảng **mười mục** trong Keeper qua vài giao dịch. [C1]
@@ -221,7 +221,7 @@ Khi truy vấn tới shard, mỗi shard thực thi nó **trên dữ liệu cục
 
 Setting `distributed_product_mode` điều khiển trường hợp giữa và mặc định là **`deny`**: truy vấn vào bảng phân tán có truy vấn con không `GLOBAL` tới một bảng phân tán khác bị từ chối (chỉ áp dụng cho `IN`/`JOIN`, khi bảng có hơn một shard). [S] `prefer_global_in_and_join` (mặc định 0) tự thay `IN`/`JOIN` bằng bản `GLOBAL`. [S] Tài liệu `Distributed` nêu lợi ích của việc chọn sharding key tốt: `IN`/`JOIN` theo sharding key chạy cục bộ được thay vì `GLOBAL`. [C2]
 
-(◇ Mô tả cách shard thực thi truy vấn con trong ba trường hợp là kiến thức nền; trang tài liệu về distributed subqueries tôi chưa mở trong đợt này.)
+Cách shard thực thi truy vấn con trong ba trường hợp theo tài liệu distributed subqueries. [C5]
 
 ### 4.6 Parallel replicas
 
@@ -292,7 +292,7 @@ SELECT count() FROM orders_dist o JOIN customers_dist c ON o.customer_id = c.id;
 
 **Giới hạn còn lại.** Quorum làm insert chậm hơn và nhạy với một replica chậm. Không quorum thì luôn có cửa sổ mất dữ liệu bằng thời gian fetch.
 
-**Phát hiện.** Độ trễ replication theo bảng (`system.replicas`, `system.replication_queue`; ◇ tên cột cụ thể tôi không đối chiếu); các part bị đưa vào `detached`.
+**Phát hiện.** Độ trễ replication theo bảng (`system.replicas`, `system.replication_queue` [C6][C7]; ví dụ cột `absolute_delay`, `log_pointer`, `num_tries`, `last_exception`); các part bị đưa vào `detached`.
 
 **Xử lý thực tế.** Dữ liệu không dựng lại được: `insert_quorum = 'auto'`. Dữ liệu dựng lại được từ nguồn (Kafka còn giữ, OLTP còn đó): giữ mặc định và bảo đảm quy trình nạp lại. Trong mọi trường hợp, client phải **retry cùng một lô nguyên vẹn** để khử trùng lặp phát huy.
 
@@ -328,7 +328,7 @@ SELECT count() FROM orders_dist o JOIN customers_dist c ON o.customer_id = c.id;
 
 **Thêm một bẫy cấu hình.** `internal_replication` mặc định là `false`: bảng `Distributed` tự ghi vào từng replica. Với bảng Replicated bên dưới, điều đó vừa thừa vừa làm các replica có thể lệch nhau. [C2]
 
-**Hệ thống hỗ trợ.** `distributed_foreground_insert = 1` biến insert thành đồng bộ. [S] Theo dõi hàng đợi qua `system.distribution_queue` (◇ tên bảng theo kiến thức nền).
+**Hệ thống hỗ trợ.** `distributed_foreground_insert = 1` biến insert thành đồng bộ. [S] Theo dõi hàng đợi qua `system.distribution_queue`. [C8]
 
 **Xử lý thực tế.** Hai lối phổ biến: (1) bật `distributed_foreground_insert` và chấp nhận insert chậm hơn nhưng có nghĩa; (2) **không insert qua `Distributed`**: client tự chọn shard và ghi thẳng vào bảng local, giữ `Distributed` chỉ để đọc. Luôn đặt `internal_replication = true` khi dùng ReplicatedMergeTree.
 
@@ -450,7 +450,10 @@ SELECT count() FROM orders_dist o JOIN customers_dist c ON o.customer_id = c.id;
 | Mô hình trạng thái bảng và replication log; ví dụ ba node; eventual consistency; replica tự merge hoặc fetch; node mới sao chép trạng thái; phát lại song song; khử trùng bằng hash N block, insert token; part mới không `fsync`; sharding và bốn mức đẩy việc xuống node xa; gộp trạng thái ở initiator | C4 |
 | Ngữ nghĩa và mặc định của `insert_quorum`, `insert_quorum_parallel`, `insert_quorum_timeout`, `select_sequential_consistency`, `deduplicate_insert`, `deduplicate_insert_select`, `distributed_foreground_insert`, `insert_distributed_one_random_shard`, `prefer_localhost_replica`, `load_balancing`, `max_replica_delay_for_distributed_queries`, `fallback_to_stale_replicas_for_distributed_queries`, `optimize_skip_unused_shards`, `distributed_product_mode`, `prefer_global_in_and_join`, `enable_parallel_replicas`; các cửa sổ khử trùng | S |
 | Kết quả lab 1 (khử trùng lặp block) và lỗi `NO_ZOOKEEPER` | Tôi chạy trực tiếp trên chdb 4.6.0 / engine 26.12.1.1 ngày 2026-12-23 |
-| ◇ Tên znode `/blocks`, `/log`, `/replicas/<r>/queue`; chi tiết thứ tự bước 2–3 của insert; cách shard thực thi `JOIN` local / distributed / `GLOBAL`; `system.replicas`, `system.replication_queue`, `system.distribution_queue`; nhận định về shuffle join; khuyến nghị số node Keeper lẻ và đĩa nhanh | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Tên znode `/blocks`, `/log`, `/replicas/<r>/queue` | M1 |
+| Cách thực thi `IN`/`JOIN` local, distributed, `GLOBAL` | C5 |
+| `system.replicas`, `system.replication_queue`, `system.distribution_queue` | C6, C7, C8 |
+| ◇ Chi tiết thứ tự bước 2–3 của insert; nhận định về shuffle join; khuyến nghị số node Keeper lẻ và đĩa nhanh | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
 
 ### Danh mục nguồn
 
@@ -458,9 +461,23 @@ SELECT count() FROM orders_dist o JOIN customers_dist c ON o.customer_id = c.id;
 - **C2** — ClickHouse docs, *Distributed table engine*: https://clickhouse.com/docs/engines/table-engines/special/distributed
 - **C3** — ClickHouse docs, *ClickHouse Keeper*: https://clickhouse.com/docs/guides/sre/keeper/clickhouse-keeper
 - **C4** — ClickHouse docs, *Architecture overview* (bản web của bài báo VLDB 2024): https://clickhouse.com/docs/academic_overview
+- **C5** — ClickHouse docs, *IN operators (distributed subqueries)*: https://clickhouse.com/docs/sql-reference/operators/in
+- **C6** — ClickHouse docs, *system.replicas*: https://clickhouse.com/docs/operations/system-tables/replicas
+- **C7** — ClickHouse docs, *system.replication_queue*: https://clickhouse.com/docs/operations/system-tables/replication_queue
+- **C8** — ClickHouse docs, *system.distribution_queue*: https://clickhouse.com/docs/operations/system-tables/distribution_queue
+- **M1** — Mã nguồn `StorageReplicatedMergeTree.cpp`: https://github.com/ClickHouse/ClickHouse/blob/master/src/Storages/StorageReplicatedMergeTree.cpp
 - **S** — Mô tả tích hợp của setting trong `system.settings` và `system.merge_tree_settings`, đọc từ engine 26.12.1.1 của lab.
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > Các setting và mặc định đọc từ engine `v26.12.1.1-stable`. Hai điểm mới so với tài liệu cũ: (1) `deduplicate_insert` và `deduplicate_insert_select` nay là setting điều khiển chính, thay vai trò của `insert_deduplicate`/`async_insert_deduplicate`; (2) cửa sổ khử trùng của bảng replicated là 10 000 block và 3600 giây, trong khi bài báo 2024 và một đoạn mô tả cũ còn nhắc 100. ClickHouse Cloud dùng SharedMergeTree với mô hình nhất quán khác; bài này chỉ nói về ReplicatedMergeTree mã nguồn mở.
 
-> Lưu ý trung thực: (1) **Tôi không chạy được replication, quorum, bảng `Distributed` hay `JOIN` phân tán**: bản nhúng không có Keeper và không dựng được cụm. Mọi mô tả hành vi ở các phần đó dựa vào tài liệu và mô tả tích hợp của setting; lab 2 và 3 là kỳ vọng. (2) Lab khử trùng dùng bảng MergeTree thường với `non_replicated_deduplication_window`; tôi giả định đường đi logic giống bảng replicated ngoài nơi lưu hash, đúng theo bài báo, nhưng chưa kiểm trên bảng replicated thật. (3) Trang về `GLOBAL IN`/`GLOBAL JOIN`, về parallel replicas và về `system.replicas` chưa được mở. (4) Tôi không khảo sát các tính năng kế hoạch truy vấn phân tán mới của dòng 26.x (changelog 26.11 có nhắc tới "distributed query plans"), nên nhận định về giới hạn của `JOIN` phân tán có thể đã lỗi thời một phần.
+> Lưu ý trung thực: (1) **Tôi không chạy được replication, quorum, bảng `Distributed` hay `JOIN` phân tán**: bản nhúng không có Keeper và không dựng được cụm. Mọi mô tả hành vi ở các phần đó dựa vào tài liệu và mô tả tích hợp của setting; lab 2 và 3 là kỳ vọng. (2) Lab khử trùng dùng bảng MergeTree thường với `non_replicated_deduplication_window`; tôi giả định đường đi logic giống bảng replicated ngoài nơi lưu hash, đúng theo bài báo, nhưng chưa kiểm trên bảng replicated thật. (3) Trang về parallel replicas chưa được mở (trang distributed subqueries và các bảng `system` đã mở ngày 2026-12-24). (4) Tôi không khảo sát các tính năng kế hoạch truy vấn phân tán mới của dòng 26.x (changelog 26.11 có nhắc tới "distributed query plans"), nên nhận định về giới hạn của `JOIN` phân tán có thể đã lỗi thời một phần.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-03-Sua-Xoa-Va-Cac-Engine-Ho-MergeTree|OLAP-03 Sửa, xoá và các engine họ MergeTree: mutation, ReplacingMergeTree, aggregate state, FINAL]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-05-Nap-Du-Lieu-Materialized-View-Va-JOIN|OLAP-05 Nạp dữ liệu và materialized view: insert theo lô, MV là trigger, dictionary, JOIN, Kafka/CDC]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/08-Wide-Column/WC-04-Wide-Column-LWT-Paxos-Batch-Counter-Accord|WC-04 Lightweight transaction, batch, counter và giao dịch Accord]] · [[Database-Mastery/07-Search/SRCH-05-Cluster-Va-Phan-Tan|SRCH-05 Cluster và phân tán: cluster state, bầu master, phân bổ shard, vòng đời index]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

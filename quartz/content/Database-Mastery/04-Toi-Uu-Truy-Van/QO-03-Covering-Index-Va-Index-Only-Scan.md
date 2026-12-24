@@ -345,3 +345,12 @@ SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read_requests';
 - **S8** https://www.postgresql.org/docs/current/storage-hot.html
 
 > Lưu ý trung thực: (1) Chỉ chạy trên 16.16 và 8.0.46. (2) ◇ chưa kiểm chứng: tên `PAGE_MAX_TRX_ID`; planner dùng `relallvisible`; mức chênh khi dữ liệu không nằm trong RAM. (3) Số `read_requests` là bộ đếm toàn server, có thể gồm vài lượt đọc nền; bậc độ lớn mới là điều đáng tin. (4) Đoạn SQL lab rút gọn so với bảng lab gốc (ít cột hơn) nên số buffer bạn đo có thể khác.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-02-Composite-Index|QO-02 Composite index: thứ tự cột, bằng và khoảng, sort, skip scan]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-04-Pagination|QO-04 Pagination: OFFSET, keyset, thứ tự ổn định và đếm tổng]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Index|Index]]:** ← [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-02-Composite-Index|QO-02 Composite index: thứ tự cột, bằng và khoảng, sort, skip scan]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-36-Index-Nang-Cao-GIN-GiST-SPGiST-BRIN|REL-PG-36 Index nâng cao: GIN, GiST, SP-GiST, BRIN, partial, expression, covering]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

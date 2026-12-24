@@ -526,3 +526,12 @@ Máy lab có 2 CPU và `fsync` rất rẻ (mục 8.6), nên tỷ lệ gom còn t
 - Bài báo và sách (trích theo tên): C. Mohan et al., *ARIES: A Transaction Recovery Method Supporting Fine-Granularity Locking and Partial Rollbacks Using Write-Ahead Logging*, ACM TODS 1992; Gray & Reuter, *Transaction Processing: Concepts and Techniques* (1993); Haerder & Reuter, *Principles of Transaction-Oriented Database Recovery* (1983) cho phân loại steal/force.
 
 > Lưu ý trung thực: (1) Ví dụ ARIES ở mục 3 do tôi tự dựng và tự lần theo quy tắc; nguồn [W1] không có ví dụ từng bước, và phát biểu của trang đó về phép so `pageLSN` khá rối nên tôi dùng quy tắc chuẩn (làm lại khi `pageLSN < LSN`). Tôi **không** mở toàn văn bài báo ARIES trong đợt này. (2) Lab chạy trên PostgreSQL 16.16 và đĩa ảo có `fsync` nhanh bất thường; số liệu group commit phản ánh môi trường đó. (3) "Crash" là dừng tiến trình tức thời, và torn page là do tôi ghi rác bằng `dd`; đây là giả lập, không phải mất điện thật. (4) Trang redo log của MySQL không nêu mặc định `innodb_redo_log_capacity`; trang doublewrite không nêu giá trị mặc định tường minh ngoài "bật trong đa số trường hợp"; bài không nêu các con số đó, và cũng không bàn `innodb_flush_log_at_trx_commit` vì chưa mở được trang tham số. (5) Bảng mục 7 ghi PostgreSQL mở kết nối "sau redo và checkpoint cuối phục hồi" dựa trên thứ tự dòng log quan sát ở Lab 2.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-01-Page-Buffer-Pool-Va-Duong-Di-Doc-Ghi|L1-01 Page, slotted page, buffer pool và đường đi của một lần đọc/ghi]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-07-Xu-Ly-Truy-Van-Va-Optimizer|L1-07 Xử lý truy vấn và optimizer]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#WAL, recovery, backup và cứu dữ liệu|WAL, recovery, backup và cứu dữ liệu]]:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-35-WAL-Va-Checkpoint-Tuning|REL-PG-35 WAL và checkpoint tuning: cấu trúc record, full-page write, nén WAL, đỉnh I/O]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

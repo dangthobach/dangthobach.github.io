@@ -498,3 +498,11 @@ Mặc định `default_toast_compression` trên bản 16 là `pglz`.
 - Sách nền (trích theo tên): Hellerstein, Stonebraker, Hamilton, *Architecture of a Database System* (2007); Petrov, *Database Internals* (2019), chương về file format và buffer management.
 
 > Lưu ý trung thực: (1) Lab chạy trên PostgreSQL **16.16**, không phải 19; README [P3] là nhánh master nên có chi tiết (chế độ share-exclusive) chưa có ở bản tôi chạy. (2) Trang tham số InnoDB quá dài, công cụ đọc không lấy được, nên bài **không** nêu mặc định của `innodb_buffer_pool_size`, `innodb_old_blocks_pct`, `innodb_random_read_ahead`. (3) Trang wiki RocksDB không nêu kích thước block mặc định hay mã hoá khoá trong block; bài không khẳng định các điểm đó. (4) Tài liệu Oracle nói kích thước block mặc định phụ thuộc hệ điều hành, không phải cố định 8 kB. (5) Mức tăng 612 → 681 buffer ở Lab 4 đo khi truy vấn chạy song song (có worker), mỗi tiến trình có vòng riêng; tôi không tách riêng đóng góp của từng tiến trình. (6) Các mục đánh dấu ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-03-WAL-Checkpoint-Va-Crash-Recovery|L1-03 WAL, checkpoint và crash recovery]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** [[Database-Mastery/02-Co-Che-Chung/L1-15-Phan-Cung-Va-He-Dieu-Hanh-Duoi-Database|L1-15 Phần cứng và hệ điều hành dưới database]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

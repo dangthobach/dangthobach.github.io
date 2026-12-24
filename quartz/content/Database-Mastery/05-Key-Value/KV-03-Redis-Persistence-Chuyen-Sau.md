@@ -486,3 +486,12 @@ Tôi **không** chạy thí nghiệm mất điện thật (không cắt nguồn 
 - **P6** — Valkey releases: https://github.com/valkey-io/valkey/releases
 
 > Lưu ý trung thực: (1) **Mâu thuẫn bề ngoài giữa tài liệu và thực nghiệm**: tài liệu nói khi cả RDB và AOF tồn tại thì nạp AOF "vì đầy đủ hơn"; lab cho thấy trên 7.0.15 quyết định theo `appendonly`, và với `appendonly yes` mà chưa có AOF thì `dump.rdb` bị bỏ qua hoàn toàn. Điều này khớp với cảnh báo mất dữ liệu ở phần chuyển RDB sang AOF của chính tài liệu đó, nhưng tôi **chưa kiểm** trên Redis 8.x hay Valkey; hãy tự chạy Lab 4 trên bản bạn dùng. (2) Tôi không đọc `rdb.c`, `aof.c`: mô tả đường ghi AOF ở mục 3.2 ghép từ tài liệu latency và tên các trường `INFO`. (3) Ý nghĩa từng trường `AUX` và chi tiết `RESIZEDB` là tôi suy từ nội dung file lab và tên opcode, không phải từ một bản đặc tả. (4) Số đo `fork` và copy-on-write lấy trên máy ảo nhỏ; trên máy thật con số tuyệt đối sẽ khác. (5) Chưa thử mất điện thật và chưa thử `appendfsync always`.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/05-Key-Value/KV-02-Redis-Cau-Truc-Du-Lieu-Ben-Trong|KV-02 Redis: cấu trúc dữ liệu bên trong]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/05-Key-Value/KV-04-Redis-Replication-Sentinel-Cluster|KV-04 Redis: replication, Sentinel và Cluster]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** [[Database-Mastery/14-Embedded/EMB-02-RocksDB-LSM-Compaction-Column-Family-Va-Write-Stall|EMB-02 RocksDB: LSM chi tiết, compaction, column family và write stall]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

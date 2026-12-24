@@ -471,3 +471,12 @@ for p in (0.1, 0.01, 0.00075):
 - **D1** — DataStax docs (Cassandra 3.x), *How is data read?*: https://docs.datastax.com/en/cassandra-oss/3.x/cassandra/dml/dmlAboutReads.html
 
 > Lưu ý trung thực: (1) Mọi lệnh Cassandra trong lab **chưa chạy**; chỉ các phép tính Python là đã chạy. (2) **Mâu thuẫn giữa hai trang tài liệu chính thức:** trang DDL ghi mặc định `bloom_filter_fp_chance` là 0.00075, trang bloom filter ghi 0.01 (0.1 với LCS). Tôi chưa đối chiếu mã nguồn; hãy `DESCRIBE TABLE` trên cụm của bạn. (3) **Mâu thuẫn giữa tài liệu và phép tính:** trang bloom filter nói filter 0.01 tốn khoảng ba lần bộ nhớ của filter 0.1; công thức filter tối ưu cho tỷ lệ 9,59 / 4,79 = 2,0 lần. Có thể cài đặt của Cassandra làm tròn số bit/số hàm băm theo bảng riêng; tôi chưa kiểm. (4) Đường đọc 6 bước lấy từ tài liệu 3.x của DataStax và mô tả định dạng `big`; với BTI (5.0) các bước summary/index được thay bằng tra trie trong `Partitions.db`/`Rows.db` và tôi không mô tả chi tiết. (5) Trang storage engine 5.0 không nhắc chế độ `group` của commit log; tôi lấy nó từ `cassandra.yaml`. (6) Trang tombstones có một câu về hint và grace period mà tôi không diễn giải được chắc chắn nên không đưa vào bài. (7) Ngưỡng cụ thể của `memtable_heap_space` khi không đặt (dòng chú thích ghi 2048 MiB) và công thức `memtable_cleanup_threshold` không được nêu vì tôi chưa xác minh giá trị hiệu lực.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-01-Wide-Column-Mo-Hinh-Du-Lieu-Partition-Va-Clustering|WC-01 Wide-column: mô hình dữ liệu, partition key và clustering key]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-03-Wide-Column-Phan-Tan-Token-Ring-Consistency-Repair|WC-03 Phân tán: token ring, tunable consistency và ba cơ chế sửa replica]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/17-Log/LOG-01-Log-Bat-Bien-Nhin-Kafka-Duoi-Goc-Luu-Tru|LOG-01 Log bất biến làm nguồn sự thật: Kafka dưới góc nhìn lưu trữ]] · [[Database-Mastery/08-Wide-Column/WC-05-ScyllaDB-Shard-Per-Core-IO-Scheduler-Tablets|WC-05 ScyllaDB: shard-per-core, I/O scheduler trong userspace và tablets]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

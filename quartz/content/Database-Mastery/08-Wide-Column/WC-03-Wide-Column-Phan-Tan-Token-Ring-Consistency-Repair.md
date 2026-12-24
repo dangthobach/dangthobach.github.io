@@ -454,3 +454,12 @@ nodetool repair --preview lab                  # ước lượng lượng cần 
 - **I1** — Instaclustr, *What's new in Cassandra 6?* (14/05/2026): https://www.instaclustr.com/blog/whats-new-in-cassandra-6-a-roundup-of-features-for-users-and-operators/
 
 > Lưu ý trung thực: (1) Lab `cqlsh`/`nodetool` **chưa chạy**. (2) Mô phỏng vnode dùng token ngẫu nhiên và đo dải primary; nó minh hoạ xu hướng, không dự đoán con số trên cụm thật dùng bộ cấp phát tất định. (3) Con số 18,4 giây giả định khoảng heartbeat trung bình đúng 1 giây; giá trị trần của mẫu và ngưỡng tạm dừng cục bộ lấy từ system property mà tôi không thấy giá trị mặc định trong phần mã đọc được. (4) Trang repair 5.0 không mô tả độ sâu Merkle tree, anticompaction, hay các chế độ sequential/parallel; các điểm đó không được nêu như sự thật đã kiểm chứng. (5) Ở mục 4 tôi sửa giữa chừng một ví dụ: ví dụ đúng là hai mutation `SET a=1` (t=10) và `SET a=2, b=2` (t=9) cho kết quả `(a=1, b=2)`. (6) Thông tin về 6.0 đến từ blog nhà cung cấp; trang tài liệu 6.0-alpha2 của Apache không cho công cụ của tôi đọc.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-02-Wide-Column-Duong-Ghi-Doc-SSTable-Tombstone-Compaction|WC-02 Đường ghi, đường đọc, tombstone và compaction]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-04-Wide-Column-LWT-Paxos-Batch-Counter-Accord|WC-04 Lightweight transaction, batch, counter và giao dịch Accord]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Partitioning và sharding|Partitioning và sharding]]:** ← [[Database-Mastery/06-Document/DOC-04-MongoDB-Sharding|DOC-04 MongoDB: sharding]] · [[Database-Mastery/11-Distributed-SQL/DSQL-01-Distributed-SQL-Kien-Truc-Chung|DSQL-01 Distributed SQL: kiến trúc chung từ bảng SQL xuống key-value, range và Raft]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

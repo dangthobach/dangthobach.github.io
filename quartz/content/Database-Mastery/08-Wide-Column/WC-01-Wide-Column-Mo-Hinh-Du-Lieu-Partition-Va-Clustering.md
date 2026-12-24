@@ -472,3 +472,11 @@ Sau bước 5, chạy `nodetool flush lab tg` rồi `sstabledump` trên file `Da
 - **S1** — ScyllaDB Manual (2026.4), *Global Secondary Indexes*: https://docs.scylladb.com/manual/stable/features/secondary-indexes.html
 
 > Lưu ý trung thực: (1) Toàn bộ lab ở mục 10 **chưa chạy**; kết quả là kỳ vọng. (2) Các điểm đánh dấu ◇ là kiến thức nền về hành vi Cassandra mà tôi không mở được trang tài liệu chứng minh trong đợt này; đặc biệt mục 9.6 (liveness của `INSERT` so với `UPDATE`) và cơ chế cập nhật materialized view nên được tự kiểm bằng lab trước khi dựa vào. (3) Trang 2i concepts tự mâu thuẫn ở một câu (gọi 2i là "globally-distributed" trong khi mô tả nó dựng cục bộ từng node); bài theo mô tả cục bộ. (4) Giá trị `bloom_filter_fp_chance = 0.00075` lấy từ bảng tuỳ chọn trên trang DDL; nhiều tài liệu cũ ghi 0.01 cho STCS, tôi chưa đối chiếu mã nguồn để biết con số nào áp dụng cho chiến lược nào. (5) `cassandra.yaml` nhánh 5.0 đặt `storage_compatibility_mode: CASSANDRA_4`, nghĩa là một số định dạng mới của 5.0 chỉ được dùng sau khi đổi chế độ này; bài không đi sâu. (6) Trang secondary index của ScyllaDB mang nhãn 2026.4 nhưng ghi cập nhật lần cuối tháng 9/2024; tôi chưa kiểm tra hành vi index trên bảng dùng tablets.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-02-Wide-Column-Duong-Ghi-Doc-SSTable-Tombstone-Compaction|WC-02 Đường ghi, đường đọc, tombstone và compaction]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/06-Document/DOC-01-MongoDB-Mo-Hinh-Tai-Lieu-Va-BSON|DOC-01 MongoDB: mô hình tài liệu và BSON]] · [[Database-Mastery/13-Graph/GR-01-Mo-Hinh-Va-Truy-Van-Do-Thi|GR-01 Mô hình và truy vấn đồ thị: property graph, RDF, và vì sao join sâu thì đắt]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

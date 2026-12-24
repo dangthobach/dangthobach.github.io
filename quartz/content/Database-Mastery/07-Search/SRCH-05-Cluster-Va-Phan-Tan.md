@@ -90,7 +90,7 @@ Chỉ master được bầu sửa cluster state, và nó xử lý **một lô th
 Hai đồng hồ canh [K3][K5]:
 
 - `cluster.publish.timeout` = **30s** tính từ lúc bắt đầu công bố. Không commit kịp thì thay đổi bị từ chối và master **tự thoái vị** để kích hoạt bầu lại.
-- `cluster.follower_lag.timeout` = **90s** sau commit. Node vẫn chưa áp dụng xong bị coi là hỏng và bị loại khỏi cluster.
+- `cluster.follower_lag.timeout` = **90s** sau commit. Node vẫn chưa áp dụng xong bị coi là hỏng và bị loại khỏi cluster. (Tài liệu tự lệch nhau: trang fault detection ghi mặc định 2 phút; hãy xem giá trị thực trên cluster của bạn.)
 
 Vì sao hai pha: nếu master cho áp dụng ngay khi gửi, một master đang bị cô lập có thể làm một phần node chạy theo state mà đa số chưa hề chấp nhận. Tách "nhận" khỏi "áp dụng" bảo đảm chỉ state đã được đa số ghi nhận mới có hiệu lực. Ý tưởng tương đương commit index của Raft; cài đặt là của riêng Elasticsearch ◇.
 
@@ -486,3 +486,12 @@ POST orders_v1/_split/orders_v1_x3 { "settings": { "index.number_of_shards": 3 }
 - **O1** — OpenSearch releases: https://github.com/opensearch-project/OpenSearch/releases
 
 > Lưu ý trung thực: (1) **Không lab cluster nào được chạy**; phép tính ở mục 6.1 dùng CRC32 chứ không phải hàm băm của Elasticsearch. (2) Các điểm ◇ chưa đối chiếu: tên gọi *cluster manager* và ISM của OpenSearch; mô tả kịch bản split-brain cổ điển (hai nửa cùng bầu master khi `minimum_master_nodes` đặt thấp) là kiến thức phổ biến, bài K6 chỉ nêu hậu quả chung; so sánh với Raft; ràng buộc của shrink; độ trễ cấp phát lại khi node rời và mặc định một phút của nó; tính năng nào của Elastic cần giấy phép trả phí; lệnh xem version cluster state. (3) Trang K8 bị cắt trước `cluster.max_shards_per_node`; con số 1000 lấy từ trang K7, vốn mô tả giới hạn chứ không gọi đích danh đó là mặc định. (4) Trang K13 không liệt kê ELv2 cấm gì và tính năng nào miễn phí; tôi không nêu. (5) Trang K14 không nhắc tới giấy phép; Apache 2.0 lấy từ K15. (6) Quy trình reindex ở mục 7.2 và phần giải thích "vì sao hai pha", "vì sao không thể có hai master" là diễn giải của tôi từ K1–K3, K10, không phải trích nguyên từ tài liệu. (7) Lời giải câu tự kiểm tra 4 là ước lượng theo các khuyến nghị ở K7. (8) Tôi không tìm được tài liệu OpenSearch tương ứng cho các mặc định trong bài.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/07-Search/SRCH-04-Thuc-Thi-Truy-Van-Va-Aggregation|SRCH-04 Thực thi truy vấn và aggregation]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/07-Search/SRCH-06-Dong-Bo-Du-Lieu-Va-Vector-Hybrid-Search|SRCH-06 Đồng bộ từ database gốc, và vector/hybrid search]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/09-OLAP/OLAP-04-Replication-Keeper-Va-Truy-Van-Phan-Tan|OLAP-04 Replication và phân tán: ReplicatedMergeTree, Keeper, bảng Distributed]] · [[Database-Mastery/13-Graph/GR-02-Neo4j-Ben-Trong-Luu-Tru-Khoa-Va-Cluster|GR-02 Neo4j bên trong: lưu trữ native, khoá, isolation và cluster Raft]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

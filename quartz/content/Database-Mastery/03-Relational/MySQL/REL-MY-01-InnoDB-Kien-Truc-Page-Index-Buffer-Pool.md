@@ -539,3 +539,11 @@ SHOW GLOBAL STATUS LIKE 'Innodb_dblwr%';
 - **J1** — Jeremy Cole, *The physical structure of InnoDB index pages* (2013): https://blog.jcole.us/2013/01/07/the-physical-structure-of-innodb-index-pages/
 
 > Lưu ý trung thực: (1) Lab chạy trên **8.0.46**, không phải 8.4/9.7/26.10; cấu trúc page không đổi giữa các bản này theo mã nguồn 8.4 tôi đã mở, nhưng tôi không chạy lại trên bản mới. (2) Các điểm đánh dấu ◇ là kiến thức nền **chưa mở nguồn đối chiếu** trong đợt này: flush list sắp theo LSN sửa đổi cũ nhất; bản chất "physiological" của redo; lý do giới hạn nửa page; change buffer không dùng cho chèn vào index unique; việc covering read có thể phải sang clustered index để kiểm tra phiên bản; điểm hoà vốn giữa dùng index và quét bảng; UUID v7; lý do 8.4 đổi mặc định; hệ thống file copy-on-write và doublewrite. (3) Tôi không kiểm chứng được trạng thái hỗ trợ hiện tại của dòng 8.0 từ các trang đã mở. (4) Mục 9.2: con số entry mỗi page với khoá `BIGINT` là ước tính. (5) Lab buffer pool nhỏ (128 MB) và dữ liệu nằm trọn trong RAM, nên chênh lệch thời gian chèn không phản ánh trường hợp dữ liệu lớn hơn RAM. (6) Tài liệu trang doublewrite không nêu phiên bản bắt đầu dùng file `.dblwr` riêng; bài không khẳng định mốc đó.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/MySQL/REL-MY-02-InnoDB-Redo-Undo-Binlog-MVCC-Crash-Recovery|REL-MY-02 Redo, undo, binlog: MVCC, commit hai pha và crash recovery]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-24-TOAST-Va-Gia-Tri-Lon|REL-PG-24 PostgreSQL: TOAST và giá trị lớn]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-19-InnoDB-Luu-Tru-Tablespace-Nen-Thu-Hoi-Dung-Luong|REL-MY-19 Lưu trữ InnoDB: tablespace, quản lý không gian, nén, thu hồi dung lượng]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

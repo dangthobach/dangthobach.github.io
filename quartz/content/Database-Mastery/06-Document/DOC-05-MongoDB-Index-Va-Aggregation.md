@@ -462,3 +462,12 @@ db.big.aggregate(p)                       # ghi đĩa tạm
 - **S11** — https://www.mongodb.com/docs/manual/reference/operator/aggregation/lookup/
 
 > Lưu ý trung thực: (1) Hệ số 10 của replanning lấy từ thông báo `replanReason` trong lab; trang query plans tôi đọc không nêu con số. (2) Trang đó nói về CBR từ 8.3 nhưng lab không quan sát được CBR. (3) Số đo lấy trên một máy, dữ liệu nhỏ, nằm gần trọn trong cache; tỉ lệ đáng tin hơn giá trị tuyệt đối. (4) Đoạn code lab trong bài được rút gọn từ script đã chạy.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/06-Document/DOC-04-MongoDB-Sharding|DOC-04 MongoDB: sharding]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/06-Document/DOC-06-MongoDB-Transaction-Da-Tai-Lieu|DOC-06 MongoDB: transaction đa tài liệu]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Index|Index]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-08-Ho-Cau-Truc-Index|L1-08 Họ cấu trúc index]] · [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-01-Dieu-Kien-SARGable|QO-01 Điều kiện SARGable: viết sao để index còn dùng được]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

@@ -45,9 +45,9 @@ Cấp cứu: cầm máu trước, mổ sau, nhưng phải ghi lại mạch và h
 Ảnh chụp tối thiểu (lưu ra file trước khi can thiệp):
 
 ```sql
-SELECT now(), pid, usename, application_name, state, wait_event_type, wait_event,
+SELECT now(), pid, backend_type, usename, application_name, state, wait_event_type, wait_event,
        xact_start, state_change, pg_blocking_pids(pid) AS blocked_by, left(query,200)
-FROM pg_stat_activity WHERE backend_type = 'client backend';
+FROM pg_stat_activity;  -- không lọc: cần cả autovacuum worker, vì nó cũng có thể đang giữ khoá
 SELECT * FROM pg_locks;
 SELECT * FROM pg_prepared_xacts;
 SELECT slot_name, active, restart_lsn, wal_status FROM pg_replication_slots;
@@ -119,11 +119,11 @@ terminate -> true    ; FATAL: terminating connection due to administrator comman
 | `active` (báo cáo, DDL đang chờ) | `pg_cancel_backend` |
 | `idle in transaction` | `pg_terminate_backend` |
 | PID 0 | `COMMIT`/`ROLLBACK PREPARED` |
-| autovacuum chống wraparound | đừng giết theo phản xạ; tìm nguyên nhân tuổi XID ◇ |
+| autovacuum chống wraparound | đừng giết theo phản xạ: nó không tự nhường khoá, và huỷ tay thì bị phóng lại khi tuổi XID chưa giảm (lab 16.16); tìm cái đang giữ tuổi XID ([docs, Routine Vacuuming](https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/maintenance.sgml)) |
 
 ### Rào chắn
 
-`lock_timeout` cho mọi migration; `statement_timeout` và `idle_in_transaction_session_timeout` theo role (`ALTER ROLE ... SET`), không đặt toàn cục vì docs khuyến cáo tránh. `lock_timeout` lớn hơn hoặc bằng `statement_timeout` thì vô nghĩa. Từ 17 có `transaction_timeout`; nó không áp dụng cho prepared transaction, nên bẫy 1 vẫn cần giám sát riêng.
+`lock_timeout` cho mọi migration; `statement_timeout` và `idle_in_transaction_session_timeout` theo role (`ALTER ROLE ... SET`). Docs khuyến cáo không đặt `statement_timeout`, `lock_timeout` và `transaction_timeout` trong `postgresql.conf`; với `idle_in_transaction_session_timeout` docs không có cảnh báo đó, đặt theo role ở đây là lựa chọn của bài. `lock_timeout` lớn hơn hoặc bằng `statement_timeout` thì vô nghĩa. Từ 17 có `transaction_timeout`; nó không áp dụng cho prepared transaction, nên bẫy 1 vẫn cần giám sát riêng.
 
 ## 4. Kịch bản C: đầy đĩa WAL
 
@@ -158,11 +158,11 @@ Trong lab, có một file "ballast" chiếm chỗ từ trước; xoá nó đi th
 ### Xử lý
 
 1. Xác định ai giữ WAL: slot (`restart_lsn` cũ nhất), `pg_stat_archiver`, hay tốc độ ghi.
-2. **Thêm chỗ** (mở rộng volume) hoặc xoá thứ chắc chắn không thuộc PostgreSQL (ballast, log cũ). **Không xoá tay file trong `pg_wal`**: bạn có thể mất file cần cho crash recovery ◇.
+2. **Thêm chỗ** (mở rộng volume) hoặc xoá thứ chắc chắn không thuộc PostgreSQL (ballast, log cũ). **Không xoá tay file trong `pg_wal`**: bạn có thể mất file cần cho crash recovery. Lab 16.16: tắt server kiểu `immediate`, xoá segment chứa redo point rồi khởi động lại, server dừng với `PANIC: could not locate a valid checkpoint record`.
 3. Sửa gốc: sửa archive, hoặc drop slot sau khi chủ của consumer đồng ý.
 4. Kiểm tra `pg_wal` thu lại sau vài checkpoint. Trong lab, sau khi đổi sang `archive_command='/bin/true'` và `CHECKPOINT`, thư mục về 64 MB. (`/bin/true` chỉ dùng cho lab: trên production nó **vứt** WAL mà vẫn báo thành công, phá chuỗi PITR.)
 
-Docs xác nhận: khi volume chứa `pg_wal` đầy, server PANIC; transaction đã commit không mất nhưng database offline cho tới khi có chỗ.
+Docs xác nhận: khi volume chứa `pg_wal` đầy, server PANIC; transaction đã commit không mất nhưng database offline cho tới khi có chỗ ([Continuous Archiving](https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/backup.sgml)). Trang [Disk Full Failure](https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/diskusage.sgml) cũng nói data disk đầy không làm hỏng dữ liệu nhưng có thể làm hệ thống ngừng làm được việc, còn đĩa WAL đầy có thể khiến server PANIC và tắt.
 
 ### Rào chắn
 
@@ -194,7 +194,7 @@ Lab: bảng `job` 500.000 dòng, chỉ 50 dòng `NEW`, còn lại `DONE`.
 - Gọi toàn `NEW`: sau 8 lần, `custom_plans = 8`, `generic_plans = 0`. Heuristic giữ custom vì generic ước lượng 250.000 dòng, đắt hơn.
 - Gọi `DONE` năm lần rồi lần sáu: chuyển sang **generic**, Index Scan lấy 499.950 dòng (69,5 ms) thay vì Seq Scan của custom plan (63,1 ms).
 
-Chênh lệch ở lab nhỏ vì mọi thứ trong cache; cái đáng nhớ là **plan phụ thuộc lịch sử của session**. Với JDBC, server-side prepare chỉ bắt đầu sau một số lần gọi (`prepareThreshold`) ◇, nên hiện tượng có thể xuất hiện "ngẫu nhiên" theo từng connection trong pool.
+Chênh lệch ở lab nhỏ vì mọi thứ trong cache; cái đáng nhớ là **plan phụ thuộc lịch sử của session**. Với JDBC, server-side prepare chỉ bắt đầu sau một số lần gọi (`prepareThreshold`, mặc định 5 trong [pgJDBC 42.7.15](https://raw.githubusercontent.com/pgjdbc/pgjdbc/REL42.7.15/pgjdbc/src/main/java/org/postgresql/PGProperty.java)), nên hiện tượng có thể xuất hiện "ngẫu nhiên" theo từng connection trong pool.
 
 ### Xử lý
 
@@ -221,11 +221,11 @@ Mỗi vấn đề dưới đây là chỗ playbook "máy móc" sẽ sai.
 
 ### 3. Timeout đặt sai tầng
 
-`statement_timeout` trong `postgresql.conf` cắt cả `pg_dump`, migration và báo cáo đêm. Đặt theo role; migration dùng `lock_timeout` ngắn kèm retry. Với pooler ở transaction mode, `SET` ở mức session có thể không theo bạn sang transaction sau ◇; dùng `SET LOCAL` hoặc `ALTER ROLE`.
+`statement_timeout` trong `postgresql.conf` cắt cả `pg_dump`, migration và báo cáo đêm. Đặt theo role; migration dùng `lock_timeout` ngắn kèm retry. Với pooler ở transaction mode, `SET` ở mức session không được hỗ trợ: transaction sau có thể chạy trên server connection khác ([PgBouncer 1.26.2, features](https://raw.githubusercontent.com/pgbouncer/pgbouncer/pgbouncer_1_26_2/doc/features.md)); dùng `SET LOCAL` hoặc `ALTER ROLE`.
 
 ### 4. Failover không phải nút cứu hộ vạn năng
 
-**Cơ chế:** khoá, slot và cấu hình sai không tự biến mất theo cách mong đợi: nghẽn do ứng dụng sẽ lặp lại trên primary mới, còn standby được promote có cache lạnh. **Xử lý:** chỉ failover khi node hỏng (đĩa, máy, mạng) và đã biết độ trễ replica; fencing primary cũ trước. **Giới hạn:** với đầy đĩa WAL, standby dùng cùng cỡ volume và cùng nguyên nhân giữ WAL có thể gặp lại sự cố ◇.
+**Cơ chế:** khoá, slot và cấu hình sai không tự biến mất theo cách mong đợi: nghẽn do ứng dụng sẽ lặp lại trên primary mới, còn standby được promote có cache lạnh. **Xử lý:** chỉ failover khi node hỏng (đĩa, máy, mạng) và đã biết độ trễ replica; fencing primary cũ trước. **Giới hạn:** với đầy đĩa WAL, standby cùng cỡ volume chỉ gặp lại sự cố nếu nguyên nhân giữ WAL cũng có mặt ở đó (ví dụ `archive_command` hỏng được cấu hình giống hệt và standby là primary mới, hoặc consumer tạo lại slot trên nó). Slot không đi theo `pg_basebackup`: thư mục `pg_replslot` được chép rỗng ([protocol, BASE_BACKUP](https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/protocol.sgml)). Ngoại lệ từ 17 là logical failover slot được đồng bộ sang standby ([Logical Decoding](https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/logicaldecoding.sgml)).
 
 ### 5. Sửa nhanh để lại nợ
 
@@ -306,6 +306,10 @@ WHERE o.batch=100 AND i.batch=100;
 | Luật năm lần của generic plan | docs, PREPARE |
 | `transaction_timeout`, cột slot mới ở 17 | release notes 17.0 |
 | `log_lock_waits` mặc định ở 19 | release notes 19.0 |
+| `pg_blocking_pids` (PID 0), `pg_cancel_backend` | docs, System Information và Administration Functions |
+| `prepareThreshold` mặc định 5 | mã nguồn pgJDBC 42.7.15 |
+| `SET` qua pooler transaction mode | PgBouncer 1.26.2, features |
+| Slot không nằm trong base backup; failover slot | docs, protocol và Logical Decoding |
 | Thông báo lỗi, PID 0, cancel/terminate, PANIC, plan | lab PG 16.16 |
 
 ## Nguồn
@@ -318,11 +322,30 @@ WHERE o.batch=100 AND i.batch=100;
 - https://www.postgresql.org/docs/current/sql-prepare.html
 - https://www.postgresql.org/docs/release/17.0/
 - https://www.postgresql.org/docs/release/19.0/
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/config.sgml (bản gốc các trang cấu hình, đã đối chiếu nguyên văn)
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/backup.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/diskusage.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/maintenance.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/func/func-info.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/func/func-admin.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/protocol.sgml
+- https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/logicaldecoding.sgml
+- https://raw.githubusercontent.com/pgjdbc/pgjdbc/REL42.7.15/pgjdbc/src/main/java/org/postgresql/PGProperty.java
+- https://raw.githubusercontent.com/pgbouncer/pgbouncer/pgbouncer_1_26_2/doc/features.md
 - Đọc thêm: https://wiki.postgresql.org/wiki/Performance_Optimization (mục lục tới các trang chẩn đoán)
 
 ## Lưu ý trung thực
 
-- ◇ Chưa đối chiếu trong phiên này: xử lý autovacuum chống wraparound, rủi ro khi xoá tay file `pg_wal`, `prepareThreshold` của JDBC, hành vi `SET` qua pooler transaction mode, nhận định về standby gặp lại cùng sự cố.
-- Trang docs riêng về đĩa đầy không tải được; phần PANIC dựa trên trang Continuous Archiving và lab.
+- Đợt soát ngày 2026-12-24 đã đối chiếu các điểm từng đánh dấu chưa kiểm chứng (autovacuum chống wraparound, xoá tay file `pg_wal`, `prepareThreshold`, `SET` qua pooler, standby), và chạy lại trên 16.16: cạn connection, PID 0, cancel/terminate, slot bị invalidate, PANIC đầy WAL, mất segment redo.
+- Hành vi qua pooler và failover dựa trên tài liệu, chưa chạy.
 - Chưa chạy: mọi thứ của PG17 trở lên; failover; pooler; retry storm (vấn đề 2 và 4 là phân tích, không phải kết quả đo).
 - Lab nhỏ trên tmpfs và VM 2 vCPU; con số chỉ minh hoạ cơ chế.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-39-Duong-IO-Read-Stream-AIO-Va-Do-Luong|REL-PG-39 Đường I/O: asynchronous I/O, read stream, effective_io_concurrency và cách đo]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-41-Kieu-Du-Lieu-Ep-Kieu-Encoding-Collation|REL-PG-41 Kiểu dữ liệu, chuyển đổi kiểu, encoding và collation]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Chẩn đoán, cấu hình và sự cố|Chẩn đoán, cấu hình và sự cố]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-42-Cau-Hinh-Server-Va-He-Dieu-Hanh|REL-PG-42 Cấu hình server và hệ điều hành: bộ nhớ, huge page, I/O, tablespace]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-10-MySQL-Chan-Doan-Performance-Schema-Sys-Slow-Log-Wait|REL-MY-10 Chẩn đoán: performance_schema, sys, slow log và phân tích wait]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

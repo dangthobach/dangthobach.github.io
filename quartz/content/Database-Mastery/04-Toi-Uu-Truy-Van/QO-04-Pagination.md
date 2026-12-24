@@ -365,3 +365,12 @@ Bảng lab gốc có thêm `customer_id`, `status`, `total`, nên số buffer c�
 - **S9** https://raw.githubusercontent.com/spring-projects/spring-data-jpa/main/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/query/KeysetScrollDelegate.java
 
 > Lưu ý trung thực: (1) Chỉ chạy 16.16 và 8.0.46; MySQL 8.4/9.x có thể xử lý row value hoặc chọn plan khác. (2) ◇ B-tree không lưu số entry theo nhánh: kiến thức nền. (3) Ảnh hưởng tới Spring Data là suy luận từ mã nguồn cộng SQL tương đương, chưa chạy qua Hibernate. (4) Con số 17 501 giá trị và các phép đo gắn với bộ dữ liệu này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-03-Covering-Index-Va-Index-Only-Scan|QO-03 Covering index và index-only scan: đọc nhanh, trả giá khi ghi]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-05-Toi-Uu-Join-Va-Doc-Execution-Plan|QO-05 Tối ưu join và đọc execution plan từ đầu đến cuối]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Optimizer và thực thi truy vấn|Optimizer và thực thi truy vấn]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-13-Engine-Thuc-Thi-Truy-Van|L1-13 Engine thực thi truy vấn]] · [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-05-Toi-Uu-Join-Va-Doc-Execution-Plan|QO-05 Tối ưu join và đọc execution plan từ đầu đến cuối]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

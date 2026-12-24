@@ -479,3 +479,12 @@ Bài tập: chạy lệnh `UPDATE` trên một lần khi có và một lần khi
 - **M3** — Milvus docs, *Index Explained*: https://milvus.io/docs/index-explained.md
 
 > Lưu ý trung thực: (1) Số đo lấy từ bảng nhỏ (100 000 dòng), 128 chiều, máy dùng chung: dùng để hiểu **tương quan**, không phải để lập kế hoạch dung lượng. (2) Hai lần đo vacuum chạy trên hai instance và hai trạng thái bảng khác nhau nên con số lệch nhau. (3) Bài chạy trên PostgreSQL 16; async I/O của pgvector 1.0 phụ thuộc bản PostgreSQL mới hơn ◇ và không được đo. (4) Cách đọc mã nguồn là đọc chọn lọc các hàm liên quan, không phải kiểm toán toàn bộ. (5) Không chạy Qdrant hay Milvus. (6) Bậc trung gian "PostgreSQL riêng cho vector" và các mẫu đồng bộ ở 7.5 là thực hành kỹ thuật chung ◇, không lấy từ tài liệu của hệ nào.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/12-Vector/VEC-02-Thuat-Toan-Index-HNSW-IVF-Quantization-DiskANN|VEC-02 Thuật toán index vector: HNSW, IVF, quantization và DiskANN]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/12-Vector/VEC-04-Van-Hanh-Filtered-Hybrid-Reindex-Da-Tenant|VEC-04 Vận hành vector search: filter, hybrid, cập nhật, đổi model, đa tenant]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** ← [[Database-Mastery/12-Vector/VEC-02-Thuat-Toan-Index-HNSW-IVF-Quantization-DiskANN|VEC-02 Thuật toán index vector: HNSW, IVF, quantization và DiskANN]] · [[Database-Mastery/12-Vector/VEC-04-Van-Hanh-Filtered-Hybrid-Reindex-Da-Tenant|VEC-04 Vận hành vector search: filter, hybrid, cập nhật, đổi model, đa tenant]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

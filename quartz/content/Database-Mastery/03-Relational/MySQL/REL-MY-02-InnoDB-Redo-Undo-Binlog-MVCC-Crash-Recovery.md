@@ -550,3 +550,12 @@ mysqlbinlog "$DATADIR/binlog.000003" | grep -c 'Xid ='
 - **I10** — *Configuring Buffer Pool Flushing*: https://dev.mysql.com/doc/refman/8.4/en/innodb-buffer-pool-flushing.html
 
 > Lưu ý trung thực: (1) Lab chạy trên **8.0.46**, không phải 8.4/9.7/26.10. (2) Các điểm ◇ là kiến thức nền **chưa mở nguồn đối chiếu** trong đợt này: toàn bộ cột PostgreSQL trong các bảng so sánh và nhận xét về WAL/recovery của PostgreSQL; việc thay đổi lên undo page cũng sinh redo; khác biệt giữa `mysqld` chết và máy sập ở mức `innodb_flush_log_at_trx_commit=2`; dòng (2 hoặc 0, 1) trong ma trận độ bền. (3) Mô tả bước PREPARE (InnoDB ghi trạng thái PREPARED kèm XID) dựa trên mô tả hành vi trong R6; tôi không mở mã nguồn phần này. (4) Trang D1 chỉ mô tả hàng đợi và cơ chế leader/follower; diễn giải "flush stage đưa redo của nhóm xuống đĩa" dựa trên mô tả hàng đợi "flushed to the engine" và trên số lần sync file redo quan sát được, không phải trên một câu khẳng định trực tiếp của tài liệu. (5) Thí nghiệm crash dùng `kill -9`, không mô phỏng mất điện. (6) Tôi không lấy được định nghĩa của `binlog_order_commits` (trang R7 bị cắt); chỉ xác nhận mặc định `ON` qua lab. (7) Tài liệu R1 không nêu mặc định của `innodb_redo_log_capacity`; con số 100 MB là giá trị quan sát trên 8.0.46. (8) Trang R10 tự mâu thuẫn về giới hạn số lần truncate giữa hai checkpoint (64 và 50000); bài không dùng con số này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/MySQL/REL-MY-01-InnoDB-Kien-Truc-Page-Index-Buffer-Pool|REL-MY-01 InnoDB: kiến trúc page, index và buffer pool]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/MySQL/REL-MY-03-InnoDB-Khoa-Gap-Next-Key-Deadlock-MDL|REL-MY-03 Khoá trong InnoDB: record, gap, next-key, deadlock và metadata lock]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#WAL, recovery, backup và cứu dữ liệu|WAL, recovery, backup và cứu dữ liệu]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-43-Hong-Du-Lieu-Checksum-Amcheck-Cuu-Du-Lieu|REL-PG-43 Hỏng dữ liệu: checksum, amcheck, cứu dữ liệu, pg_resetwal]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-09-MySQL-Backup-Va-Point-In-Time-Recovery|REL-MY-09 Backup và PITR: logical, physical, XtraBackup, binlog]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

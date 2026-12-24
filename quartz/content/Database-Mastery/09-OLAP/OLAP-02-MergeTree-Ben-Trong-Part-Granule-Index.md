@@ -4,7 +4,7 @@ domain: database
 status: active
 created: 2026-12-23
 updated: 2026-12-23
-source_checked: 2026-12-23
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 45 min
 tags: [database, database-mastery, olap, clickhouse, mergetree, sparse-index, granule, partition, projection, skipping-index, merge, learning]
@@ -88,7 +88,7 @@ columns.txt  count.txt  checksums.txt  default_compression_codec.txt  metadata_v
 
 ### 1.4 Tên part mang thông tin
 
-`202601_1_4_1` đọc là: partition `202601`, gộp các block từ số 1 tới số 4, mức merge 1. Trong lab, bốn part mức 0 (`202601_1_1_0` … `202601_4_4_0`) sau `OPTIMIZE` thành đúng `202601_1_4_1`. Khi có mutation, tên có thêm hậu tố phiên bản (`202601_1_4_1_8`). Mức (level) tăng một sau mỗi lần merge; mức 0 nghĩa là chưa từng được gộp. [C2][C3] Trang tài liệu về part không giải thích từng thành phần của tên mà trỏ về mã nguồn [C2]; cách đọc trên là quan sát từ lab kết hợp kiến thức nền (◇).
+`202601_1_4_1` đọc là: partition `202601`, gộp các block từ số 1 tới số 4, mức merge 1. Trong lab, bốn part mức 0 (`202601_1_1_0` … `202601_4_4_0`) sau `OPTIMIZE` thành đúng `202601_1_4_1`. Khi có mutation, tên có thêm hậu tố phiên bản (`202601_1_4_1_8`). Mức (level) tăng một sau mỗi lần merge; mức 0 nghĩa là chưa từng được gộp. [C2][C3] Trang tài liệu về part không giải thích từng thành phần của tên mà trỏ về mã nguồn [C2]; cách đọc trên khớp với mã nguồn (`partition_minblock_maxblock_level[_mutation]`) [M1] và quan sát từ lab.
 
 ---
 
@@ -349,7 +349,7 @@ Quan sát: 10 insert đầu thành công, mỗi cái một part (trung bình 589
 
 **Giới hạn còn lại.** Ngưỡng là cầu chì, không phải bộ điều tốc. Nó không biết vì sao merge chậm (đĩa đầy, mutation chiếm pool, part đã chạm trần 150 GiB nên không gộp tiếp được).
 
-**Phát hiện.** Đếm part active theo partition trong `system.parts`; theo dõi `DelayedInserts`, `RejectedInserts` trong `system.events`; xem merge đang chạy trong `system.merges` (◇ bảng này tôi không mở tài liệu trong đợt này). Từ 24.10 có bảng điều khiển merge qua HTTP handler `/merges`. [C3]
+**Phát hiện.** Đếm part active theo partition trong `system.parts`; theo dõi `DelayedInserts`, `RejectedInserts` trong `system.events`; xem merge đang chạy trong `system.merges` [C5]. Từ 24.10 có bảng điều khiển merge qua HTTP handler `/merges`. [C3]
 
 **Xử lý thực tế.** Chữa ở phía ghi: gom lô lớn (tài liệu gợi ý cỡ hàng chục nghìn hàng mỗi lần) hoặc dùng async insert [C2]; partition thô hơn; không để một insert rải ra nhiều partition. Nâng `parts_to_throw_insert` chỉ nên là biện pháp tạm khi đã hiểu nguyên nhân.
 
@@ -403,7 +403,7 @@ Quan sát: 10 insert đầu thành công, mỗi cái một part (trung bình 589
 
 **Nguyên nhân.** Như mục 5.3: part mới mặc định không được `fsync`, một thời gian chỉ nằm trong page cache. [S] Với part sinh từ merge thì có part nguồn làm lưới đỡ (`old_parts_lifetime`). Với part sinh trực tiếp từ insert thì không có nguồn nào để phục hồi tại chỗ.
 
-**Cách hệ thống bù.** Bảng replicated lấy lại part từ replica khác (OLAP-04). Có các setting bật `fsync` cho part (◇ tôi không đối chiếu tên và mặc định của chúng trong đợt này). Cả hai đều có giá: replication cần hạ tầng, `fsync` làm insert chậm đi rõ.
+**Cách hệ thống bù.** Bảng replicated lấy lại part từ replica khác (OLAP-04). Có các setting bật `fsync` cho part: `fsync_after_insert`, `fsync_part_directory` (mặc định `false`), `min_rows_to_fsync_after_merge`, `min_compressed_bytes_to_fsync_after_merge` (mặc định 0) [M2]. Cả hai đều có giá: replication cần hạ tầng, `fsync` làm insert chậm đi rõ.
 
 **Xử lý thực tế.** Coi ClickHouse một node là kho **dựng lại được**: nguồn dữ liệu (Kafka, OLTP) phải cho phép nạp lại khoảng thời gian gần nhất. Cần độ bền thật thì dùng replication với quorum, không trông vào một đĩa.
 
@@ -488,7 +488,10 @@ Quan sát: 10 insert đầu thành công, mỗi cái một part (trung bình 589
 | Part nhỏ dưới 10 MB gộp cột vào một file; ánh xạ granule → hai offset; 1000 mục index cho 8,1 triệu hàng; các part ngang hàng, không phân tầng | C4 |
 | Ngữ nghĩa `parts_to_delay_insert`, `parts_to_throw_insert` (tính theo một partition, trước 23.6 là 300), `max_parts_in_total`, `old_parts_lifetime` (không `fsync` part mới, 480 giây), `max_bytes_to_merge_at_max_space_in_pool` (và `OPTIMIZE FINAL` bỏ qua), `primary_key_ratio_of_unique_prefix_values_to_skip_suffix_columns`, `max_partitions_per_insert_block` | S |
 | Mọi tên part, số granule, nội dung index và mark, kích thước index, thông báo lỗi, bộ đếm sự kiện | Tôi chạy trực tiếp trên chdb 4.6.0 / engine 26.12.1.1 ngày 2026-12-23 |
-| ◇ Cách đọc từng thành phần của tên part; mô tả thuật toán vertical merge; bảng `system.merges`; các setting `fsync` cho part; ngưỡng kinh nghiệm 30–50% cho skipping index; giải thích vì sao generic exclusion phụ thuộc lực lượng cột đầu | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Định dạng tên part | M1 |
+| Tên và mặc định các setting `fsync` (mã nguồn nhánh `master`) | M2 |
+| Bảng `system.merges` | C5 |
+| ◇ Mô tả thuật toán vertical merge; ngưỡng kinh nghiệm 30–50% cho skipping index; giải thích vì sao generic exclusion phụ thuộc lực lượng cột đầu | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
 
 ### Danh mục nguồn
 
@@ -496,9 +499,21 @@ Quan sát: 10 insert đầu thành công, mỗi cái một part (trung bình 589
 - **C2** — ClickHouse docs, *Table parts*: https://clickhouse.com/docs/parts
 - **C3** — ClickHouse docs, *Part merges*: https://clickhouse.com/docs/merges
 - **C4** — ClickHouse docs, *Architecture overview* (bản web của bài báo VLDB 2024): https://clickhouse.com/docs/academic_overview
+- **C5** — ClickHouse docs, *system.merges*: https://clickhouse.com/docs/operations/system-tables/merges
+- **M1** — Mã nguồn `MergeTreePartInfo.cpp`: https://github.com/ClickHouse/ClickHouse/blob/master/src/Storages/MergeTree/MergeTreePartInfo.cpp
+- **M2** — Mã nguồn `MergeTreeSettings.cpp`: https://github.com/ClickHouse/ClickHouse/blob/master/src/Storages/MergeTree/MergeTreeSettings.cpp
 - **S** — Mô tả tích hợp của setting trong `system.settings` và `system.merge_tree_settings`, đọc từ engine 26.12.1.1 của lab.
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > Lab chạy trên engine `v26.12.1.1-stable` nhúng trong chdb 4.6.0; bản phát hành gần nhất tôi đối chiếu được ghi chú là 26.11 (2026-11-24). Điểm khác theo phiên bản gặp trong bài: `parts_to_throw_insert` là 300 trước 23.6 và 3000 hiện nay; `ngrambf_v1`/`tokenbf_v1` nay được ghi là lỗi thời, thay bằng index `text`; projection index là tính năng mới mà tôi chưa chạy.
 
 > Lưu ý trung thực: (1) Lab chạy trên bản nhúng chdb với 2 luồng nền; hành vi merge tự động (khi nào chọn part nào) **không** được quan sát, tôi chỉ ép merge bằng `OPTIMIZE`. (2) `old_parts_lifetime` trên bản nhúng báo mặc định 0, khác con số 8 phút/480 giây của tài liệu; tôi lấy tài liệu làm chuẩn cho bản server và ghi nhận khác biệt. (3) Thuật toán chọn part để merge (merge selector) không được mô tả vì tôi không có nguồn đã mở cho nó. (4) Tên "generic exclusion search" lấy từ đầu ra `EXPLAIN`, không từ trang tài liệu đã đọc. (5) Các mục ◇ là kiến thức nền chưa kiểm chứng trong đợt này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-01-Nen-Tang-Columnar-Codec-Va-Vector-Hoa|OLAP-01 Nền tảng columnar: lưu theo cột, codec, vector hoá và late materialization]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-03-Sua-Xoa-Va-Cac-Engine-Ho-MergeTree|OLAP-03 Sửa, xoá và các engine họ MergeTree: mutation, ReplacingMergeTree, aggregate state, FINAL]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/09-OLAP/OLAP-01-Nen-Tang-Columnar-Codec-Va-Vector-Hoa|OLAP-01 Nền tảng columnar: lưu theo cột, codec, vector hoá và late materialization]] · [[Database-Mastery/09-OLAP/OLAP-03-Sua-Xoa-Va-Cac-Engine-Ho-MergeTree|OLAP-03 Sửa, xoá và các engine họ MergeTree: mutation, ReplacingMergeTree, aggregate state, FINAL]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

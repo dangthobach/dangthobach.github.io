@@ -98,7 +98,7 @@ So với WAL của PostgreSQL: cùng nguyên tắc write-ahead, cùng là nhật
 
 | Tầng | Bảo vệ gì | Có hàng đợi? | Giữ bao lâu | Nguồn |
 |---|---|---|---|---|
-| **Latch, mutex** | Cấu trúc trong SGA (hash bucket của buffer cache, cursor trong library cache…) | Không. Latch: quay vòng (spin) xin lại rồi ngủ; ai tới đúng lúc thì được. Mutex bảo vệ một object đơn lẻ | Cực ngắn | [O8] |
+| **Latch, mutex** | Cấu trúc trong SGA (hash bucket của buffer cache, cursor trong library cache…) | Không. Latch: quay vòng (spin) xin lại rồi ngủ; ai tới đúng lúc thì được. Mutex bảo vệ một object đơn lẻ (cột "không xếp hàng" với mutex: ◇, trang được dẫn chỉ nói điều này cho latch) | Cực ngắn | [O8] |
 | **Enqueue** (TX, TM, UL…) | Transaction, bảng, khoá do người dùng định nghĩa | Có, theo thứ tự | Tới cuối transaction (hoặc câu lệnh) | [O8][L1] |
 | **Dấu khoá hàng trong block** | Hàng | Không | Tới khi được dọn | [O8] |
 
@@ -280,7 +280,7 @@ Quy trình chẩn đoán gọn: tìm **bước sớm nhất** (sâu nhất) mà 
 
 **Hiện tượng.** CPU 100%, `latch: shared pool` và các event `cursor: …`/`library cache: …` đứng đầu, thêm session thì thông lượng giảm. ◇ tên `latch: shared pool`.
 
-**Cơ chế.** SQL nối literal sinh vô số parent cursor; mỗi cái một hard parse, mỗi hard parse cấp phát trong shared pool dưới latch và mutex không xếp hàng. [T1][O8] Một nguồn khác: thu thập statistics hay DDL invalidate hàng loạt cursor cùng lúc, mọi session cùng parse lại.
+**Cơ chế.** SQL nối literal sinh vô số parent cursor; mỗi cái một hard parse, mỗi hard parse cấp phát trong shared pool dưới latch (không xếp hàng) và mutex. [T1][O8] Một nguồn khác: thu thập statistics hay DDL invalidate hàng loạt cursor cùng lúc, mọi session cùng parse lại.
 
 **Đo.** `V$SQLAREA`: rất nhiều câu chỉ chạy một lần, giống nhau trừ literal. Wait event `cursor: pin S wait on X` (một phiên xin mutex chia sẻ trên cursor mà phiên khác đang giữ độc quyền) cho thấy nhiều phiên chờ **cùng một** cursor đang được parse. [R2]
 
@@ -500,3 +500,12 @@ Kỳ vọng: `E-Rows` thấp hơn `A-Rows` nhiều lần, vì selectivity của 
 - **T5** — SQL Tuning Guide, *Generating and Displaying Execution Plans*: https://docs.oracle.com/en/database/oracle/oracle-database/26/tgsql/generating-and-displaying-execution-plans.html
 
 > Lưu ý trung thực: (1) Tôi **không chạy** lab nào; mọi "kỳ vọng" là suy ra từ tài liệu. Riêng Lab 4 và Lab 5 phụ thuộc chi tiết phiên bản (mode khoá bảng con; số lần chạy cần để ACS kích hoạt) nên kết quả thật có thể lệch. (2) Trang *Concepts* mô tả row-exclusive là khoá của transaction đã sửa hàng **hoặc** đã chạy `SELECT … FOR UPDATE`, còn row-share chỉ được mô tả chung chung; tôi ghi theo đúng trang đó, khác với nhiều tài liệu cũ gán `SELECT … FOR UPDATE` cho row-share. (3) Trang `V$LOCK` không giải thích `ID1`/`ID2` cho TX và TM; cách đọc "TM: `ID1` = object_id; TX: `ID1`/`ID2` mã hoá undo segment, slot, sequence" là kiến thức nền ◇. (4) Trang wait event dài, công cụ chỉ trả về một phần; các event `enq: TX - allocate ITL entry`, `enq: TM - contention`, `latch: shared pool` không nằm trong phần tôi đọc được. (5) Tài liệu không nêu giới hạn số bind của ACS; con số "14" lưu truyền trên mạng không được trang 26ai xác nhận nên không đưa vào bài. (6) Ngưỡng 10% cho statistics "cũ" (`STALE_PERCENT`) và lịch maintenance window không có trên trang tôi đọc nên không nêu.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/Oracle/REL-ORA-02-Oracle-Read-Consistency-Va-Undo|REL-ORA-02 Oracle: read consistency và undo]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/Oracle/REL-ORA-04-Oracle-RAC-Data-Guard-Partitioning-Va-Migration|REL-ORA-04 Oracle: RAC, Data Guard, partitioning và khác biệt khi chuyển sang PostgreSQL]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch, MVCC và khoá|Giao dịch, MVCC và khoá]]:** ← [[Database-Mastery/03-Relational/Oracle/REL-ORA-02-Oracle-Read-Consistency-Va-Undo|REL-ORA-02 Oracle: read consistency và undo]] · [[Database-Mastery/03-Relational/SQL-Server/REL-MS-02-SQL-Server-Khoa-Lock-Escalation-RCSI-Va-Snapshot-Isolation|REL-MS-02 SQL Server: khoá, lock escalation, RCSI và snapshot isolation]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

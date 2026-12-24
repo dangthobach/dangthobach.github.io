@@ -564,3 +564,11 @@ Kỳ vọng theo tài liệu: tạo bảng engine `Kafka`, bảng đích MergeTr
 > Lab trên engine `v26.12.1.1-stable` (chdb 4.6.0). Các điểm thay đổi theo phiên bản xuất hiện trong bài: timeout thích nghi của async insert từ 24.2; khử trùng thống nhất cho insert đồng bộ và async từ 26.2; bộ tối ưu thứ tự join theo chi phí bật mặc định và `hash`/`parallel_hash` gộp làm một từ 26.11; hash join tự tràn xuống đĩa trên bản 26.12 của lab (tôi không xác định được phiên bản giới thiệu). Trên bản nhúng `async_insert` báo giá trị 1; trang tài liệu tôi đọc **không nêu** mặc định của server, nên tôi không khẳng định async insert là mặc định.
 
 > Lưu ý trung thực: (1) **Async insert, Kafka và CDC không được chạy thật**: bản nhúng không gom async insert và không có broker. (2) Số đo JOIN dao động mạnh giữa các lần chạy; chỉ dùng để phân biệt chạy được và lỗi. (3) Trang riêng về thuật toán JOIN và về dictionary **chưa được mở**; phần JOIN dựa vào mô tả tích hợp của setting `join_algorithm` trong chính engine, phần dictionary dựa vào lab. (4) Mục 6.2–6.4 là thiết kế suy từ cơ chế đã kiểm ở các bài trước; hãy coi là khung lập luận cần thử trên hệ thống thật trước khi tin. (5) Tôi không khảo sát các dịch vụ nạp dữ liệu được quản lý (ClickPipes) hay các connector cụ thể.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-04-Replication-Keeper-Va-Truy-Van-Phan-Tan|OLAP-04 Replication và phân tán: ReplicatedMergeTree, Keeper, bảng Distributed]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/10-Time-Series/TS-03-Prometheus-TSDB-Va-InfluxDB|TS-03 Prometheus TSDB và InfluxDB]] · [[Database-Mastery/16-Lakehouse/LAKE-01-Parquet-Va-ORC-Muc-Byte|LAKE-01 Parquet và ORC ở mức byte]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

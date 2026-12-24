@@ -528,3 +528,12 @@ Chuỗi lệnh ở mục 7.2. Tự thử thêm: giết một consumer giữa ch�
 - **Q11** — Valkey releases: https://github.com/valkey-io/valkey/releases
 
 > Lưu ý trung thực: (1) Trang *Redis Streams* rất dài; công cụ chỉ đọc được 100 000 ký tự đầu (trên tổng hơn 580 000), phần văn xuôi về consumer group nằm ngoài phạm vi đó, nên mục 7 dựa trên trang `XREADGROUP`, `stream.h` và lab. (2) Trang eval-intro **không** nói về rollback; kết luận "lỗi giữa chừng không hoàn tác" là từ lab. Trang đó cũng không nêu con số 5 giây; con số lấy từ `redis.conf` 7.0. (3) Tôi chưa chạy Redlock, chưa chạy các lệnh 8.x (`DELEX`, `SET IFEQ`, `XREADGROUP CLAIM`, `XNACK`). (4) Tóm tắt tranh luận Redlock là diễn đạt lại của tôi từ hai bài viết gốc; hãy đọc nguyên bản trước khi dùng làm căn cứ cho một quyết định thiết kế. (5) Lab stampede dùng tiến trình shell, không phải client thật có connection pool; con số 30 → 1 minh hoạ cơ chế, không phải số đo hiệu năng. (6) Bộ cấp fencing token bằng `INCR` trong lab chỉ để minh hoạ; như bài đã nói, nó không tăng đơn điệu qua failover.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/05-Key-Value/KV-04-Redis-Replication-Sentinel-Cluster|KV-04 Redis: replication, Sentinel và Cluster]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/05-Key-Value/KV-06-Redis-Van-Hanh-Bo-Nho-Eviction-Do-Tre|KV-06 Redis: vận hành, bộ nhớ, eviction và độ trễ]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Kết nối và phía ứng dụng|Kết nối và phía ứng dụng]]:** ← [[Database-Mastery/03-Relational/Oracle/REL-ORA-20-Oracle-Ket-Noi-Va-HA-Phia-Ung-Dung|REL-ORA-20 Kết nối và HA phía ứng dụng: listener, service, DRCP, FAN, Application Continuity, JDBC]] · [[Database-Mastery/18-Ung-Dung-Van-Hanh/L3-04-Ranh-Gioi-Transaction-Retry-Idempotency-Timeout|L3-04 Ranh giới transaction ở ứng dụng: retry, idempotency, timeout, optimistic lock]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

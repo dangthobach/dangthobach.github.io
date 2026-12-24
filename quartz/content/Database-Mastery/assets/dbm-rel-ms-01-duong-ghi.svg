@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Duong ghi trong SQL Server</title><desc>WAL, buffer pool va ba tien trinh ghi page</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.purple{fill:#ECE6FA;stroke:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="450" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="30" font-size="17">Một UPDATE: log xuống đĩa lúc commit, data page xuống đĩa sau</text>
+<rect class="gray" x="20" y="48" width="920" height="250" rx="8"/>
+<text class="m b" x="40" y="70">Bộ nhớ</text>
+<rect class="white" x="40" y="110" width="170" height="70" rx="8"/>
+<text class="s c" x="125" y="140.6" font-size="13">Worker</text>
+<text class="m c" x="125" y="158.6" font-size="13">đang chạy UPDATE</text>
+<rect class="blue" x="300" y="90" width="240" height="84" rx="8"/>
+<text class="s c" x="420" y="118.5" font-size="13">Buffer pool</text>
+<text class="m c" x="420" y="136.6" font-size="13">page 8 KB bị sửa → dirty</text>
+<text class="m c" x="420" y="154.6" font-size="13">pageLSN = LSN mới nhất</text>
+<rect class="amber" x="300" y="200" width="240" height="70" rx="8"/>
+<text class="s c" x="420" y="230.6" font-size="13">Log cache</text>
+<text class="m c" x="420" y="248.6" font-size="13">log block tối đa 60 KB</text>
+<rect class="purple" x="660" y="90" width="250" height="50" rx="8"/>
+<text class="s c" x="785" y="119.5" font-size="13">Checkpoint / background writer</text>
+<rect class="purple" x="660" y="155" width="250" height="50" rx="8"/>
+<text class="s c" x="785" y="184.6" font-size="13">Lazy writer (thiếu buffer trống)</text>
+<rect class="purple" x="660" y="220" width="250" height="50" rx="8"/>
+<text class="s c" x="785" y="249.6" font-size="13">Eager write (minimal logging)</text>
+<line x1="210" y1="130" x2="298" y2="130" marker-end="url(#a)"/>
+<circle class="tblue" cx="255" cy="112" r="10"/>
+<text class="w b c" x="255" y="116" font-size="11.5">1</text>
+<line x1="210" y1="165" x2="298" y2="225" marker-end="url(#a)"/>
+<circle class="tblue" cx="240" cy="205" r="10"/>
+<text class="w b c" x="240" y="209" font-size="11.5">2</text>
+<rect class="amber" x="300" y="340" width="240" height="60" rx="8"/>
+<text class="s c" x="420" y="365.6" font-size="13">Transaction log (.ldf)</text>
+<text class="m c" x="420" y="383.6" font-size="13">ghi tuần tự theo VLF</text>
+<rect class="green" x="660" y="340" width="250" height="60" rx="8"/>
+<text class="s c" x="785" y="365.6" font-size="13">Data file (.mdf, .ndf)</text>
+<text class="m c" x="785" y="383.6" font-size="13">ghi ngẫu nhiên, gather tối đa 32 page</text>
+<line x1="420" y1="270" x2="420" y2="338" marker-end="url(#a)"/>
+<circle class="tblue" cx="442" cy="304" r="10"/>
+<text class="w b c" x="442" y="308" font-size="11.5">3</text>
+<text class="m" x="456" y="308" font-size="11.5">flush khi COMMIT hoặc buffer đầy</text>
+<line x1="785" y1="270" x2="785" y2="338" marker-end="url(#a)"/>
+<circle class="tblue" cx="807" cy="304" r="10"/>
+<text class="w b c" x="807" y="308" font-size="11.5">4</text>
+<line x1="658" y1="115" x2="542" y2="120" marker-end="url(#a)" stroke-dasharray="5,4"/>
+<line x1="658" y1="180" x2="542" y2="150" marker-end="url(#a)" stroke-dasharray="5,4"/>
+<text class="s" x="40" y="430" font-size="13">Invariant WAL: page chỉ được ghi ra data file sau khi log tới pageLSN của nó đã bền.</text>
+</svg>

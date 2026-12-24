@@ -173,7 +173,7 @@ Khi chuyển ứng dụng giữa hai hệ, đừng ánh xạ tên sang tên. Án
 
 ### 6.3 `ORA-08177`
 
-Transaction serializable chỉ sửa được hàng nếu mọi thay đổi trước đó trên hàng đã commit **trước khi nó bắt đầu**. Nếu nó chạm vào hàng đã bị sửa và commit sau mốc đó, câu lệnh nhận `ORA-08177: can't serialize access for this transaction`. Ứng dụng có thể commit phần đã làm, làm việc khác, hoặc rollback và chạy lại; chạy lại là cách thường dùng. [O8]
+Transaction serializable chỉ sửa được hàng nếu mọi thay đổi trước đó trên hàng đã commit **trước khi nó bắt đầu**. Nếu nó chạm vào hàng đã bị sửa và commit sau mốc đó, câu lệnh nhận `ORA-08177: Cannot serialize access for this transaction`. Ứng dụng có thể commit phần đã làm, làm việc khác, hoặc rollback và chạy lại; chạy lại là cách thường dùng. [O8]
 
 Kyte lưu ý một điểm khó chịu: lỗi có thể xuất hiện cả khi hàng bạn sửa **không** bị ai đổi, chỉ cần một hàng khác trên cùng block đã bị sửa. [K2] Lý do nằm ở cơ chế: transaction serializable cần một entry ITL trong block và cần lịch sử block đủ để phán xét, nên độ mịn của phép kiểm tra có lúc là block chứ không phải hàng. ◇ Tài liệu cũ khuyên tăng `INITRANS` cho bảng dùng với serializable; trang 26ai tôi đọc chỉ nói `INITRANS` quyết định lượng lịch sử transaction giữ trong block. [O8]
 
@@ -459,7 +459,7 @@ SELECT bal FROM acct AS OF SCN :s WHERE id = 1;             -- kỳ vọng ORA-0
 ## 🔗 Chuỗi tri thức liên quan
 
 - Hub và bản đồ: [[Database-Mastery/00-Hub-Database-Mastery]] · [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database]]
-- Cùng track: [[Database-Mastery/03-Relational/Oracle/REL-ORA-01-Oracle-Kien-Truc-Instance-Va-Database]] (block, ITL, undo segment, redo). Bài kế tiếp REL-ORA-03 bàn về khoá (TX/TM enqueue), redo và optimizer.
+- Cùng track: [[Database-Mastery/03-Relational/Oracle/REL-ORA-01-Oracle-Kien-Truc-Instance-Va-Database]] (block, ITL, undo segment, redo). Bài kế tiếp [[Database-Mastery/03-Relational/Oracle/REL-ORA-03-Oracle-Redo-Khoa-Va-Optimizer|REL-ORA-03]] bàn về khoá (TX/TM enqueue), redo và optimizer.
 
 ---
 
@@ -501,4 +501,13 @@ SELECT bal FROM acct AS OF SCN :s WHERE id = 1;             -- kỳ vọng ORA-0
 - **M1** — MySQL 8.4 Reference Manual, *InnoDB Multi-Versioning*: https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html
 - **P1** — PostgreSQL documentation (bản `current`, PostgreSQL 19), *Transaction Isolation*: https://www.postgresql.org/docs/current/transaction-iso.html
 
-> Lưu ý trung thực: (1) Tôi **không chạy** lab nào. Lab 3 và 4 lặp lại thí nghiệm Tom Kyte đã công bố; kỳ vọng ghi theo kết quả của ông. (2) **Mâu thuẫn giữa hai tài liệu chính thức:** *Administrator's Guide* nói với undo tablespace kích thước cố định thì `UNDO_RETENTION` bị bỏ qua; trang *Reference* của tham số nói hệ thống giữ undo ít nhất bằng giá trị đó với cả hai kiểu tablespace. Tôi trình bày theo Administrator's Guide vì nó mô tả cơ chế chi tiết hơn, và khuyên bạn tự đo `TUNED_UNDORETENTION`. (3) Tài liệu chính thức 26ai không dùng cụm "delayed block cleanout" trong các trang tôi mở, và không mô tả statement restart; hai cơ chế này dựa vào bài của Kyte, một bài bên thứ ba (D1) và sách, nên phần nào đi sâu hơn các nguồn đó đều đánh dấu ◇. (4) Con số "10% buffer cache" chỉ có ở D1. (5) Trang *Concepts* viết thông báo ORA-08177 là "Cannot serialize access for this transaction"; chữ "can't" trong bài là theo thông báo lỗi quen thuộc, hai cách viết cùng nghĩa. (6) Tôi không tìm được trang chính thức định nghĩa kích thước và tốc độ tăng của SCN nên không nêu.
+> Lưu ý trung thực: (1) Tôi **không chạy** lab nào. Lab 3 và 4 lặp lại thí nghiệm Tom Kyte đã công bố; kỳ vọng ghi theo kết quả của ông. (2) **Mâu thuẫn giữa hai tài liệu chính thức:** *Administrator's Guide* nói với undo tablespace kích thước cố định thì `UNDO_RETENTION` bị bỏ qua; trang *Reference* của tham số nói hệ thống giữ undo ít nhất bằng giá trị đó với cả hai kiểu tablespace. Tôi trình bày theo Administrator's Guide vì nó mô tả cơ chế chi tiết hơn, và khuyên bạn tự đo `TUNED_UNDORETENTION`. (3) Tài liệu chính thức 26ai không dùng cụm "delayed block cleanout" trong các trang tôi mở, và không mô tả statement restart; hai cơ chế này dựa vào bài của Kyte, một bài bên thứ ba (D1) và sách, nên phần nào đi sâu hơn các nguồn đó đều đánh dấu ◇. (4) Con số "10% buffer cache" chỉ có ở D1. (5) Trang *Concepts* viết thông báo ORA-08177 là "Cannot serialize access for this transaction"; bài dùng đúng cách viết này. (6) Tôi không tìm được trang chính thức định nghĩa kích thước và tốc độ tăng của SCN nên không nêu.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/Oracle/REL-ORA-01-Oracle-Kien-Truc-Instance-Va-Database|REL-ORA-01 Oracle: kiến trúc instance và database]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/Oracle/REL-ORA-03-Oracle-Redo-Khoa-Va-Optimizer|REL-ORA-03 Oracle: redo, khoá và optimizer]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch, MVCC và khoá|Giao dịch, MVCC và khoá]]:** ← [[Database-Mastery/03-Relational/MySQL/REL-MY-03-InnoDB-Khoa-Gap-Next-Key-Deadlock-MDL|REL-MY-03 Khoá trong InnoDB: record, gap, next-key, deadlock và metadata lock]] · [[Database-Mastery/03-Relational/Oracle/REL-ORA-03-Oracle-Redo-Khoa-Va-Optimizer|REL-ORA-03 Oracle: redo, khoá và optimizer]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

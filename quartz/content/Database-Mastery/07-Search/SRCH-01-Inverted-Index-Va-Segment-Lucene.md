@@ -524,3 +524,11 @@ POST my-index/_forcemerge?max_num_segments=1      # chỉ trên index đã thôi
 - **O1** — OpenSearch releases: https://github.com/opensearch-project/OpenSearch/releases
 
 > Lưu ý trung thực: (1) Lab chạy trên **Lucene trần**, không phải Elasticsearch/OpenSearch; các thiết lập `index.*` và lệnh REST chưa được chạy. (2) Các điểm ◇ là kiến thức nền chưa đối chiếu trong đợt này: term index là FST ở codec cũ; khối 128 ở một số codec cũ; tên gọi block-max WAND; norms nén có tổn hao vào một byte với field dài và keyword tắt norms; mỗi nested object là một doc Lucene; OpenSearch tách từ Elasticsearch 7.10; pending list của GIN; lợi thế của ID có tiền tố đơn điệu. (3) Mặc định `index.merge.policy.*` của Elasticsearch và OpenSearch **không** được nêu vì tôi không đọc được bảng đó; bảng ở mục 7.1 là mặc định của Lucene. (4) Các trang tài liệu Elasticsearch rất dài, công cụ đọc của tôi chỉ lấy được phần đầu mỗi trang. (5) Giải thích cho lần merge tự động ở Lab 2 là suy đoán có ghi rõ. (6) Phiên bản Lucene bên trong Elasticsearch 9.6 chưa được xác nhận; toàn bộ tài liệu của OpenSearch về các thiết lập tương ứng chưa được mở trong bài này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/07-Search/SRCH-02-Duong-Ghi-Va-Do-Ben|SRCH-02 Đường ghi và độ bền: buffer, refresh, translog, flush, nhân bản]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/08-Wide-Column/WC-05-ScyllaDB-Shard-Per-Core-IO-Scheduler-Tablets|WC-05 ScyllaDB: shard-per-core, I/O scheduler trong userspace và tablets]] · [[Database-Mastery/07-Search/SRCH-02-Duong-Ghi-Va-Do-Ben|SRCH-02 Đường ghi và độ bền: buffer, refresh, translog, flush, nhân bản]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

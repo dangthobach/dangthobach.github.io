@@ -350,3 +350,11 @@ CREATE TABLE payments AS SELECT g::bigint id, 1+((g-1)/2) order_id, 10::numeric(
 - **S7** https://www.postgresql.org/docs/current/planner-stats.html
 
 > Lưu ý trung thực: (1) Chỉ chạy 16.16 và 8.0.46; optimizer của bản mới có thể chọn khác. (2) ◇ chưa kiểm chứng trong đợt này: index tự tạo cho khoá ngoại ở hai hệ; MySQL không có merge join; dùng composite index để MySQL ước lượng tổ hợp; phiên bản của `LATERAL`. (3) Câu `WITH` ở 5.3 và các số đo đều một lần chạy trên 2 vCPU, dữ liệu trong RAM. (4) Ca ước lượng thấp chỉ chênh khoảng 2 lần thời gian ở đây; đừng suy ra hệ số chung.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-04-Pagination|QO-04 Pagination: OFFSET, keyset, thứ tự ổn định và đếm tổng]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Optimizer và thực thi truy vấn|Optimizer và thực thi truy vấn]]:** ← [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-04-Pagination|QO-04 Pagination: OFFSET, keyset, thứ tự ổn định và đếm tổng]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-32-Thong-Ke-Va-Uoc-Luong-Nang-Cao|REL-PG-32 Thống kê và ước lượng nâng cao: lấy mẫu, extended statistics, data skew, generic và custom plan]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

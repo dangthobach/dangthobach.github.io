@@ -373,7 +373,8 @@ CREATE (:P {id: 'a'}), (:P {id: 'b'});
 
 ```cypher
 CREATE (h:Hub {id: 1});
-UNWIND range(1, 100000) AS i CREATE (:Leaf {id: i})-[:A]->(:Hub {id: 0});   // nhiễu
+CREATE (n:Hub {id: 0}) WITH n
+UNWIND range(1, 100000) AS i CREATE (:Leaf {id: i})-[:A]->(n);   // nhiễu: một hub khác
 MATCH (h:Hub {id: 1}) UNWIND range(1, 100000) AS i CREATE (h)<-[:A]-(:Leaf {id: -i});
 MATCH (h:Hub {id: 1}) CREATE (h)-[:B]->(:Leaf {id: 0});
 PROFILE MATCH (:Hub {id: 1})-[:B]->(x) RETURN x;
@@ -448,7 +449,7 @@ Kỳ vọng: số db hit của bước mở rộng theo `:B` nhỏ, không tỷ 
 
 - Hub và bản đồ: [[Database-Mastery/00-Hub-Database-Mastery]] · [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database]]
 - Cùng track: [[Database-Mastery/13-Graph/GR-01-Mo-Hinh-Va-Truy-Van-Do-Thi]]
-- Bài tiếp theo (dự kiến, chưa có link): GR-03 về đồ thị trên PostgreSQL, đồ thị phân tán và Zanzibar.
+- Bài trước: [[Database-Mastery/13-Graph/GR-01-Mo-Hinh-Va-Truy-Van-Do-Thi|GR-01]]. Bài tiếp theo: [[Database-Mastery/13-Graph/GR-03-Do-Thi-Tren-PostgreSQL-Do-Thi-Phan-Tan-Va-Zanzibar|GR-03]] về đồ thị trên PostgreSQL, đồ thị phân tán và Zanzibar.
 
 ---
 
@@ -496,3 +497,12 @@ Kỳ vọng: số db hit của bước mở rộng theo `:B` nhỏ, không tỷ 
 - **N15** — Neo4j Cypher Manual, *Execution plans and query tuning*: https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/
 
 > Lưu ý trung thực: (1) **Không có lab nào của bài này được chạy**: sandbox không tải được Neo4j. Mọi "kỳ vọng" ở mục 10 cần bạn tự kiểm. (2) Kích thước từng byte của bản ghi trong record format (các con số 9/15 byte cho node, 33/34 byte cho relationship, 41 byte cho property thường được trích) **không** được đưa vào bài vì tôi không mở được nguồn chính thức hiện hành xác nhận; bài viết Knowledge Base liên quan đã chuyển hướng sang cổng hỗ trợ. (3) Trang checkpoint của tài liệu tự mâu thuẫn một chỗ: phần mô tả chính sách PERIODIC nói kiểm tra mỗi 10 phút, còn bảng thiết lập ghi `db.checkpoint.interval.time` mặc định 15 phút; bài dùng giá trị trong bảng. (4) Tôi không xác nhận được bản nào mang nhãn LTS của năm 2026. (5) Cách Neo4j bảo đảm bên đọc không thấy dữ liệu chưa commit ở mức cấu trúc dữ liệu (đa phiên bản hay cơ chế khác) không được tài liệu vận hành mô tả; bài không khẳng định gì về điểm này. (6) Mô tả khoá cho node dày lấy từ một trang tài liệu duy nhất [N2] và được diễn đạt lại; chi tiết cài đặt có thể khác giữa record và block format.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/13-Graph/GR-01-Mo-Hinh-Va-Truy-Van-Do-Thi|GR-01 Mô hình và truy vấn đồ thị: property graph, RDF, và vì sao join sâu thì đắt]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/13-Graph/GR-03-Do-Thi-Tren-PostgreSQL-Do-Thi-Phan-Tan-Va-Zanzibar|GR-03 Đồ thị không cần graph database, đồ thị phân tán, và phân quyền kiểu Zanzibar]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/07-Search/SRCH-05-Cluster-Va-Phan-Tan|SRCH-05 Cluster và phân tán: cluster state, bầu master, phân bổ shard, vòng đời index]]
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

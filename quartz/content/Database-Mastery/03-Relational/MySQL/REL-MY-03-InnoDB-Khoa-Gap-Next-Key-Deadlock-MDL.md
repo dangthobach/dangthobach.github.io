@@ -524,3 +524,12 @@ SELECT object_name, lock_type, lock_duration, lock_status
 - **R9** — *Consistent Nonlocking Reads*: https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html
 
 > Lưu ý trung thực: (1) Lab chạy trên **8.0.46**; tôi không kiểm lại trên 8.4/9.7/26.10, và tên chế độ khoá trong `data_locks` có thể khác ở bản khác. (2) Các điểm ◇ là kiến thức nền **chưa mở nguồn đối chiếu** trong đợt này: cấu trúc bộ nhớ của khoá (bitmap theo page và `heap_no`) và khái niệm khoá ngầm; cách PostgreSQL lưu khoá hàng và hành vi REPEATABLE READ của PostgreSQL; `SKIP LOCKED`; biến thể deadlock secondary index ngược clustered index. (3) Ca `BETWEEN 15 AND 25` ở câu 1 phần Tự kiểm tra chạy trên bảng chỉ có ba hàng 10, 20, 30. (4) Mặc định của `lock_wait_timeout` (timeout chờ MDL) không có trong các trang tôi mở nên bài không nêu con số; `innodb_lock_wait_timeout = 50` là giá trị quan sát trên 8.0.46. (5) Tôi không lấy được mô tả `innodb_rollback_on_timeout`, nên bài không khẳng định lỗi 1205 rollback câu lệnh hay cả transaction. (6) Bảng online DDL chép các ô từ tài liệu 8.4 nhưng không chép các chú thích điều kiện của từng dấu *; phải đọc L7 trước khi dựa vào một ô cụ thể. (7) Trang L5 nói về ưu tiên của yêu cầu ghi so với đọc; câu "yêu cầu exclusive đang chờ chặn transaction đến sau" lấy từ L6 và khớp với lab.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/MySQL/REL-MY-02-InnoDB-Redo-Undo-Binlog-MVCC-Crash-Recovery|REL-MY-02 Redo, undo, binlog: MVCC, commit hai pha và crash recovery]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/MySQL/REL-MY-04-MySQL-Replication-GTID-Semi-Sync-Group-Replication|REL-MY-04 Replication và HA: binlog, GTID, semi-sync, Group Replication]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch, MVCC và khoá|Giao dịch, MVCC và khoá]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-38-Bloat-Va-Rebuild-Online|REL-PG-38 Bloat và rebuild online: đo, REINDEX CONCURRENTLY, pg_repack]] · [[Database-Mastery/03-Relational/Oracle/REL-ORA-02-Oracle-Read-Consistency-Va-Undo|REL-ORA-02 Oracle: read consistency và undo]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

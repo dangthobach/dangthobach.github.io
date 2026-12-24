@@ -403,3 +403,12 @@ Các tham số `enable_*` chỉ dùng để học và chẩn đoán; chúng khô
 - Trích theo tên, không mở: Boncz, Zukowski, Nes, *MonetDB/X100: Hyper-Pipelining Query Execution*, CIDR 2005; Neumann, *Efficiently Compiling Efficient Query Plans for Modern Hardware*, PVLDB 2011; Leis et al., *Morsel-Driven Parallelism*, SIGMOD 2014.
 
 > Lưu ý trung thực: (1) Các điểm ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: chi tiết bài báo Volcano; nguồn gốc tên Grace và hybrid hash join; phân tích số lượt của external sort; cơ chế tràn đĩa và phiên bản của HashAggregate; tối ưu khoá lệch và việc ngừng chia batch trong hash join của PostgreSQL; việc mã JIT không được cache; hành vi "cost phạt" của `enable_*`; tên các view/tham số đo file tạm. (2) Thời gian trong lab đo trên máy ảo 2 vCPU dùng chung, mỗi cấu hình 1–3 lần; chỉ nên đọc như chiều hướng. Riêng mức tăng 3 lần của plan song song trên máy 2 vCPU cao hơn mức tôi kỳ vọng và có thể do nhiễu. (3) Giải thích ở 7.3 về cache CPU là suy luận; tôi không đo bằng `perf`. (4) Trang tài liệu DuckDB về vector tôi mở chỉ là trang chuyển hướng, nên bài không nêu con số kích thước vector của DuckDB. (5) Trong hình, "Oracle (row mode)" và "Umbra" là kiến thức nền.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-12-Thuat-Toan-Dieu-Khien-Dong-Thoi|L1-12 Thuật toán điều khiển đồng thời: 2PL, T/O, OCC, MVCC và SSI]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-14-Giao-Dich-Phan-Tan|L1-14 Giao dịch phân tán]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Optimizer và thực thi truy vấn|Optimizer và thực thi truy vấn]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-07-Xu-Ly-Truy-Van-Va-Optimizer|L1-07 Xử lý truy vấn và optimizer]] · [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-04-Pagination|QO-04 Pagination: OFFSET, keyset, thứ tự ổn định và đếm tổng]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

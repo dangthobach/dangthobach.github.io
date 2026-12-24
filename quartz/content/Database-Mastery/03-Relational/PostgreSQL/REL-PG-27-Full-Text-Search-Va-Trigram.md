@@ -28,7 +28,7 @@ aliases: [PostgreSQL full-text search, tsvector, tsquery, pg_trgm, tìm kiếm t
 > 1. FTS = **parser** cắt token + **dictionary** chuẩn hoá thành lexeme; `@@` so lexeme, không so chuỗi.
 > 2. GIN lưu `lexeme → danh sách ctid`, **không** lưu vị trí hay weight; phrase, weight và ranking phải đọc heap.
 > 3. `ts_rank` không dùng thống kê toàn cục (**không có IDF**) và phải đọc `tsvector` của mọi tài liệu khớp.
-> 4. `pg_trgm` là bộ lọc gần đúng: lấy ứng viên rồi recheck; mẫu dưới 3 ký tự thì vô dụng.
+> 4. `pg_trgm` là bộ lọc gần đúng: lấy ứng viên rồi recheck; mẫu không rút được trigram nào (ví dụ `%ab%`) thì index không lọc được gì. Mẫu ngắn neo đầu (`'ab%'`) vẫn dùng được nhờ khoảng trắng đệm.
 > 5. Với tiếng Việt: dùng cấu hình `unaccent` + `simple`, **chuẩn hoá NFC** ở cả hai phía.
 > 6. PostgreSQL đủ dùng khi tập khớp nhỏ sau khi lọc; không đủ khi cần relevance tốt trên tập khớp lớn.
 
@@ -44,8 +44,8 @@ Full-text search giống **mục lục thuật ngữ** cuối sách: đã đưa 
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
 > - Hiện hành **PostgreSQL 19**. [V1]
-> - **18**: full-text search dùng collation provider mặc định của cluster thay vì luôn libc; nâng cấp cluster dùng ICU hoặc builtin thì nên reindex mọi index FTS và `pg_trgm`. [V2]
-> - **19**: phân loại ký tự dùng locale provider; nhiều stemmer Snowball đổi (thêm Ba Lan, Esperanto; Hà Lan đổi thuật toán). Sau `pg_upgrade` phải reindex và tính lại `tsvector` đã lưu. [V3]
+> - **18**: full-text search đọc file cấu hình và từ điển theo collation provider mặc định của cluster thay vì luôn libc; nếu cluster mặc định dùng ICU hoặc builtin và hành vi khác libc thì nên reindex mọi index FTS và `pg_trgm` sau khi nâng cấp. [V2]
+> - **19**: parser của FTS và `pg_trgm` phân loại ký tự theo locale provider. Với database dùng provider khác libc (ICU, builtin) mà cư xử khác `LC_CTYPE` (nhất là `LC_CTYPE=C`), release notes khuyên reindex index FTS và `pg_trgm` rồi tính lại `tsvector` đã lưu sau `pg_upgrade`. [V3] Một số stemmer Snowball cũng đổi (thêm Ba Lan, Esperanto; Hà Lan đổi thuật toán), cho stem khác với một số từ [V3]; `tsvector` lưu sẵn bằng các cấu hình đó nên được tính lại (◇ suy luận: release notes không đưa chỉ dẫn riêng cho stemmer).
 > - Lab chạy trên **16.16**, `UTF8`, `C.UTF-8`.
 
 ---
@@ -82,7 +82,7 @@ GIN **không lưu weight**, nên truy vấn có weight phải recheck trên heap
 
 ### 2.4 Trigram
 
-`pg_trgm` bỏ ký tự không phải chữ/số, thêm **hai** khoảng trắng đầu và một cuối mỗi từ, rồi cắt cửa sổ 3 ký tự: `cat` → `"  c"`, `" ca"`, `"cat"`, `"at "`. [T1] Với ký tự nhiều byte, `show_trgm('hợp')` trả về những mã hex như `0xa2f2ad`: trigram được băm về 3 byte (◇ cơ chế băm là kiến thức nền), nên có thể trùng và luôn cần recheck.
+`pg_trgm` bỏ ký tự không phải chữ/số, thêm **hai** khoảng trắng đầu và một cuối mỗi từ, rồi cắt cửa sổ 3 ký tự: `cat` → `"  c"`, `" ca"`, `"cat"`, `"at "`. [T1] Với ký tự nhiều byte, `show_trgm('hợp')` trả về những mã hex như `0xa2f2ad`: trigram có độ dài khác 3 byte được băm CRC32 và chỉ giữ 3 byte [T2], nên có thể trùng và luôn cần recheck.
 
 Ba độ đo và ngưỡng mặc định [T1]: `similarity` (`%`, 0,3), `word_similarity` (`<%`, 0,6), `strict_word_similarity` (`<<%`, 0,5).
 
@@ -136,7 +136,7 @@ Parser được thiết kế cho văn bản ngôn ngữ, không cho định danh
 
 Planner chọn `Seq Scan` cho `kho` vì khớp gần cả bảng: index không giúp.
 
-**Cách xử lý.** Lọc trước bằng điều kiện chọn lọc (tenant, thời gian, trạng thái); xếp hạng trên **tập ứng viên có trần** (ví dụ 1.000 bản mới nhất khớp rồi mới `ts_rank`), và nói rõ với người dùng đó là xấp xỉ. Extension RUM lưu thêm thông tin trong index để xếp hạng rẻ hơn (◇ không có trong bản cài lab, chưa thử).
+**Cách xử lý.** Lọc trước bằng điều kiện chọn lọc (tenant, thời gian, trạng thái); xếp hạng trên **tập ứng viên có trần** (ví dụ 1.000 bản mới nhất khớp rồi mới `ts_rank`), và nói rõ với người dùng đó là xấp xỉ. Extension bên thứ ba RUM lưu thêm thông tin vị trí trong index để xếp hạng và phrase search không phải đọc lại heap, đổi lại build và insert chậm hơn GIN [R1] (không có trong bản cài lab, chưa thử).
 
 ### Vấn đề 4 — `ts_rank` không có IDF
 
@@ -167,7 +167,7 @@ Bảng 500.000 mã dạng `HD-20xx-0000000`, heap 56 MB, index trigram 14 MB:
 | `%45%` (ép dùng index) | 500.000 | 29.551 (loại 470.449) | 8.930 | 181 ms |
 | `%45%` (planner tự chọn Seq Scan) | — | 29.551 | — | 68 ms |
 
-`%45%` không có trigram nào nên thoái hoá thành quét toàn bộ index. [T1] Planner tự chọn đúng; rủi ro thật là **ước lượng sai** với tham số hoá, hoặc ai đó đặt `enable_seqscan=off`.
+`%45%` không có trigram nào nên thoái hoá thành quét toàn bộ index. [T1] Trên 16.16, `LIKE 'QZ%'` (neo đầu) vẫn lọc còn đúng 1 ứng viên, còn `'%QZ%'` phải recheck toàn bảng 200.001 hàng (lab). Planner tự chọn đúng; rủi ro thật là **ước lượng sai** với tham số hoá, hoặc ai đó đặt `enable_seqscan=off`.
 
 **Xử lý.** Ứng dụng yêu cầu tối thiểu 3 ký tự chữ-số liên tiếp; bỏ tiền tố chung (`HD-`) khỏi ô tìm; đặt `statement_timeout` cho API tìm kiếm.
 
@@ -177,7 +177,7 @@ Bảng 500.000 mã dạng `HD-20xx-0000000`, heap 56 MB, index trigram 14 MB:
 
 **Cơ chế.** Một tài liệu sinh hàng chục khoá; chèn từng khoá rất tốn. Với `fastupdate` (bật mặc định), mục mới vào **pending list** chưa sắp xếp, được gộp vào cấu trúc chính khi VACUUM, autoanalyze, gọi `gin_clean_pending_list`, hoặc vượt `gin_pending_list_limit`. Truy vấn phải quét cả danh sách này; phiên nào làm tràn danh sách thì chịu dọn ngay tại chỗ (độ trễ ghi nhảy vọt). [F3]
 
-**Đo.** 100.000 hàng nằm chờ (autovacuum tắt cho bảng, trần 64 MB): `pgstatginindex` báo **736 pending page**. Truy vấn `v @@ 'w42'`: 739 buffer index, **16,8 ms**. Sau `gin_clean_pending_list`: 3 buffer, **0,18 ms**. `ANALYZE` thủ công trong lab **không** dọn danh sách.
+**Đo.** 100.000 hàng nằm chờ (autovacuum tắt cho bảng, trần 64 MB): `pgstatginindex` báo **736 pending page**. Truy vấn `v @@ 'w42'`: 739 buffer index, **16,8 ms**. Sau `gin_clean_pending_list`: 3 buffer, **0,18 ms**. `ANALYZE` thủ công **không** dọn danh sách, autoanalyze thì có (khớp lab và mã nguồn: ANALYZE-only là no-op ngoài autovacuum worker [G1]).
 
 **Xử lý.** Bảng đọc nhạy độ trễ: `fastupdate = off`, hoặc hạ `gin_pending_list_limit` (tính bằng kB) và cho autovacuum chạy sát hơn; sau bulk load chạy `VACUUM` trước khi mở truy cập. Cách đo: `pgstattuple` → `pgstatginindex()`.
 
@@ -295,6 +295,9 @@ Ghi chú thiết kế: cột sinh sẵn `GENERATED ... STORED` giúp recheck và
 | Cấu trúc GIN, pending list | F3 |
 | GIN/GiST cho FTS, weight cần recheck, `siglen` | F4 |
 | Trích trigram, ngưỡng, `<->` chỉ GiST, mẫu không có trigram | T1 |
+| Băm trigram nhiều byte | T2 |
+| RUM so với GIN | R1 |
+| `ANALYZE` thủ công không dọn pending list | G1 |
 | `unaccent` là filtering dictionary | U1 |
 | Thay đổi 18, 19 | V2, V3 |
 
@@ -303,9 +306,21 @@ Ghi chú thiết kế: cột sinh sẵn `GENERATED ... STORED` giúp recheck và
 - **F3** https://www.postgresql.org/docs/current/gin.html
 - **F4** https://www.postgresql.org/docs/current/textsearch-indexes.html
 - **T1** https://www.postgresql.org/docs/current/pgtrgm.html
+- **T2** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/contrib/pg_trgm/trgm_op.c (hàm `compact_trigram`)
+- **R1** https://raw.githubusercontent.com/postgrespro/rum/master/README.md
+- **G1** https://raw.githubusercontent.com/postgres/postgres/REL_16_16/src/backend/access/gin/ginvacuum.c (hàm `ginvacuumcleanup`)
 - **U1** https://www.postgresql.org/docs/current/unaccent.html
 - **V1** https://www.postgresql.org/support/versioning/
 - **V2** https://www.postgresql.org/docs/release/18.0/
 - **V3** https://www.postgresql.org/docs/19/release-19.html
 
-> Lưu ý trung thực: (1) ◇ Chưa đối chiếu: cách băm trigram nhiều byte; khả năng của RUM. (2) Dữ liệu lab là tổng hợp, vốn từ rất nhỏ nên từ phổ biến khớp gần toàn bảng, khuếch đại chi phí ranking. (3) Thời gian đo trên máy ảo 2 vCPU, một lần chạy, cache không được kiểm soát; số buffer đáng tin hơn số ms. (4) Không đo so sánh với search engine.
+> Lưu ý trung thực: (1) Phần RUM chỉ dựa trên README của extension, chưa chạy thử. (2) Dữ liệu lab là tổng hợp, vốn từ rất nhỏ nên từ phổ biến khớp gần toàn bảng, khuếch đại chi phí ranking. (3) Thời gian đo trên máy ảo 2 vCPU, một lần chạy, cache không được kiểm soát; số buffer đáng tin hơn số ms. (4) Không đo so sánh với search engine.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-26-Logical-Decoding-Va-CDC|REL-PG-26 PostgreSQL: logical decoding và CDC]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-28-PLpgSQL-Function-Trigger-Procedure|REL-PG-28 PostgreSQL: PL/pgSQL, function, trigger, procedure]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** ← [[Database-Mastery/07-Search/SRCH-06-Dong-Bo-Du-Lieu-Va-Vector-Hybrid-Search|SRCH-06 Đồng bộ từ database gốc, và vector/hybrid search]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-15-JSON-Full-Text-Va-Spatial|REL-MY-15 JSON, full-text và spatial]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

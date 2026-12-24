@@ -374,3 +374,11 @@ Client cần kết nối kiểu replica set (`?replicaSet=rsTx`); client mở b�
 - **S8** — https://www.mongodb.com/docs/manual/release-notes/9.0/
 
 > Lưu ý trung thực: (1) Trang PyMongo đã mở là bản 4.16.0, lab dùng 4.20.3. (2) Lab một node nên không đo được chi phí chờ secondary. (3) Ở lab cache, server trả `WriteConflict` chứ không phải `TransactionTooLargeForCache`; ngưỡng nào chạm trước phụ thuộc hình dạng tải. (4) Mức cô lập serializable: tôi chỉ khẳng định các trang đã đọc không nêu mức đó.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/06-Document/DOC-05-MongoDB-Index-Va-Aggregation|DOC-05 MongoDB: index và aggregation]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/06-Document/DOC-03-MongoDB-Replica-Set|DOC-03 MongoDB: replica set]] · [[Database-Mastery/14-Embedded/EMB-05-Etcd-ZooKeeper-Kho-Cau-Hinh-Co-Dong-Thuan|EMB-05 etcd và ZooKeeper: kho cấu hình có đồng thuận]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

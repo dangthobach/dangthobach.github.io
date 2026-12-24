@@ -377,3 +377,12 @@ Phần leaderless (quorum, read repair, hinted handoff) tôi **chưa chạy lab*
 - Trích theo tên, không mở: Kleppmann, *Designing Data-Intensive Applications*, chương 5; Shapiro, Preguiça, Baquero, Zawirski, *Conflict-free Replicated Data Types*, SSS 2011.
 
 > Lưu ý trung thực: (1) Các điểm ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: ý nghĩa chính xác của `synchronous_commit = off` và `local` (trang tôi đọc chỉ mô tả ba mức có standby); thuật ngữ và cách xử lý ba hiện tượng đọc; mô tả CRDT; danh sách tình huống ở 8.6 ngoài sloppy quorum; fencing và `pg_rewind`; hệ quả với sequence và hệ thống ngoài ở 8.3; nhận định về hỏng trang được chép theo trong physical replication. (2) Việc `statement_timeout` không cắt được giai đoạn chờ xác nhận đồng bộ là quan sát của tôi trên 16.16; tôi chưa có nguồn tài liệu cho nó và chưa thử trên bản 19. (3) Số đo độ trễ ở 3.3 lấy trên một máy, không có mạng; chỉ cho thấy chi phí của fsync, không cho thấy chi phí thật của replication đồng bộ. (4) Tôi không chạy lab cho MySQL semisync, Cassandra hay bất kỳ hệ leaderless nào. (5) Trang logical replication tôi đọc có mục lục nhắc tới việc chép sequence nhưng không có nội dung, nên bài không khẳng định gì về việc này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-08-Ho-Cau-Truc-Index|L1-08 Họ cấu trúc index]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-10-Partitioning-Va-Sharding|L1-10 Partitioning và sharding]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Replication, HA và CDC|Replication, HA và CDC]]:** [[Database-Mastery/02-Co-Che-Chung/L1-18-Mo-Hinh-Loi-Va-Kiem-Chung|L1-18 Mô hình lỗi và kiểm chứng]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

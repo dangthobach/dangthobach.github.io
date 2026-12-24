@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, postgresql, relational, backup, pitr, wal-archiving, pg-basebackup, pg-dump, incremental-backup, checksum, disaster-recovery, learning]
@@ -58,7 +58,7 @@ Tập photo một mình là vô dụng: trang 5 chụp lúc 10:00, trang 900 ch�
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - Bản hiện hành: **PostgreSQL 19** (2026-11-19). [B10]
-> - **17** ◇: incremental backup (`pg_basebackup --incremental`, `pg_combinebackup`, process walsummarizer). Trang `pg_basebackup` xác nhận `--incremental` cần server 17 trở lên. [B3]
+> - **17**: incremental backup (`pg_basebackup --incremental`, `pg_combinebackup`, process walsummarizer). [E1][B3]
 > - **18**: `initdb` bật **data checksum theo mặc định** (tắt bằng `--no-data-checksums`); `pg_verifybackup` kiểm được backup định dạng tar; `pg_combinebackup --link`; `pg_dump` thêm `--statistics`, `--no-data`, `--no-schema`; `pg_upgrade` giữ thống kê của optimizer. [B8]
 > - **19**: `pg_verifybackup` và `pg_waldump` đọc được WAL nằm trong file tar (`--wal-path`); `pg_stat_progress_basebackup` có cột `backup_type`; role `pg_read_all_data` đủ để chạy `pg_dump` cả large object. [B9]
 > - Lab chạy trên 16.16, nên phần incremental backup **chưa được chạy**.
@@ -72,7 +72,7 @@ Tập photo một mình là vô dụng: trang 5 chụp lúc 10:00, trang 900 ch�
 | Đơn vị | Một database; role và tablespace phải lấy riêng bằng `pg_dumpall --globals-only` [B6] | Cả cluster, không chọn riêng database hay bảng [B3] |
 | Nội dung | Lệnh SQL / archive dựng lại đối tượng và dữ liệu | Bản sao từng file dữ liệu, kể cả index và bloat |
 | Thời điểm | Đúng một snapshot, lúc dump bắt đầu [B6] | Mọi thời điểm sau khi backup kết thúc, nếu có WAL [B1] |
-| Khôi phục vào | Phiên bản chính mới hơn, kiến trúc khác đều được [B6] | Cùng phiên bản chính, cùng kiến trúc ◇ |
+| Khôi phục vào | Phiên bản chính mới hơn, kiến trúc khác đều được [B6] | Cùng phiên bản chính, cùng kiến trúc [E2] |
 | Thời gian khôi phục | Nạp dữ liệu + **dựng lại mọi index** + `ANALYZE` | Chép file + phát lại WAL |
 | Dùng để | Chuyển dữ liệu, nâng cấp, lấy lại một bảng, lưu trữ dài hạn | Disaster recovery, PITR, dựng standby |
 
@@ -93,10 +93,10 @@ Hai thứ này không thay nhau. Dump không phát lại được WAL [B1]; base
 Tài liệu khẳng định điều đó không sao: không cần bản chép hệ thống file hoàn toàn nhất quán; mọi sai lệch nội bộ được sửa khi phát lại log. [B1] Ba cơ chế ghép lại để điều này đúng:
 
 1. **Checkpoint mở đầu.** Backup bắt đầu bằng một checkpoint; vị trí của nó được ghi vào file `backup_label` (trong lab: `START WAL LOCATION: 0/C000028`, `CHECKPOINT LOCATION: 0/C000060`). Recovery sẽ bắt đầu phát lại **từ đây**, không phải từ checkpoint mới nhất ghi trong `pg_control` của bản chép.
-2. **Full-page write.** Lần sửa đầu tiên của mỗi page sau một checkpoint ghi nguyên page vào WAL. [B2] Vì thế một page bị chép dở trong bản backup sẽ được **thay toàn bộ** bằng ảnh trong WAL khi phát lại, trước khi các thay đổi sau được áp lên ◇.
+2. **Full-page write.** Lần sửa đầu tiên của mỗi page sau một checkpoint ghi nguyên page vào WAL. [B2] Vì thế một page bị chép dở trong bản backup sẽ được **thay toàn bộ** bằng ảnh trong WAL khi phát lại, trước khi các thay đổi sau được áp lên. [B2] Trong lúc base backup đang chạy, server ghi full-page image kể cả khi `full_page_writes = off`. [E3]
 3. **Điểm nhất quán.** Bản backup chỉ nhất quán sau khi đã phát lại hết WAL sinh ra **trong lúc backup**. Tài liệu: điểm dừng phải sau thời điểm kết thúc của base backup; không thể dùng một base backup để khôi phục về thời điểm nó còn đang chạy. [B1]
 
-Đó là lý do chép thẳng data directory đang chạy bằng `cp` hay `rsync` không cho ra backup hợp lệ: không có `backup_label`, server khởi động từ checkpoint ghi trong `pg_control`, vốn có thể muộn hơn thời điểm nhiều file được chép ◇.
+Đó là lý do chép thẳng data directory đang chạy bằng `cp` hay `rsync` không cho ra backup hợp lệ: tài liệu yêu cầu server phải tắt khi sao chép ở tầng file kiểu này [E2]. Không có `backup_label`, server lấy checkpoint ghi trong `pg_control` [E4], vốn có thể muộn hơn thời điểm nhiều file được chép.
 
 `pg_basebackup -X stream` (mặc định) mở kết nối thứ hai để lấy luôn phần WAL sinh ra trong lúc backup, nên bản backup tự đủ để khởi động mà không cần kho archive. [B3] Với `-X none`, bạn phải có archive (lab 5).
 
@@ -112,7 +112,7 @@ Mỗi khi một WAL segment (16 MB) đầy, process archiver gọi lệnh với 
 
 Ví dụ trong tài liệu: `test ! -f /archive/%f && cp %p /archive/%f`. [B1]
 
-Archive là **bất đồng bộ** và theo đơn vị segment: segment chưa đầy thì chưa được gửi. `archive_timeout` ép chuyển segment sau một khoảng thời gian nếu có hoạt động; tài liệu coi cỡ một phút là hợp lý, và nhắc rằng segment bị ép vẫn dài đủ 16 MB. [B1][B2] RPO của riêng archive do đó là "tới `archive_timeout`, cộng độ trễ của lệnh". Muốn nhỏ hơn thì stream WAL liên tục (`pg_receivewal` ◇ hoặc standby).
+Archive là **bất đồng bộ** và theo đơn vị segment: segment chưa đầy thì chưa được gửi. `archive_timeout` ép chuyển segment sau một khoảng thời gian nếu có hoạt động; tài liệu coi cỡ một phút là hợp lý, và nhắc rằng segment bị ép vẫn dài đủ 16 MB. [B1][B2] RPO của riêng archive do đó là "tới `archive_timeout`, cộng độ trễ của lệnh". Muốn nhỏ hơn thì stream WAL liên tục (`pg_receivewal` [E5] hoặc standby).
 
 Nếu lệnh thất bại kéo dài, WAL dồn lại trong `pg_wal`; khi đầy đĩa PostgreSQL dừng kiểu PANIC, không mất transaction đã commit nhưng offline cho tới khi có chỗ. [B1]
 
@@ -141,7 +141,7 @@ Quy trình [B1]:
 Không đặt gì thì phát lại **tới hết WAL có được**.
 
 - `recovery_target_inclusive` (mặc định `on`): dừng ngay sau target hay ngay trước. [B2]
-- `recovery_target_action` (mặc định **`pause`**): tới target, server dừng phát lại và cho đọc để bạn kiểm tra; `promote` thì mở ghi luôn; `shutdown` thì tắt. [B2]
+- `recovery_target_action` (mặc định **`pause`**): tới target, server dừng phát lại và cho đọc để bạn kiểm tra; `promote` thì mở ghi luôn; `shutdown` thì tắt. [B2] Nếu `hot_standby` tắt, `pause` hành xử như `shutdown`. [E6]
 
 ### 3.4 Timeline
 
@@ -219,7 +219,7 @@ Các biến thể ngoài đời:
 
 **Cách đo.** Đếm file trong kho so với dải WAL mong đợi; `pg_verifybackup` cho đoạn WAL của backup; quan trọng nhất là khôi phục thử.
 
-**Cách xử lý.** Dùng công cụ backup chuyên dụng (pgBackRest, Barman, WAL-G ◇) thay cho script tự viết: chúng kiểm checksum, ghi nguyên tử (ghi file tạm rồi đổi tên), và kiểm tính liên tục. Nếu tự viết: `set -e`, ghi ra tên tạm rồi `mv`, `fsync`, từ chối ghi đè.
+**Cách xử lý.** Dùng công cụ backup chuyên dụng (pgBackRest, Barman, WAL-G) thay cho script tự viết. Ví dụ, pgBackRest tính checksum cho mọi file và kiểm lại khi restore hoặc verify, báo lỗi khi một segment cùng tên nhưng khác nội dung được đẩy lên, chờ đủ WAL cần cho backup vào tới kho, và `fsync` file lẫn thư mục [E7]. Đừng giả định công cụ nào cũng làm đủ các việc này; đọc tài liệu của đúng công cụ bạn dùng. Nếu tự viết: `set -e`, ghi ra tên tạm rồi `mv`, `fsync`, từ chối ghi đè.
 
 ### Vấn đề 3 — Thủng WAL: recovery "thành công" với dữ liệu cũ
 
@@ -273,7 +273,7 @@ Lab 8 ghi đè 16 byte vào block 100 của một file bảng trong bản backup
 
 Trường hợp cuối là tệ nhất: dữ liệu sai được trả cho ứng dụng như dữ liệu đúng.
 
-**Cách xử lý.** Bật checksum (mặc định từ 18; cluster cũ bật offline bằng `pg_checksums`). Chạy `pg_verifybackup` sau mỗi backup. Định kỳ đọc **toàn bộ** dữ liệu ở bản khôi phục thử (`pg_dump > /dev/null` trên bản đó là cách rẻ để buộc mọi page của heap được đọc ◇; index cần `amcheck`). Giữ nhiều thế hệ backup, vì bản mới nhất có thể đã mang sẵn lỗi.
+**Cách xử lý.** Bật checksum (mặc định từ 18; cluster cũ bật offline bằng `pg_checksums`). Chạy `pg_verifybackup` sau mỗi backup. Định kỳ kiểm **toàn bộ** dữ liệu ở bản khôi phục thử: tắt sạch server đó rồi chạy `pg_checksums --check`, lệnh này quét mọi file của cluster [E8] (chỉ dùng được khi checksum đang bật). `pg_amcheck --heapallindexed` kiểm thêm cấu trúc heap và index. `pg_dump > /dev/null` không đủ: nó không đọc index và không xuất nội dung materialized view [B6]. Giữ nhiều thế hệ backup, vì bản mới nhất có thể đã mang sẵn lỗi.
 
 ### Vấn đề 6 — Base backup thiếu WAL của chính nó
 
@@ -289,9 +289,9 @@ Biến thể nguy hiểm hơn của cùng gốc rễ: chính sách retention xo�
 
 **Hiện tượng.** Ngày xảy ra sự cố mới biết: khôi phục mất 9 giờ thay vì 1 giờ như ước tính; thiếu khoá giải mã; thiếu `pg_hba.conf` và các file cấu hình nằm ngoài data directory; phiên bản minor của binary không có sẵn; tablespace trỏ tới đường dẫn không tồn tại.
 
-**Nguyên nhân.** Thời gian khôi phục gồm ba phần độc lập: tải backup về, phát lại WAL (một process, tuần tự; với hệ ghi nặng có thể chậm hơn tốc độ sinh WAL ban đầu ◇), và làm ấm cache. Không phần nào suy ra được từ thời gian **làm** backup.
+**Nguyên nhân.** Thời gian khôi phục gồm ba phần độc lập: tải backup về, phát lại WAL (một process, tuần tự; với hệ ghi nặng có thể chậm hơn tốc độ sinh WAL ban đầu ◇, chưa đo), và làm ấm cache. Không phần nào suy ra được từ thời gian **làm** backup.
 
-**Cách xử lý.** Khôi phục thử tự động, định kỳ, ra một máy riêng: dựng từ backup mới nhất tới một target tường minh, chạy `pg_verifybackup`, quét toàn bộ dữ liệu, kiểm dấu mốc nghiệp vụ, ghi lại thời gian từng pha. RTO là con số **đo được** từ quy trình này. Lưu cùng backup: phiên bản PostgreSQL, danh sách extension, file cấu hình, và bản globals.
+**Cách xử lý.** Khôi phục thử tự động, định kỳ, ra một máy riêng: dựng từ backup mới nhất tới một target tường minh, chạy `pg_verifybackup`, kiểm checksum toàn cluster, kiểm dấu mốc nghiệp vụ, ghi lại thời gian từng pha. RTO là con số **đo được** từ quy trình này. Lưu cùng backup: phiên bản PostgreSQL, danh sách extension, file cấu hình, và bản globals.
 
 ---
 
@@ -414,7 +414,7 @@ Kết quả ở bảng của vấn đề 5.
 > Replica nhân bản cả thao tác sai và cả hỏng hóc logic. Backup + WAL là thứ duy nhất cho phép quay lại quá khứ.
 
 > [!question]- "Snapshot ổ đĩa của cloud là đủ?"
-> Một snapshot **nguyên tử** của mọi volume chứa data directory và WAL tương đương một lần mất điện và khôi phục được bằng crash recovery ◇. Snapshot không nguyên tử giữa nhiều volume, hoặc chép file thường, thì không. Và snapshot không cho PITR nếu không có WAL archive.
+> Một snapshot **nguyên tử** của data directory (gồm cả WAL) cho ra trạng thái như server không được tắt đúng cách, và khôi phục được bằng crash recovery, với điều kiện bạn tin hệ thống file làm snapshot đúng. Nhiều volume thì các snapshot phải đồng thời. [E2] Snapshot không nguyên tử giữa nhiều volume, hoặc chép file thường, thì không. Và snapshot không cho PITR nếu không có WAL archive.
 
 > [!question]- "Base backup là ảnh nhất quán tại lúc bắt đầu?"
 > Nó chỉ nhất quán sau khi phát lại WAL tới lúc backup **kết thúc**; đó là điểm sớm nhất khôi phục được. [B1]
@@ -448,7 +448,7 @@ Kết quả ở bảng của vấn đề 5.
 > Mã trả về là của `echo`, luôn 0, kể cả khi `cp` lỗi. Ngoài ra nó ghi đè file cũ và không bảo đảm dữ liệu bền trên NFS.
 
 > [!question]- Câu 5. Khôi phục xong, server lên, không có lỗi trong log. Làm sao biết đã tới đúng "mới nhất"?
-> Không biết được nếu không đặt target hoặc không có dấu mốc để so. Kiểm LSN/thời điểm cuối cùng phát lại (`pg_last_xact_replay_timestamp()` trước khi promote ◇) với giá trị mong đợi, và kiểm dấu mốc nghiệp vụ.
+> Không biết được nếu không đặt target hoặc không có dấu mốc để so. Kiểm LSN/thời điểm cuối cùng phát lại (`pg_last_xact_replay_timestamp()` [E9]: thời điểm sinh trên primary của bản ghi commit/abort cuối đã phát lại) với giá trị mong đợi, và kiểm dấu mốc nghiệp vụ.
 
 > [!question]- Câu 6. Vì sao `full_page_writes` cần thiết cho base backup trực tuyến?
 > Bản chép có thể chứa page bị đọc giữa lúc đang ghi. Ảnh nguyên page trong WAL thay thế hoàn toàn page đó khi phát lại, nên trạng thái dở của nó trong bản chép không còn quan trọng.
@@ -486,7 +486,16 @@ Kết quả ở bảng của vấn đề 5.
 | Thay đổi bản 19 | B9 |
 | Phiên bản hiện hành | B10 |
 | Kết quả lab 1–8 | Tôi chạy trực tiếp trên PostgreSQL 16.16 ngày 2026-12-23 |
-| ◇ Incremental backup ra mắt ở bản 17 (suy từ yêu cầu "server 17+"); base backup đòi cùng phiên bản chính và kiến trúc; cơ chế full-page image thay page chép dở; vì sao `cp` thư mục đang chạy không hợp lệ; snapshot nguyên tử tương đương crash; `pg_receivewal`; tên các công cụ backup bên ngoài; tốc độ phát lại WAL; `pg_dump` để buộc đọc heap; `pg_last_xact_replay_timestamp()` | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Incremental backup ra mắt ở bản 17 | E1 |
+| Base backup đòi cùng phiên bản chính và kiến trúc; `cp` thư mục đang chạy không hợp lệ; snapshot nguyên tử | E2 |
+| Full-page image được ép bật trong lúc backup | E3 |
+| Thiếu `backup_label` thì dùng checkpoint trong `pg_control` | E4 |
+| `pg_receivewal` | E5 |
+| `pause` khi `hot_standby` tắt | E6 |
+| Các kiểm tra của pgBackRest | E7 |
+| `pg_checksums --check` quét mọi file | E8 |
+| `pg_last_xact_replay_timestamp()` | E9 |
+| ◇ Phát lại WAL có thể chậm hơn tốc độ sinh WAL | Suy luận, chưa đo |
 
 ### Danh mục nguồn
 
@@ -500,5 +509,23 @@ Kết quả ở bảng của vấn đề 5.
 - **B8** — PostgreSQL 18 release notes: https://www.postgresql.org/docs/release/18.0/
 - **B9** — PostgreSQL 19 release notes: https://www.postgresql.org/docs/release/19.0/
 - **B10** — PostgreSQL *Versioning Policy*: https://www.postgresql.org/support/versioning/
+- **E1** — `release-17.sgml`: https://raw.githubusercontent.com/postgres/postgres/REL_17_0/doc/src/sgml/release-17.sgml
+- **E2** — `backup.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/backup.sgml
+- **E3** — `xlog.c` (19.0), `doPageWrites` và `runningBackups`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/access/transam/xlog.c
+- **E4** — `xlogrecovery.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/access/transam/xlogrecovery.c
+- **E5** — `pg_receivewal.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/ref/pg_receivewal.sgml
+- **E6** — `config.sgml` (19.0), `recovery_target_action`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/config.sgml
+- **E7** — pgBackRest README: https://raw.githubusercontent.com/pgbackrest/pgbackrest/592d07d28fc334859d5a519df0727d76b35412c7/README.md
+- **E8** — `pg_checksums.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/ref/pg_checksums.sgml
+- **E9** — `func-admin.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/func/func-admin.sgml
 
-> Lưu ý trung thực: (1) Lab chạy trên 16.16, bản không có incremental backup; toàn bộ mục 4 là theo tài liệu, **chưa chạy**. (2) Kho archive trong lab là thư mục cục bộ và database chỉ 186 MB, nên các số đo thời gian không nói gì về hệ thống thật. (3) Trang checksum bản 19 không mô tả hành vi khi kiểm thất bại; thông báo `WARNING`/`ERROR` và bộ đếm `checksum_failures` là quan sát từ lab. (4) Tôi không tái hiện trường hợp chép thư mục đang chạy bằng `cp` vì kết quả của nó không tất định; mô tả ở mục 3.1 được đánh dấu ◇. (5) Trang `pg_combinebackup` không ghi phiên bản đưa vào công cụ. (6) Bài không đánh giá các công cụ backup bên ngoài; chúng chỉ được nhắc tên.
+> Lưu ý trung thực: (1) Lab chạy trên 16.16, bản không có incremental backup; toàn bộ mục 4 là theo tài liệu, **chưa chạy**. (2) Kho archive trong lab là thư mục cục bộ và database chỉ 186 MB, nên các số đo thời gian không nói gì về hệ thống thật. (3) Trang checksum bản 19 không mô tả hành vi khi kiểm thất bại; thông báo `WARNING`/`ERROR` và bộ đếm `checksum_failures` là quan sát từ lab. (4) Tôi không tái hiện trường hợp chép thư mục đang chạy bằng `cp` vì kết quả của nó không tất định; mô tả ở mục 3.1 dựa vào tài liệu và mã nguồn. (5) Trang `pg_combinebackup` không ghi phiên bản đưa vào công cụ. (6) Bài không đánh giá các công cụ backup bên ngoài; chỉ các tính năng pgBackRest nêu trong README của nó được trích, Barman và WAL-G chỉ được nhắc tên. (7) `pg_checksums --check` trên bản khôi phục thử chưa được chạy trong lab.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-22-Declarative-Partitioning|REL-PG-22 PostgreSQL: declarative partitioning]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-24-TOAST-Va-Gia-Tri-Lon|REL-PG-24 PostgreSQL: TOAST và giá trị lớn]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#WAL, recovery, backup và cứu dữ liệu|WAL, recovery, backup và cứu dữ liệu]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-35-WAL-Va-Checkpoint-Tuning|REL-PG-35 WAL và checkpoint tuning: cấu trúc record, full-page write, nén WAL, đỉnh I/O]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-43-Hong-Du-Lieu-Checksum-Amcheck-Cuu-Du-Lieu|REL-PG-43 Hỏng dữ liệu: checksum, amcheck, cứu dữ liệu, pg_resetwal]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

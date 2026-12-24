@@ -456,3 +456,12 @@ SELECT TIDB_PARSE_TSO(@@tidb_current_ts);  -- trong một giao dịch: thời đ
 - **S6** — Spanner docs, *Timestamp bounds*: https://docs.cloud.google.com/spanner/docs/timestamp-bounds
 
 > Lưu ý trung thực: (1) Không lab nào trong bài được chạy; lý do và phạm vi ghi ở mục 8. (2) Các trang tài liệu CockroachDB tôi đọc là bản `stable`; công cụ đọc trả về bản lưu từ cuối tháng 10/2026, có thể chậm hơn bản v26.4 vài chi tiết. (3) Trang *Replication Controls* của CockroachDB tự mâu thuẫn về `gc.ttlseconds`: bảng biến ghi 14400 nhưng ví dụ `SHOW ZONE CONFIGURATION` in 90000; bài dùng con số trong bảng. (4) Phần Raft (bầu cử, term, vì sao leader cũ vô hại) là kiến thức nền đánh dấu ◇. (5) Công thức sàn độ trễ ở mục 6 là suy luận của người viết từ định nghĩa quorum, không phải trích từ tài liệu nào. (6) Bảng so sánh với PostgreSQL dựa trên kiến thức nền về PostgreSQL, không đối chiếu lại tài liệu PostgreSQL trong đợt này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-02-Spanner-TrueTime-Va-External-Consistency|DSQL-02 Spanner: TrueTime, commit wait và external consistency]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Partitioning và sharding|Partitioning và sharding]]:** ← [[Database-Mastery/08-Wide-Column/WC-03-Wide-Column-Phan-Tan-Token-Ring-Consistency-Repair|WC-03 Phân tán: token ring, tunable consistency và ba cơ chế sửa replica]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-14-Giao-Dich-Phan-Tan|L1-14 Giao dịch phân tán]] · [[Database-Mastery/11-Distributed-SQL/DSQL-02-Spanner-TrueTime-Va-External-Consistency|DSQL-02 Spanner: TrueTime, commit wait và external consistency]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

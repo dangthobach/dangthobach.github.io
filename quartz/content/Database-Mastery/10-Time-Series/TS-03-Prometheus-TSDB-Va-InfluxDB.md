@@ -538,3 +538,11 @@ Quan sát: 3 block, mỗi block gần 2 giờ (1h59m45s), 48 000 mẫu, 400 chun
 - **I9** — InfluxData, *InfluxDB 3 OSS GA announcement*: https://www.influxdata.com/blog/influxdata-announces-influxdb-3-oss-ga/
 
 > Lưu ý trung thực: (1) Lab chạy trên **Prometheus 2.45.3**, cũ hơn nhiều so với 3.16.0. Con số 2,6 kB mỗi series là RSS đo vài chục giây sau khi tạo series, gồm cả rác chưa được Go thu gom; nó là một phép đo, không phải hằng số, và trên 3.x có thể khác. (2) Tôi không đọc được trang định dạng index trong mã nguồn Prometheus (dịch vụ đọc trang bị giới hạn truy cập tại thời điểm đó), nên phần index dựa trên bài của Ganesh Vernekar, một maintainer của TSDB; bài viết từ 2020–2021 và có thể thiếu thay đổi sau này. (3) Bốn bài của Ganesh Vernekar và bài của PromLabs, Grafana là nguồn thứ cấp, không phải tài liệu chính thức của Prometheus. (4) Trang release notes của InfluxDB 3 Core không ghi ngày phát hành từng bản; tôi chỉ khẳng định 3.12.4 là bản đứng đầu trang. (5) Các tuyên bố về hiệu năng và "cardinality không giới hạn" của InfluxDB 3 là của nhà phát triển; tôi không kiểm chứng. (6) Bài kiến trúc I6 viết khi sản phẩm còn alpha (02/2025); chi tiết có thể đã đổi, tôi đã đối chiếu các con số 1 giây và 10 phút với trang durability hiện hành (I4). (7) Tôi không tìm thấy trong các nguồn đã mở câu trả lời rõ về việc WAL của Prometheus `fsync` ở thời điểm nào, nên bài không khẳng định. (8) Các dòng ◇ là kiến thức nền hoặc suy luận chưa đối chiếu.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/10-Time-Series/TS-02-TimescaleDB-Hypertable-Columnstore-Continuous-Aggregate|TS-02 TimescaleDB: hypertable, columnstore và continuous aggregate]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/10-Time-Series/TS-02-TimescaleDB-Hypertable-Columnstore-Continuous-Aggregate|TS-02 TimescaleDB: hypertable, columnstore và continuous aggregate]] · [[Database-Mastery/09-OLAP/OLAP-05-Nap-Du-Lieu-Materialized-View-Va-JOIN|OLAP-05 Nạp dữ liệu và materialized view: insert theo lô, MV là trigger, dictionary, JOIN, Kafka/CDC]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

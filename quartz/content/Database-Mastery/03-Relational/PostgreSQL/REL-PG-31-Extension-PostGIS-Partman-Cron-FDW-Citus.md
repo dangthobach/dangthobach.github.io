@@ -43,10 +43,14 @@ Cài extension giống thuê một nhà thầu và đưa họ chìa khoá tổng
 ## 1. Ghi chú phiên bản
 
 > [!note] Kiểm tra ngày 2026-12-24
-> - PostgreSQL **19** phát hành ngày 2026-11-19 [PG19]. Bản này có `postgres_fdw` với tuỳ chọn `import_stats` để lấy thống kê của bảng từ xa, và đổi mặc định `jit` thành tắt [PG19][FDW].
-> - **Citus 14.0** (tháng 2/2026) công bố hỗ trợ PostgreSQL 18; bài công bố không nói gì về 19 [CIT14].
-> - **pg_partman 5.x** yêu cầu PostgreSQL 14 trở lên và đã bỏ partitioning kiểu trigger [PART].
-> - Lab chạy trên 16.16 (pg_cron 1.6, pg_partman 5.0.1, PostGIS 3.4.2 theo gói Ubuntu) và 19.0 (`postgres_fdw`, `pg_trgm`). Đây không phải bản mới nhất của các extension.
+> **Server và gói của lab.** PostgreSQL **16.16**, gói `16.16-0ubuntu0.24.04.1` từ kho Ubuntu 24.04 (noble-updates/security), máy ảo 2 vCPU, chạy lại ngày 2026-12-24. Kho PGDG `apt.postgresql.org` bị chính sách mạng của môi trường lab từ chối (HTTP 403), nên **không có lab nào chạy trên PostgreSQL 19**; hành vi chỉ có ở 19 được ghi rõ "chưa chạy" và dẫn tài liệu chính thức.
+>
+> **Quy ước nguồn.** `[MÃ]` trỏ tới danh mục nguồn cuối bài (URL đã mở khi soạn lại); `[LAB]` là số đo, plan, log của lab trong bài; đoạn **Hiện tượng** là kịch bản minh hoạ; ◇ là kiến thức nền, suy luận hoặc khuyến nghị chưa có nguồn. Các phần tóm tắt, hỏi đáp và checklist nhắc lại nội dung đã dẫn nguồn ở thân bài.
+> - `jit` được tắt trong mọi lab (mặc định của 16 là bật [QRY]).
+> - Extension lấy từ cùng kho Ubuntu: pg_cron 1.6, pg_partman 5.0.1, PostGIS 3.4.2; `postgres_fdw`, `pg_trgm` đi kèm server. Đây không phải bản mới nhất của các extension.
+> - PostgreSQL **19** phát hành ngày 2026-11-19 [PG19]. `postgres_fdw` bản này có tuỳ chọn `import_stats` để lấy thống kê của bảng từ xa (**chưa chạy**) [FDW19], và `jit` đổi mặc định thành tắt [PG19].
+> - **Citus 14.0** (bài công bố ngày 2026-02-17) hỗ trợ PostgreSQL 18; bài đó không nhắc 19 [CIT14].
+> - **pg_partman** 5.0.1 yêu cầu PostgreSQL 14 trở lên và đã bỏ partitioning kiểu trigger [PART].
 
 ---
 
@@ -58,23 +62,23 @@ Cài extension giống thuê một nhà thầu và đưa họ chìa khoá tổng
 
 - **`name.control`**: metadata. Các tham số đáng nhớ: `superuser` (mặc định `true`), `trusted` (mặc định `false`), `relocatable`, `requires`, `schema` [EXT].
 - **Script** `name--1.0.sql` và các script nâng cấp `name--1.0--1.1.sql`. PostgreSQL tự nối chuỗi script và chọn đường ngắn nhất; `pg_extension_update_paths()` cho xem trước, vì một script hạ cấp có thể vô tình tạo đường tắt [EXT].
-- **Thư viện `.so`** (nếu có mã C), biên dịch riêng cho từng major.
+- **Thư viện `.so`** (nếu có mã C), biên dịch cho một major: "magic block" cho server phát hiện và từ chối thư viện biên dịch cho major khác [XF].
 
 ### 2.2 Thành viên và phụ thuộc
 
-Mọi đối tượng do script tạo ra trở thành **thành viên** của extension. Hệ quả: không `DROP` lẻ được một thành viên, còn `DROP EXTENSION` thì xoá hết [EXT]. Trong catalog, quan hệ đó là các dòng `pg_depend` có `deptype = 'e'`. PostGIS 3.4.2 trong lab của tôi có **893** thành viên.
+Mọi đối tượng do script tạo ra trở thành **thành viên** của extension. Hệ quả: không `DROP` lẻ được một thành viên, còn `DROP EXTENSION` thì xoá hết [EXT]. Trong catalog, quan hệ đó là các dòng `pg_depend` có `deptype = 'e'`. PostGIS 3.4.2 trong lab của tôi có **893** thành viên [LAB].
 
 `pg_dump` không dump từng thành viên mà chỉ ghi `CREATE EXTENSION`, nên máy đích **phải có sẵn file** của extension [EXT]. Riêng bảng cấu hình do extension tạo, nội dung chỉ được dump nếu extension đánh dấu nó bằng `pg_extension_config_dump()` [EXT]. Đây là chỗ dễ mất dữ liệu khi tự viết extension có bảng.
 
 ### 2.3 Chen vào engine: preload, hook, worker
 
-Extension chỉ thêm hàm và kiểu thì backend nạp `.so` khi gọi lần đầu. Extension cần cấp phát shared memory, đăng ký background worker hoặc gắn **hook** (planner, executor, utility) thì phải nằm trong `shared_preload_libraries`, đổi tham số này cần restart. pg_partman nói rõ điều đó cho background worker của nó [PART]. ◇ Cơ chế hook là kiến thức từ mã nguồn, không có một trang docs liệt kê đầy đủ.
+Extension chỉ thêm hàm và kiểu thì backend nạp `.so` khi gọi lần đầu. Thư viện cần **xin shared memory lúc khởi động** phải nằm trong `shared_preload_libraries` (đổi tham số này cần restart) [XF]; **background worker tĩnh** cũng đăng ký theo đường đó, còn worker động có thể khởi chạy khi server đang chạy [BGW]. pg_partman yêu cầu preload và restart cho background worker của nó [PART]. **Hook** (planner, executor, utility) là con trỏ hàm mà thư viện gán khi được nạp [PGSS]; bản thân hook không bắt buộc preload, ví dụ `auto_explain` dùng được cho một phiên bằng `LOAD` [AE].
 
-So với Java: hook gần giống Java agent can thiệp bytecode, chỉ khác là không có JVM che chắn. Một segfault trong C làm postmaster phải khởi động lại toàn bộ backend ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-20-Kien-Truc-Process-Va-Bo-Nho]]).
+So với Java (◇): hook gần giống Java agent can thiệp bytecode, chỉ khác là không có JVM che chắn. Một segfault trong C làm postmaster phải khởi động lại toàn bộ backend ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-20-Kien-Truc-Process-Va-Bo-Nho]]).
 
 ### 2.4 Ai được cài
 
-Nếu control file đặt `superuser = true` và không `trusted`, chỉ superuser cài được. Nếu `trusted = true`, user có quyền `CREATE` trên database cài được, **script chạy dưới quyền bootstrap superuser** [EXT]. Lab trên 19.0, role thường `u1`:
+Nếu control file đặt `superuser = true` và không `trusted`, chỉ superuser cài được. Nếu `trusted = true`, user có quyền `CREATE` trên database cài được, **script chạy dưới quyền bootstrap superuser** [EXT]. Lab trên 16.16, role thường `u1` (`pg_trgm.control` khai `trusted = true` [TRG]):
 
 ```text
 extdb=> create extension pg_trgm;       CREATE EXTENSION
@@ -82,13 +86,13 @@ extdb=> create extension pageinspect;   ERROR:  permission denied to create exte
 extname pg_trgm   owner: u1             similarity() owner: postgres
 ```
 
-Extension thuộc về `u1`, còn các hàm bên trong thuộc superuser.
+Extension thuộc về `u1`, còn các hàm bên trong thuộc superuser. [LAB]
 
 ---
 
 ## 3. PostGIS: lọc hai pha
 
-PostGIS thêm kiểu `geometry`/`geography`, hàm không gian, và opclass cho GiST (R-tree trên **hộp bao**; xem [[Database-Mastery/00-Hub-Database-Mastery]] để tìm bài về họ index).
+PostGIS thêm kiểu `geometry`/`geography`, hàm không gian, và opclass cho GiST (R-tree cài trên GiST, chỉ lưu **hộp bao** của hình [PGIS]; xem [[Database-Mastery/00-Hub-Database-Mastery]] để tìm bài về họ index).
 
 ![[Database-Mastery/assets/dbm-rel-pg-31-loc-hai-pha-postgis.svg]]
 
@@ -96,18 +100,18 @@ PostGIS thêm kiểu `geometry`/`geography`, hàm không gian, và opclass cho G
 
 ```text
 Bitmap Heap Scan on shop  (actual rows=22)
-  Filter: st_dwithin((g)::geography, …, '2000', true)   Rows Removed by Filter: 10
-  ->  Bitmap Index Scan on shop_g_idx1  (actual rows=32)
+  Filter: st_dwithin((g)::geography, …, '2000', true)   Rows Removed by Filter: 8
+  ->  Bitmap Index Scan on shop_g_idx1  (actual rows=30)
         Index Cond: ((g)::geography && _st_expand(…, '2000'))
 ```
 
-Toán tử `<->` cho phép GiST trả hàng theo thứ tự khoảng cách (k láng giềng gần nhất) mà không sort: lab cho `Index Scan … Order By: (g <-> …) Limit 5`, chạm 9 buffer. Lưu ý `<->` trên `geometry` 4326 sắp theo **độ**, không theo mét; một độ kinh và một độ vĩ không dài bằng nhau ngoài xích đạo.
+Toán tử `<->` cho phép GiST trả hàng theo thứ tự khoảng cách (k láng giềng gần nhất) khi nó nằm trong `ORDER BY` và một vế là hằng [KNN]: lab cho `Index Scan … Order By: (g <-> …)` dưới `Limit 5`, chạm 9 buffer [LAB]. Lưu ý: `<->` trên `geometry` 4326 sắp theo **độ**, không theo mét [LAB]; một độ kinh và một độ vĩ không dài bằng nhau: tại vĩ độ 10,77 lab đo `geography` được khoảng 109,4 km cho một độ kinh và 110,6 km cho một độ vĩ, trong khi `<->` trên `geometry` trả cùng giá trị 1 [LAB].
 
 ---
 
 ## 4. pg_partman: tự động hoá trên nền declarative partitioning
 
-pg_partman không thêm cơ chế partition mới. Nó giữ cấu hình trong bảng `part_config` và gọi DDL chuẩn đã nói ở [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-22-Declarative-Partitioning]].
+pg_partman không thêm cơ chế partition mới: nó dùng declarative partitioning có sẵn [PART] (cấu hình nằm trong bảng `part_config` [PART]), tức DDL chuẩn đã nói ở [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-22-Declarative-Partitioning]].
 
 | Thiết lập | Mặc định | Nguồn |
 |---|---|---|
@@ -119,7 +123,7 @@ pg_partman không thêm cơ chế partition mới. Nó giữ cấu hình trong b
 | `run_maintenance(p_analyze)` | `false` | [PART] |
 | BGW `interval` | 3600 giây, chỉ chạy nếu đặt `pg_partman_bgw.dbname` | [PART] |
 
-Hai mặc định hay làm người ta ngạc nhiên: đặt `retention` mà dung lượng đĩa không giảm (vì `retention_keep_table = true`), và `run_maintenance` không `ANALYZE` bảng cha.
+Hai mặc định hay làm người ta ngạc nhiên (◇ nhận xét của tôi): đặt `retention` mà dung lượng đĩa không giảm (vì `retention_keep_table = true`), và `run_maintenance` không `ANALYZE` bảng cha.
 
 ---
 
@@ -135,7 +139,7 @@ pg_cron là một background worker đọc bảng `cron.job` trong **một** dat
 
 ## 6. postgres_fdw: một client SQL nằm trong planner
 
-Foreign table không chứa dữ liệu. Khi lập plan, `postgres_fdw` quyết định phần nào **đẩy xuống** thành `Remote SQL`; phần còn lại làm tại chỗ. `EXPLAIN (VERBOSE)` là công cụ quan trọng nhất vì nó in đúng câu SQL gửi đi.
+Foreign table không chứa dữ liệu. Khi lập plan, `postgres_fdw` quyết định phần nào **đẩy xuống** thành `Remote SQL`; phần còn lại làm tại chỗ [FDW]. `EXPLAIN (VERBOSE)` là công cụ quan trọng nhất vì nó in đúng câu SQL gửi đi.
 
 - Điều kiện `WHERE` chỉ được gửi nếu dùng kiểu, toán tử, hàm built-in (hoặc của extension khai trong tuỳ chọn `extensions`) và phải `IMMUTABLE` [FDW].
 - `fetch_size` mặc định 100 hàng mỗi lượt; `batch_size` mặc định 1 hàng mỗi insert [FDW].
@@ -153,7 +157,7 @@ Citus biến một PostgreSQL thành coordinator cộng nhiều worker. Bảng p
 - Ghi nhiều node dùng 2PC, có daemon khôi phục prepared transaction và dò deadlock phân tán [CIT].
 - **Không có distributed snapshot isolation:** một câu đa shard có thể thấy một giao dịch đã commit ở node này mà chưa ở node kia [CIT].
 
-Điểm cuối là khác biệt lớn nhất so với PostgreSQL một node. So sánh với các hệ có đồng hồ toàn cục: họ Distributed SQL làm thêm TSO hoặc TrueTime chính là để có điều này.
+Điểm cuối là khác biệt lớn nhất so với PostgreSQL một node. So sánh: các hệ Distributed SQL cấp timestamp cho giao dịch bằng một cơ chế chung, như TSO của TiDB [TIDB], TrueTime của Spanner [SPAN] hay hybrid logical clock của CockroachDB [CRDB].
 
 ---
 
@@ -161,13 +165,13 @@ Citus biến một PostgreSQL thành coordinator cộng nhiều worker. Bảng p
 
 ### 8.1 Extension là một phần của engine, kể cả khi nâng cấp
 
-**Hiện tượng.** `pg_upgrade --check` dừng vì thiếu thư viện; hoặc sau khi `apt upgrade`, hàm mới không xuất hiện.
+**Hiện tượng** (kịch bản). `pg_upgrade --check` dừng với thông báo thiếu loadable library [UPGC]; hoặc sau khi `apt upgrade`, hàm mới không xuất hiện.
 
-**Nguyên nhân.** Có ba phiên bản độc lập: file `.so` trên đĩa, phiên bản SQL ghi trong `pg_extension`, và major của server. Cài gói mới chỉ đổi file; catalog chỉ đổi khi chạy `ALTER EXTENSION … UPDATE`, **ở từng database**.
+**Nguyên nhân.** Có ba phiên bản độc lập: file `.so` trên đĩa, phiên bản SQL ghi trong `pg_extension`, và major của server. Cài gói mới chỉ đổi file; catalog chỉ đổi khi chạy `ALTER EXTENSION … UPDATE` [EXT], **ở từng database**: extension được cài theo từng database, lab cài `postgis` ở `ra` thì ở `rb` `installed_version` vẫn rỗng [LAB].
 
-**Cách hệ thống xử lý và giới hạn.** Script nâng cấp được tự nối chuỗi [EXT], nhưng không có gì tự chạy chúng. Extension ra bản cho major mới chậm hơn core; bạn bị giữ lại theo extension chậm nhất.
+**Cách hệ thống xử lý và giới hạn.** Script nâng cấp được tự nối chuỗi [EXT], nhưng không có gì tự chạy chúng. ◇ Extension thường ra bản cho major mới chậm hơn core; bạn bị giữ lại theo extension chậm nhất.
 
-**Phát hiện.**
+**Phát hiện.** [LAB]
 
 ```sql
 SELECT e.extname, e.extversion AS dang_cai, a.default_version AS co_tren_dia
@@ -175,23 +179,23 @@ FROM pg_extension e JOIN pg_available_extensions a ON a.name = e.extname
 WHERE e.extversion IS DISTINCT FROM a.default_version;
 ```
 
-**Thực tế.** Lập bảng tương thích "major × extension" trước khi hẹn lịch nâng cấp ([[Database-Mastery/00-Hub-Database-Mastery]] có bài về nâng cấp khi đã đăng). Trên dịch vụ cloud, danh sách extension được phép do nhà cung cấp quyết; kiểm trước khi thiết kế phụ thuộc vào nó.
+**Thực tế** (◇ khuyến nghị). Lập bảng tương thích "major × extension" trước khi hẹn lịch nâng cấp ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-30-Nang-Cap-Va-Doi-Schema-Khong-Dung]]). Trên dịch vụ cloud, danh sách extension được phép do nhà cung cấp quyết; kiểm trước khi thiết kế phụ thuộc vào nó.
 
 ### 8.2 Cài extension là mở rộng bề mặt tấn công
 
-**Hiện tượng.** Một user thường leo quyền thông qua hàm của extension hoặc trong lúc superuser chạy `CREATE/ALTER EXTENSION`.
+**Hiện tượng** (rủi ro được docs mô tả [EXT]). Một user thường leo quyền thông qua hàm của extension hoặc trong lúc superuser chạy `CREATE/ALTER EXTENSION`.
 
 **Nguyên nhân.** Hàm SQL/PL được phân tích lúc chạy nên tên không kèm schema phụ thuộc `search_path`. Kẻ tấn công tạo sẵn hàm hoặc toán tử trùng tên, khớp kiểu tốt hơn, trong schema được tìm trước [EXT]. Script cài đặt chạy với quyền cao nên cùng lỗi đó nguy hiểm hơn.
 
-**Cách xử lý của hệ thống.** Docs yêu cầu script tự `SET search_path TO pg_catalog, pg_temp`, ghi tên schema tường minh, ép kiểu đối số chính xác [EXT]. Server không tự bảo đảm thay tác giả.
+**Cách xử lý của hệ thống.** Docs yêu cầu script tự `SET search_path TO pg_catalog, pg_temp`, ghi tên schema tường minh, ép kiểu đối số chính xác [EXT]. Đây là trách nhiệm đặt lên người viết extension [EXT].
 
-**Thực tế.** Cài extension vào schema riêng mà user thường không có `CREATE`; thu hồi `CREATE` trên schema `public` ở các database cũ ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-25-Bao-Mat]]); coi extension bên thứ ba như một dependency có mã native phải rà CVE.
+**Thực tế** (◇ khuyến nghị). Cài extension vào schema riêng mà user thường không có `CREATE`; thu hồi `CREATE` trên schema `public` ở các database cũ ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-25-Bao-Mat]]); coi extension bên thứ ba như một dependency có mã native phải rà CVE.
 
 ### 8.3 PostGIS: ba cách viết sai làm truy vấn chậm hoặc sai
 
-**Hiện tượng.** Truy vấn "cửa hàng trong 2 km" mất nửa giây, hoặc trả về **mọi** cửa hàng.
+**Hiện tượng** (kịch bản). Truy vấn "cửa hàng trong 2 km" mất nửa giây, hoặc trả về **mọi** cửa hàng.
 
-**Nguyên nhân và lab** (200.000 điểm, 16.16, PostGIS 3.4.2):
+**Nguyên nhân và lab** (200.000 điểm ngẫu nhiên, 16.16, PostGIS 3.4.2): [LAB]
 
 ```sql
 CREATE TABLE shop(id int primary key, g geometry(Point,4326));
@@ -213,19 +217,19 @@ SELECT count(*) FROM shop WHERE st_dwithin(g,
 
 | Câu | Kế hoạch | Thời gian | Kết quả |
 |---|---|---|---|
-| A | Parallel Seq Scan | 579 ms | 22 hàng |
-| B | Bitmap Index Scan, 37 buffer | 0,45 ms | 22 hàng |
+| A | Parallel Seq Scan (1 worker), 2.217 buffer | 191–241 ms (4 lần) | 22 hàng |
+| B | Bitmap Index Scan, 42 buffer | 0,25–0,42 ms | 22 hàng |
 | C | (đơn vị là **độ**) | không đo | **200.000** hàng |
 
-C không báo lỗi: 2000 ở đây là 2000 độ. Trong cùng lab, một độ vĩ đo bằng `geography` là khoảng 110,6 km. Lỗi thứ ba là index `gist(g)` không phục vụ được điều kiện trên `g::geography`: index phải trùng biểu thức.
+C không báo lỗi: với `geometry`, khoảng cách tính bằng đơn vị của hệ toạ độ [DW], nên 2000 ở đây là 2000 độ. Trong cùng lab, một độ vĩ đo bằng `geography` là khoảng 110,6 km. Lỗi thứ ba là index `gist(g)` không phục vụ được điều kiện trên `g::geography`: index phải trùng biểu thức.
 
-**Phát hiện.** `EXPLAIN` thấy `Seq Scan` với `Filter: st_distance(...)`. **Xử lý.** Dùng `ST_DWithin`; chọn `geography` cho dữ liệu toàn cầu, hoặc chiếu sang SRID đơn vị mét cho một vùng hẹp.
+**Phát hiện.** `EXPLAIN` thấy `Seq Scan` với `Filter: st_distance(...)`. **Xử lý.** Dùng `ST_DWithin`, vốn tự kèm phép so hộp bao [DW]; (◇) chọn `geography` cho dữ liệu toàn cầu, hoặc chiếu sang SRID đơn vị mét cho một vùng hẹp.
 
 ### 8.4 pg_partman và partition DEFAULT: quả mìn hẹn giờ
 
-**Hiện tượng.** Job bảo trì hỏng vài tuần không ai biết. Ứng dụng vẫn chạy vì dữ liệu rơi vào `DEFAULT`. Khi sửa job, việc tạo partition lại lỗi.
+**Hiện tượng** (kịch bản). Job bảo trì hỏng vài tuần không ai biết. Ứng dụng vẫn chạy vì dữ liệu rơi vào `DEFAULT`. Khi sửa job, việc tạo partition lại lỗi.
 
-**Nguyên nhân.** `DEFAULT` nhận mọi hàng không khớp. Tạo partition mới có khoảng trùng với hàng đang nằm trong `DEFAULT` thì ràng buộc của `DEFAULT` bị vi phạm. Lab (16.16):
+**Nguyên nhân.** `DEFAULT` nhận mọi hàng không khớp. Khi thêm partition mới, `DEFAULT` phải được kiểm để bảo đảm không chứa hàng thuộc khoảng mới [DDL]; có hàng như vậy thì lệnh lỗi [LAB]. Lab (16.16):
 
 ```sql
 CREATE TABLE ev(ts timestamptz NOT NULL, v int) PARTITION BY RANGE(ts);
@@ -237,15 +241,15 @@ CREATE TABLE ev_x PARTITION OF ev FOR VALUES FROM (/* ngày +30 */) TO (/* +31 *
 -- 23514 updated partition constraint for default partition "ev_default" would be violated by some row
 ```
 
-**Cách xử lý của hệ thống.** `check_default()` đếm hàng lạc; `partition_data_proc` chuyển dần sang partition đúng, commit sau mỗi vòng [PART]. Giới hạn: đây là di chuyển dữ liệu thật (delete và insert), sinh WAL và bloat.
+**Cách xử lý của hệ thống.** `check_default()` đếm hàng lạc; `partition_data_proc` chuyển dần sang partition đúng, commit theo lô [PART] (lab: sau khi gọi, `check_default()` về rỗng). Giới hạn: đây là di chuyển dữ liệu thật (`DELETE ... RETURNING` rồi `INSERT` qua bảng tạm) [PSQL], nên để lại dead tuple cho VACUUM dọn [VAC] và sinh WAL.
 
-**Phát hiện.** Cảnh báo khi `check_default()` khác 0 và khi partition xa nhất trong tương lai còn dưới N ngày. **Thực tế.** Coi "có hàng trong DEFAULT" là sự cố, không phải lưới an toàn.
+**Phát hiện** (◇ khuyến nghị). Cảnh báo khi `check_default()` khác 0 và khi partition xa nhất trong tương lai còn dưới N ngày. **Thực tế.** Coi "có hàng trong DEFAULT" là sự cố, không phải lưới an toàn.
 
 ### 8.5 FDW: kéo cả bảng về
 
-**Hiện tượng.** Truy vấn tổng hợp qua foreign table chậm gấp nhiều lần chạy trực tiếp.
+**Hiện tượng** (kịch bản). Truy vấn tổng hợp qua foreign table chậm gấp nhiều lần chạy trực tiếp.
 
-**Nguyên nhân và lab** (19.0, bảng `orders` 200.000 hàng ở database `ra`, gọi qua loopback):
+**Nguyên nhân và lab** (16.16, bảng `orders` 200.000 hàng ở database `ra`, gọi qua loopback): [LAB]
 
 ```sql
 EXPLAIN (VERBOSE, COSTS OFF)
@@ -256,57 +260,63 @@ WHERE created > now() - interval '1 hour' GROUP BY customer ORDER BY 2 DESC LIMI
 --                      Remote SQL: SELECT customer, created, amt FROM public.orders
 ```
 
-`now()` là `STABLE`, không phải `IMMUTABLE`, nên điều kiện thời gian ở lại phía cục bộ. Kéo theo cả aggregate cũng không đẩy được. Tương tự với hàm PL/pgSQL tự viết: `lb(amt) = 2` cho `Remote SQL: SELECT amt FROM public.orders`, 160.000 hàng bị lọc sau khi đã truyền về, 297 ms. Cùng logic viết bằng hàm **SQL** `immutable` thì planner inline thành biểu thức, đẩy được cả `count(*)`, 59 ms.
+Chỉ điều kiện dùng toán tử và hàm `IMMUTABLE` mới được gửi đi [FDW], còn `now()` thuộc loại `STABLE` [VOL], nên điều kiện thời gian ở lại phía cục bộ. Trong plan này aggregate cũng không được đẩy [LAB]. Tương tự với hàm PL/pgSQL tự viết `lb_pl(amt) = 2`: `Remote SQL: SELECT amt FROM public.orders`, 160.000 hàng bị lọc sau khi đã truyền về, 219 ms. Cùng logic viết bằng hàm **SQL** `immutable` thì `Remote SQL` thành `SELECT count(*) … WHERE ((amt / 100)::integer = 2)`, 48 ms [LAB]. Lý do: planner inline hàm SQL [INL] nên phần còn lại chỉ là toán tử built-in, loại được phép đẩy [SHIP]; cùng hàm đó thêm `SECURITY DEFINER` (không inline được) thì `Remote SQL` trở lại lấy cả bảng [LAB].
 
-Join giữa bảng cục bộ 3 hàng và `forders`:
+Join giữa bảng cục bộ 3 hàng và `forders` cho kết quả phụ thuộc vào **index ở phía xa** [LAB]:
 
-| Cấu hình | Kế hoạch | Hàng truyền về | Thời gian |
-|---|---|---|---|
-| Mặc định | Hash Join, `Remote SQL` không có `WHERE` | 200.000 | 175 ms |
-| `use_remote_estimate 'true'` | Nested Loop, `WHERE customer = $1`, 3 lần | 600 | 28 ms |
+| Index `orders(customer)` ở xa | `use_remote_estimate` | Kế hoạch | Hàng truyền về | Thời gian |
+|---|---|---|---|---|
+| Không | mặc định và `'true'` | Hash Join, `Remote SQL` không có `WHERE` | 200.000 | ~110 ms |
+| Có | mặc định (`false`) | Hash Join, như trên | 200.000 | 82 ms |
+| Có | `'true'` | Merge Join, `Remote SQL: … ORDER BY customer` | 1.801 | 1,6–1,9 ms |
 
-**Giới hạn còn lại.** `use_remote_estimate` tốn thêm vòng hỏi lúc lập plan (lab: planning 3,3 ms so với 0,2 ms). Nested loop tham số hoá với hàng vạn hàng ngoài lại thành N+1 qua mạng.
+Trên 16.16, bật `use_remote_estimate` **không** sinh Nested Loop tham số hoá `WHERE customer = $1` như bản trước của bài mô tả; không có index ở xa thì plan không đổi. Khi có index, planner lấy dòng đã sắp từ xa và Merge Join dừng sớm sau khách hàng cuối cùng cần khớp. [LAB]
 
-**Xử lý.** Tính mốc thời gian ở ứng dụng rồi truyền hằng số/tham số; `ANALYZE` foreign table (hoặc `import_stats` trên 19 [FDW]); đưa phần tổng hợp thành view ở phía xa.
+**Giới hạn còn lại.** `use_remote_estimate` hỏi server xa lúc lập plan [FDW] (lab: planning 0,3–0,9 ms). ◇ Nếu planner chọn nested loop tham số hoá với hàng vạn hàng ngoài thì thành N+1 qua mạng.
+
+**Xử lý** (◇ khuyến nghị). Tính mốc thời gian ở ứng dụng rồi truyền hằng số/tham số; `ANALYZE` foreign table (trên 19 có `import_stats` [FDW19], chưa chạy); đánh index cột join ở phía xa; đưa phần tổng hợp thành view ở phía xa.
 
 ### 8.6 FDW: COMMIT không nguyên tử
 
-**Hiện tượng.** Ứng dụng nhận lỗi khi `COMMIT`, retry, và phát hiện một nửa dữ liệu đã nằm đó.
+**Hiện tượng** (kịch bản). Ứng dụng nhận lỗi khi `COMMIT`, retry, và phát hiện một nửa dữ liệu đã nằm đó.
 
-**Nguyên nhân.** Không có pha prepare [FDW]. Ở thời điểm commit cục bộ, `postgres_fdw` gửi `COMMIT TRANSACTION` **lần lượt** tới từng kết nối từ xa.
+**Nguyên nhân.** Không có pha prepare [FDW]. Ở bước pre-commit cục bộ, `postgres_fdw` duyệt bảng băm kết nối và gửi `COMMIT TRANSACTION` **lần lượt** tới từng kết nối (trừ khi bật `parallel_commit`) [CONN].
 
 ![[Database-Mastery/assets/dbm-rel-pg-31-fdw-commit-khong-nguyen-tu.svg]]
 
-**Lab** (19.0): hai database `ra`, `rb`, mỗi bên một bảng `t(id, unique(id) deferrable initially deferred)` để lỗi chỉ nổ lúc commit.
+**Lab** (16.16): hai database `ra`, `rb`, mỗi bên một bảng `t(id, unique(id) deferrable initially deferred)` để lỗi chỉ nổ lúc commit. [LAB]
 
 ```sql
 BEGIN; INSERT INTO ta VALUES (1,'x'); INSERT INTO tb VALUES (1,'x'),(1,'y'); COMMIT;
 -- ERROR: duplicate key …  CONTEXT: remote SQL command: COMMIT TRANSACTION
--- đếm: ta = 1, tb = 0      <- giao dịch "thất bại" nhưng ta đã ghi
+-- đếm: ta = 0, tb = 0      <- lần này bên lỗi được commit trước, nên không còn gì
+BEGIN; INSERT INTO tb VALUES (2,'x'); INSERT INTO ta VALUES (2,'x'),(2,'y'); COMMIT;
+-- ERROR: duplicate key …
+-- đếm: ta = 0, tb = 1      <- giao dịch "thất bại" nhưng tb đã ghi
 BEGIN; INSERT INTO ta VALUES (9,'x'); PREPARE TRANSACTION 'g1';
 -- ERROR: cannot PREPARE a transaction that has operated on postgres_fdw foreign tables
 ```
 
-Khi đảo vai (bên `ta` vi phạm), bên `tb` không được commit: thứ tự gửi `COMMIT` không theo thứ tự câu lệnh, nên đừng thiết kế dựa vào nó.
+Cả 4 lần thử đều cho cùng kết quả: kết nối tới `rb` được commit trước, bất kể thứ tự câu lệnh. Mã nguồn lấy thứ tự từ việc duyệt bảng băm [CONN], nên đừng thiết kế dựa vào nó.
 
-**Giới hạn và xử lý.** Chỉ ghi vào **một** server mỗi giao dịch; nếu phải ghi hai nơi, dùng outbox cùng tiêu thụ idempotent thay vì FDW ([[Database-Mastery/00-Hub-Database-Mastery]], bài giao dịch phân tán L1-14).
+**Giới hạn và xử lý** (◇ khuyến nghị). Chỉ ghi vào **một** server mỗi giao dịch; nếu phải ghi hai nơi, dùng outbox cùng tiêu thụ idempotent thay vì FDW ([[Database-Mastery/00-Hub-Database-Mastery]], bài giao dịch phân tán L1-14).
 
 ### 8.7 pg_cron thất bại trong im lặng
 
-**Hiện tượng.** Job dọn dữ liệu đã lỗi cả tháng; hoặc job "mỗi phút" thực chất chạy liên tục.
+**Hiện tượng** (kịch bản). Job dọn dữ liệu đã lỗi cả tháng; hoặc job "mỗi phút" thực chất chạy liên tục.
 
-**Nguyên nhân.** Lỗi chỉ được ghi vào `cron.job_run_details` và log server; không ai nhận ngoại lệ. Job chậm hơn chu kỳ thì bị xếp hàng nối đuôi [CRON].
+**Nguyên nhân.** Trạng thái chạy được ghi vào `cron.job_run_details` [CRON]; job chạy trên kết nối hoặc worker riêng của pg_cron [CRON], nên lỗi không trả về phiên nào của ứng dụng. Job chậm hơn chu kỳ thì bị xếp hàng nối đuôi [CRON].
 
-**Lab** (16.16, `shared_preload_libraries=pg_cron`):
+**Lab** (16.16, `shared_preload_libraries=pg_cron`): [LAB]
 
 ```sql
 SELECT cron.schedule('slow','1 second','select pg_sleep(3)');
 SELECT cron.schedule('bad','2 seconds','select 1/0');
 ```
 
-Kết quả: `slow` chạy 39,16→42,17, rồi 42,17→45,18, rồi 45,18→48,18: không chồng lấn, lần sau bắt đầu vài mili-giây sau lần trước. `bad` cho `failed`, `ERROR: division by zero` đều đặn mỗi 2 giây và không có gì khác xảy ra.
+Kết quả [LAB]: `slow` chạy 47,16→50,17, rồi 50,17→53,17, rồi 53,18→56,18 (giây): không chồng lấn, lần sau bắt đầu vài mili-giây sau lần trước. `bad` cho `failed`, `ERROR: division by zero` đều đặn mỗi 2 giây và không có gì khác xảy ra.
 
-**Phát hiện.**
+**Phát hiện.** [LAB]
 
 ```sql
 SELECT j.jobname, max(d.end_time) FILTER (WHERE d.status='succeeded') AS ok_cuoi,
@@ -315,25 +325,25 @@ FROM cron.job j LEFT JOIN cron.job_run_details d USING (jobid)
 GROUP BY 1;
 ```
 
-**Thực tế.** Cảnh báo theo "lần thành công cuối quá cũ"; tự lên lịch dọn `job_run_details`; job xoá lớn thì xoá theo lô.
+**Thực tế** (◇ khuyến nghị). Cảnh báo theo "lần thành công cuối quá cũ"; tự lên lịch dọn `job_run_details`; job xoá lớn thì xoá theo lô.
 
 ### 8.8 Citus: cột phân phối quyết định gần như mọi thứ
 
-**Hiện tượng.** Sau khi phân mảnh, một số truy vấn chậm hơn một node, một số không chạy, khoá chính cũ không tạo được.
+**Hiện tượng** (kịch bản). Sau khi phân mảnh, một số truy vấn chậm hơn một node, một số không chạy, khoá chính cũ không tạo được.
 
-**Nguyên nhân.** Truy vấn không lọc theo distribution column phải fan-out ra mọi shard. Join hai bảng không cùng cột phân phối cần repartition dữ liệu giữa các node; GUC `citus.enable_single_hash_repartition_joins` mặc định tắt, khi đó cả hai bảng bị chia lại [CIT]. ◇ Ràng buộc PK/UNIQUE phải chứa distribution column là hệ quả của việc index nằm riêng trên từng shard; tôi không mở được trang docs nói câu này.
+**Nguyên nhân.** Truy vấn không lọc theo distribution column không đi được đường router một node, phải chạy đa shard [CIT]. Join hai bảng không cùng cột phân phối cần repartition dữ liệu giữa các node; GUC `citus.enable_single_hash_repartition_joins` mặc định tắt, khi đó cả hai bảng bị chia lại [CIT]. Unique index trên bảng phân tán phải chứa distribution column: mã Citus 14.0 báo `creating unique indexes on non-partition columns is currently unsupported` [CITIDX].
 
-**Thực tế.** Với SaaS nhiều tenant, `tenant_id` thường là cột phân phối, nhưng một tenant khổng lồ vẫn là hotspot. Kiểm mọi truy vấn nóng có lọc theo cột đó trước khi di chuyển. Báo cáo cần ảnh chụp nhất quán toàn cục không nên dựa vào truy vấn đa shard [CIT]. **Tôi chưa chạy lab Citus** (sandbox không có gói cài).
+**Thực tế** (◇ trừ chỗ có nguồn). Với SaaS nhiều tenant, `tenant_id` thường là cột phân phối, nhưng một tenant khổng lồ vẫn là hotspot. Kiểm mọi truy vấn nóng có lọc theo cột đó trước khi di chuyển. Báo cáo cần ảnh chụp nhất quán toàn cục không nên dựa vào truy vấn đa shard [CIT]. **Tôi chưa chạy lab Citus** (sandbox không có gói cài).
 
 ---
 
 ## 9. Hiểu lầm thường gặp
 
 > [!question]- "Extension chỉ là một đống hàm SQL, vô hại"
-> Nhiều extension có mã C chạy trong backend, một số gắn hook vào mọi truy vấn.
+> Extension có mã C chạy trong backend, một số gắn hook vào đường đi của mọi truy vấn, như `pg_stat_statements` [PGSS].
 
 > [!question]- "`apt upgrade` là extension đã được nâng"
-> Chỉ file được thay. Catalog cần `ALTER EXTENSION … UPDATE` trong từng database.
+> Chỉ file được thay. Catalog cần `ALTER EXTENSION … UPDATE` [EXT] trong từng database.
 
 > [!question]- "`trusted` nghĩa là extension an toàn tuyệt đối"
 > Nó chỉ nghĩa là người có quyền `CREATE` được phép cài, script vẫn chạy dưới superuser [EXT].
@@ -342,7 +352,7 @@ GROUP BY 1;
 > Mặc định `retention_keep_table = true`, partition chỉ bị detach [PART].
 
 > [!question]- "FDW là cách join hai database như một"
-> Không chung snapshot, không 2PC, và điều kiện không đẩy được thì dữ liệu đi qua mạng.
+> Không 2PC, điều kiện không đẩy được thì dữ liệu đi qua mạng [FDW]; snapshot nhất quán chỉ được bảo đảm trong phạm vi từng server từ xa [FDW].
 
 ---
 
@@ -381,22 +391,66 @@ GROUP BY 1;
 | Khẳng định | Nguồn |
 |---|---|
 | Control file, script nâng cấp, thành viên, dump, config table, bảo mật `search_path`, trusted | EXT |
-| Đẩy điều kiện, `IMMUTABLE`, mặc định fetch/batch/remote estimate/async, isolation từ xa, không 2PC, `import_stats` | FDW |
+| `pg_trgm` là trusted extension | TRG |
+| Magic block, shared memory, background worker, hook, `LOAD` | XF, BGW, PGSS, AE |
+| Kiểm thư viện khi `pg_upgrade` | UPGC |
+| Inline và đẩy hàm qua FDW | INL, SHIP |
+| R-tree trên hộp bao | PGIS |
+| `partition_data_proc` xoá và chèn; dead tuple | PSQL, VAC |
+| Unique index trên bảng phân tán | CITIDX |
+| TSO, HLC, TrueTime | TIDB, CRDB, SPAN |
+| Đẩy điều kiện, `IMMUTABLE`, mặc định fetch/batch/remote estimate/async, isolation từ xa, không 2PC, `search_path`/`TimeZone` phiên xa | FDW |
+| `import_stats` (19) | FDW19 |
+| Cách gửi `COMMIT` tới các kết nối | CONN |
+| `STABLE` cho họ hàm thời gian | VOL |
+| Kiểm partition `DEFAULT` khi thêm partition | DDL |
 | Mặc định pg_partman, BGW, check_default, partition_data_proc | PART |
 | pg_cron: database, múi giờ, không chồng instance, standby, job_run_details | CRON |
 | `ST_DWithin` dùng index, đơn vị | DW |
+| `<->` và GiST | KNN |
 | Citus: router, co-location, 2PC, không có distributed snapshot isolation, repartition | CIT |
 | Citus 14 hỗ trợ PG18 | CIT14 |
-| PostgreSQL 19: ngày phát hành, thay đổi | PG19 |
-| Số đo, plan, hành vi commit, cron, default partition | Lab của tôi ngày 2026-12-24 (16.16, 19.0) |
+| PostgreSQL 19: ngày phát hành, `jit` | PG19 |
+| Mặc định `jit` của 16 | QRY |
+| Số đo, plan, hành vi commit, cron, default partition | LAB: lab của tôi, 2026-12-24, PostgreSQL 16.16 (gói Ubuntu), không có URL |
 
-- **EXT** — https://www.postgresql.org/docs/19/extend-extensions.html
-- **FDW** — https://www.postgresql.org/docs/19/postgres-fdw.html
+- **EXT** — https://www.postgresql.org/docs/16/extend-extensions.html
+- **XF** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/xfunc.sgml (magic block; Shared Memory and LWLocks)
+- **BGW** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/bgworker.sgml
+- **AE** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/auto-explain.sgml
+- **PGSS** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/contrib/pg_stat_statements/pg_stat_statements.c
+- **UPGC** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/src/bin/pg_upgrade/function.c
+- **INL** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/src/backend/optimizer/util/clauses.c
+- **SHIP** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/contrib/postgres_fdw/shippable.c
+- **VAC** — https://raw.githubusercontent.com/postgres/postgres/REL_16_16/doc/src/sgml/maintenance.sgml
+- **PGIS** — https://raw.githubusercontent.com/postgis/postgis/3.4.2/doc/using_postgis_dataman.xml
+- **PSQL** — https://raw.githubusercontent.com/pgpartman/pg_partman/v5.0.1/sql/functions/partition_data_time.sql
+- **CITIDX** — https://raw.githubusercontent.com/citusdata/citus/v14.0.0/src/backend/distributed/commands/index.c
+- **TIDB** — https://raw.githubusercontent.com/pingcap/docs/master/tso.md
+- **CRDB** — https://raw.githubusercontent.com/cockroachdb/cockroach/master/docs/design.md (tài liệu thiết kế)
+- **SPAN** — https://docs.cloud.google.com/spanner/docs/true-time-external-consistency
+- **TRG** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/contrib/pg_trgm/pg_trgm.control
+- **FDW** — https://www.postgresql.org/docs/16/postgres-fdw.html
+- **FDW19** — https://www.postgresql.org/docs/19/postgres-fdw.html
+- **CONN** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/contrib/postgres_fdw/connection.c
+- **VOL** — https://www.postgresql.org/docs/16/xfunc-volatility.html
+- **DDL** — https://www.postgresql.org/docs/16/ddl-partitioning.html
+- **QRY** — https://www.postgresql.org/docs/16/runtime-config-query.html
 - **PG19** — https://www.postgresql.org/docs/19/release-19.html
-- **PART** — https://raw.githubusercontent.com/pgpartman/pg_partman/master/doc/pg_partman.md
-- **CRON** — https://raw.githubusercontent.com/citusdata/pg_cron/main/README.md
-- **DW** — https://postgis.net/docs/manual-3.6/ST_DWithin.html
+- **PART** — https://raw.githubusercontent.com/pgpartman/pg_partman/v5.0.1/doc/pg_partman.md
+- **CRON** — https://raw.githubusercontent.com/citusdata/pg_cron/v1.6.2/README.md
+- **DW** — https://postgis.net/docs/manual-3.4/ST_DWithin.html
+- **KNN** — https://postgis.net/docs/manual-3.4/geometry_distance_knn.html
 - **CIT** — https://raw.githubusercontent.com/citusdata/citus/main/src/backend/distributed/README.md
 - **CIT14** — https://www.citusdata.com/blog/2026/02/17/distribute-postgresql-18-with-citus-14/
 
-> Lưu ý trung thực: (1) Citus không được chạy thử; phần Citus dựa trên README kỹ thuật (chỉ đọc được phần đầu) và bài công bố. (2) ◇ Cơ chế hook và ràng buộc PK/UNIQUE của Citus là kiến thức nền. (3) Thứ tự `postgres_fdw` commit các kết nối được suy ra từ hai lần thử; tôi không đọc mã nguồn để xác định quy tắc. (4) Thời gian đo trên máy ảo 2 CPU, cache nóng, một lần chạy; chỉ nên đọc theo bậc độ lớn.
+> Lưu ý trung thực: (1) Citus không được chạy thử; phần Citus dựa trên README kỹ thuật, bài công bố và mã nguồn 14.0. (2) Mọi điểm ◇ là kiến thức nền, suy luận hoặc khuyến nghị chưa có nguồn. (3) Không có lab nào chạy trên PostgreSQL 19. (4) Thời gian đo trên máy ảo 2 vCPU, cache nóng, ít lần lặp; chỉ nên đọc theo bậc độ lớn.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-30-Nang-Cap-Va-Doi-Schema-Khong-Dung|REL-PG-30 PostgreSQL: nâng cấp phiên bản và đổi schema không dừng]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-32-Thong-Ke-Va-Uoc-Luong-Nang-Cao|REL-PG-32 Thống kê và ước lượng nâng cao: lấy mẫu, extended statistics, data skew, generic và custom plan]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lập trình trong database|Lập trình trong database]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-46-Mo-Rong-PostgreSQL-Type-Operator-Index-AM-Worker-JIT|REL-PG-46 Mở rộng PostgreSQL: type, operator, index AM, background worker, JIT]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-14-Stored-Procedure-Function-Trigger-Event-View|REL-MY-14 Procedure, function, trigger, event, view]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

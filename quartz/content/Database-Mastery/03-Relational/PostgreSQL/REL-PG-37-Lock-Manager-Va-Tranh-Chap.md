@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, postgresql, lock-manager, fast-path, lwlock, subtransaction, slru, multixact, contention, learning]
@@ -44,7 +44,7 @@ Một toà nhà có sổ đăng ký phòng ở quầy lễ tân (bảng khoá ch
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - Bản đang hỗ trợ: 19.0, 18.7, 17.12, 16.16, 15.20. [S1] **Lab chạy trên 16.16**; mọi thứ của 17–19 dưới đây **chưa chạy**.
-> - **17:** kích thước các SLRU cache cấu hình được (`subtransaction_buffers`, `multixact_offset_buffers`, `multixact_member_buffers`, ...); riêng `subtransaction_buffers` tự co giãn theo `shared_buffers`. [S8]
+> - **17:** kích thước các SLRU cache cấu hình được (`subtransaction_buffers`, `multixact_offset_buffers`, `multixact_member_buffers`, ...); `subtransaction_buffers`, `transaction_buffers` và `commit_timestamp_buffers` mặc định tự co giãn theo `shared_buffers`. [S8]
 > - **18:** số slot fast path không còn cố định 16 mà tính theo `max_locks_per_transaction`; theo commit, mỗi relation băm vào một nhóm 16 slot, tối đa 1024 nhóm. [S9]
 > - **19:** `max_locks_per_transaction` mặc định đổi từ 64 sang 128; multixact members thành 64-bit; thêm view `pg_stat_lock`; `log_lock_waits` bật mặc định; một số wait event liên quan buffer đổi tên. [S10]
 
@@ -61,9 +61,9 @@ Một toà nhà có sổ đăng ký phòng ở quầy lễ tân (bảng khoá ch
 
 ### 2.1 Bảng khoá chung
 
-Mỗi đối tượng khoá được định danh bằng `LOCKTAG`. Bảng khoá chia thành **16 partition** theo hash của tag, mỗi partition một LWLock; phát hiện deadlock phải khoá **tất cả** partition theo thứ tự. [S2][S3] Mỗi đối tượng có một bản ghi LOCK, mỗi cặp (đối tượng, backend) một PROCLOCK kèm hàng đợi PGPROC đang chờ. [S2] Vì toàn bộ nằm trong shared memory cấp phát lúc khởi động, số khoá bị giới hạn bởi `max_locks_per_transaction × (max_connections + ...)`; tràn thì lỗi `out of shared memory` ◇.
+Mỗi đối tượng khoá được định danh bằng `LOCKTAG`. Bảng khoá chia thành **16 partition** theo hash của tag, mỗi partition một LWLock; phát hiện deadlock phải khoá **tất cả** partition theo thứ tự. [S2][S3] Mỗi đối tượng có một bản ghi LOCK, mỗi cặp (đối tượng, backend) một PROCLOCK kèm hàng đợi PGPROC đang chờ. [S2] Vì toàn bộ nằm trong shared memory cấp phát lúc khởi động, số khoá bị giới hạn bởi `max_locks_per_transaction × (max_connections + ...)`; tràn thì lỗi `out of shared memory` [S3][S16].
 
-Deadlock detector không chạy liên tục: một backend chờ quá `deadlock_timeout` (mặc định 1 s ◇) mới kiểm tra đồ thị chờ. Ngoài cạnh "cứng" (chờ người đang giữ) còn cạnh "mềm" (chờ người đứng trước trong hàng), và detector có thể **đảo thứ tự hàng đợi** để gỡ thay vì huỷ giao dịch. [S2]
+Deadlock detector không chạy liên tục: một backend chờ quá `deadlock_timeout` (mặc định 1 s [S16]) mới kiểm tra đồ thị chờ. Ngoài cạnh "cứng" (chờ người đang giữ) còn cạnh "mềm" (chờ người đứng trước trong hàng), và detector có thể **đảo thứ tự hàng đợi** để gỡ thay vì huỷ giao dịch. [S2]
 
 ### 2.2 Tám mức khoá bảng
 
@@ -134,7 +134,7 @@ Lab: ba session cùng `UPDATE` một hàng (`w1` giữ, `w2`, `w3` chờ):
 
 `xmax` chỉ chứa một ID. Khi có hai người khoá trở lên, PostgreSQL thay bằng một **MultiXactId**, trỏ tới mảng thành viên gồm xid và mức khoá; thành viên có thể gồm cả một người update. Khoá được gán cho đúng **subtransaction** đã lấy nó. Vì có thể chứa update, dữ liệu `pg_multixact` phải sống qua crash và chỉ bị cắt sau khi VACUUM đã xử lý. [S6]
 
-Lưu trữ gồm hai SLRU: `offsets` (MultiXactId → vị trí) và `members` (danh sách). Bản 16 chỉ có 8 buffer cho offsets và 16 cho members. [S7] MultiXact là bất biến: thêm một người khoá nghĩa là tạo multixact **mới** chứa toàn bộ thành viên cũ cộng người mới ◇, nên n người lần lượt khoá một hàng tốn tổng cỡ O(n²) entry thành viên.
+Lưu trữ gồm hai SLRU: `offsets` (MultiXactId → vị trí) và `members` (danh sách). Bản 16 chỉ có 8 buffer cho offsets và 16 cho members. [S7] MultiXact là bất biến: thêm một người khoá nghĩa là tạo multixact **mới** chứa toàn bộ thành viên cũ cộng người mới [S17], nên n người lần lượt khoá một hàng tốn tổng cỡ O(n²) entry thành viên.
 
 Lab với foreign key:
 
@@ -200,7 +200,7 @@ Bọc trong vòng retry có backoff. Kiểm tra giao dịch dài trước khi ch
 
 **Cơ chế.** `SAVEPOINT` và khối `EXCEPTION` của PL/pgSQL tạo subtransaction; chỉ subtransaction **có ghi** mới nhận subxid, và cha trực tiếp của mỗi subxid được ghi vào `pg_subtrans`. [S11] Mỗi backend quảng bá tối đa 64 subxid đang mở trong shared memory [S11][S12]; vượt quá thì đánh dấu *overflowed*, và backend khác không còn suy được từ snapshot xid nào đang chạy, phải tra `pg_subtrans` để tìm xid cấp cao nhất. [S12]
 
-Một trang `pg_subtrans` chứa 8192 / 4 = 2 048 xid [S13]; bản 16 có 32 buffer [S14], tức phủ 65 536 xid. Giao dịch dài giữ mốc xmin cũ, khoảng xid phải tra rộng ra; vượt cửa sổ đó thì mỗi lần tra là một lần đọc ngoài cache kèm LWLock exclusive ◇.
+Một trang `pg_subtrans` chứa 8192 / 4 = 2 048 xid [S13]; bản 16 có 32 buffer [S14], tức phủ 65 536 xid. Giao dịch dài giữ mốc xmin cũ, khoảng xid phải tra rộng ra; vượt cửa sổ đó thì mỗi lần tra là một lần đọc ngoài cache kèm LWLock exclusive [S18].
 
 **Đo (lab).** Một giao dịch giữ N savepoint có ghi rồi ngủ; 8 client chạy song song `SAVEPOINT; UPDATE; SELECT 101 hàng` trong 15 s:
 
@@ -211,9 +211,9 @@ Một trang `pg_subtrans` chứa 8192 / 4 = 2 048 xid [S13]; bản 16 có 32 buf
 
 Chỉ khác số savepoint của **một** giao dịch đang ngủ. (Hai lượt chạy nối tiếp trên cùng bảng nên TPS có thể chịu thêm ảnh hưởng khác; chênh lệch ở `pg_stat_slru` mới là bằng chứng chính.)
 
-**Phát hiện.** `SELECT * FROM pg_stat_slru WHERE name = 'Subtrans'` (bản 16; tên nhãn đổi ở 17 ◇). Tìm thủ phạm: giao dịch có `xact_start` cũ; bản 16 có thể dùng `pg_stat_get_backend_subxact()` để xem số subxid và cờ overflow ◇.
+**Phát hiện.** `SELECT * FROM pg_stat_slru WHERE name = 'Subtrans'` (bản 16; từ 17 nhãn đổi thành `subtransaction`, các nhãn multixact thành `multixact_offset`, `multixact_member` [S19]). Tìm thủ phạm: giao dịch có `xact_start` cũ; bản 16 có thể dùng `pg_stat_get_backend_subxact()` để xem số subxid và cờ overflow [S20].
 
-**Xử lý.** Không dùng savepoint cho từng hàng trong batch (dùng `ON CONFLICT`, kiểm tra trước, hoặc chia batch thành nhiều giao dịch); cẩn thận tuỳ chọn tự tạo savepoint của driver/ORM ◇; đặt `idle_in_transaction_session_timeout` và `transaction_timeout` (17+ ◇); trên 17+ tăng `subtransaction_buffers`. [S8] **Giới hạn:** tăng buffer chỉ đẩy ngưỡng ra, không bỏ được việc tra cứu.
+**Xử lý.** Không dùng savepoint cho từng hàng trong batch (dùng `ON CONFLICT`, kiểm tra trước, hoặc chia batch thành nhiều giao dịch); cẩn thận tuỳ chọn tự tạo savepoint của driver/ORM (pgJDBC `autosave=always` đặt savepoint trước mỗi câu, mặc định là `never` [S21]); đặt `idle_in_transaction_session_timeout` và `transaction_timeout` (từ 17 [S8]); trên 17+ tăng `subtransaction_buffers`. [S8] **Giới hạn:** tăng buffer chỉ đẩy ngưỡng ra, không bỏ được việc tra cứu.
 
 ### 6.4 MultiXact trên hàng "nóng"
 
@@ -229,7 +229,7 @@ Chỉ khác số savepoint của **một** giao dịch đang ngủ. (Hai lượt
 
 **Hiện tượng.** Cập nhật bộ đếm số dư/tồn kho: thêm client không tăng throughput, độ trễ tăng tuyến tính.
 
-**Cơ chế.** Throughput tối đa của một hàng ≈ 1 / thời gian **giữ** khoá, tính từ `UPDATE` tới `COMMIT` gồm cả fsync và mọi round trip giữa chúng. Giữ 5 ms thì trần 200 giao dịch/s dù máy có bao nhiêu core. Khi người giữ commit, người chờ (`READ COMMITTED`) phải đọc phiên bản mới nhất và đánh giá lại điều kiện ◇.
+**Cơ chế.** Throughput tối đa của một hàng ≈ 1 / thời gian **giữ** khoá, tính từ `UPDATE` tới `COMMIT` gồm cả fsync và mọi round trip giữa chúng. Giữ 5 ms thì trần 200 giao dịch/s dù máy có bao nhiêu core. Khi người giữ commit, người chờ (`READ COMMITTED`) phải đọc phiên bản mới nhất và đánh giá lại điều kiện [S22].
 
 **Phát hiện.** Nhiều `Lock:transactionid` và `Lock:tuple` trỏ về cùng một bảng.
 
@@ -343,6 +343,13 @@ psql -c "select blks_hit, blks_read from pg_stat_slru where name='Subtrans'"
 | Subxid, `pg_subtrans`, 64 | S11 |
 | 2 048 xid mỗi trang; 32 buffer | S13, S14 |
 | Tên wait event | S15 |
+| `max_locks_per_transaction`, `deadlock_timeout` | S16 |
+| Thêm thành viên nghĩa là tạo multixact mới | S17 |
+| Đọc SLRU ngoài buffer lấy LWLock exclusive | S18 |
+| Tên nhãn `pg_stat_slru` | S19 |
+| `pg_stat_get_backend_subxact` | S20 |
+| `autosave` của pgJDBC | S21 |
+| Đánh giá lại điều kiện ở `READ COMMITTED` | S22 |
 
 - **S1** — https://www.postgresql.org/support/versioning/
 - **S2** — lmgr README (16): https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/storage/lmgr/README
@@ -352,19 +359,35 @@ psql -c "select blks_hit, blks_read from pg_stat_slru where name='Subtrans'"
 - **S6** — README.tuplock: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/heap/README.tuplock
 - **S7** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/include/access/multixact.h
 - **S8** — https://www.postgresql.org/docs/17/release-17.html
-- **S9** — commit fast-path slots: https://www.postgresql.org/message-id/E1ss4gX-000IvX-63@gemulon.postgresql.org
+- **S9** — commit fast-path slots: https://www.postgresql.org/message-id/E1ss4gX-000IvX-63@gemulon.postgresql.org ; release notes 18: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/release-18.sgml ; https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/storage/lmgr/lock.c
 - **S10** — https://www.postgresql.org/docs/release/19.0/ (đọc phần đầu trang)
 - **S11** — https://www.postgresql.org/docs/current/subxacts.html
 - **S12** — `proc.h` (chú thích về cache subxid): như S5
 - **S13** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/transam/subtrans.c
 - **S14** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/include/access/subtrans.h
 - **S15** — https://www.postgresql.org/docs/current/monitoring-stats.html (đọc phần đầu trang)
+- **S16** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/config.sgml
+- **S17** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/transam/multixact.c
+- **S18** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/transam/slru.c
+- **S19** — https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/src/include/utils/pgstat_internal.h (đối chiếu với cùng file ở https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/)
+- **S20** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/monitoring.sgml
+- **S21** — https://raw.githubusercontent.com/pgjdbc/pgjdbc/REL42.7.15/pgjdbc/src/main/java/org/postgresql/PGProperty.java
+- **S22** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/mvcc.sgml
 
 > [!warning] Lưu ý trung thực
-> Điểm ◇ chưa đối chiếu: lỗi `out of shared memory` và công thức giới hạn; `deadlock_timeout` 1 s; multixact bất biến và chi phí O(n²); chi phí LWLock exclusive khi đọc SLRU ngoài cache; đổi nhãn `pg_stat_slru` ở 17; `pg_stat_get_backend_subxact`; savepoint tự động của driver; `transaction_timeout`; đánh giá lại điều kiện ở `READ COMMITTED`. Việc bản 18 đã chứa commit fast path được suy từ ngày commit (2024-09) và release notes 18; trang commit không ghi số phiên bản.
+> Đợt soát ngày 2026-12-24 đã đối chiếu các điểm từng đánh dấu chưa kiểm chứng bằng tài liệu và mã nguồn. Chi phí O(n²) là phép cộng suy từ việc mỗi lần thêm thành viên tạo multixact mới, không phải số đo. Release notes 18 xác nhận bản 18 có thay đổi fast path.
 
 ---
 
 ## Đọc thêm từ nguồn chuyên gia (mở ngày 2026-12-24)
 
-- **CYBERTEC, *Subtransactions and performance in PostgreSQL* (đăng 2020-03-11, cập nhật 2023-01-24; benchmark trên PostgreSQL 12)** — https://www.cybertec-postgresql.com/en/subtransactions-and-performance-in-postgresql/ . Trong benchmark của họ, tăng từ 60 lên 90 savepoint mỗi giao dịch làm TPS giảm khoảng 60%. Bài cũng xác nhận hai điểm mục 6.3 đánh dấu ◇: JDBC `autosave=always` bọc từng câu lệnh bằng savepoint, và từ PostgreSQL 16 có `pg_stat_get_backend_subxact()` để xem số subxid và trạng thái overflow (`pg_stat_slru` có từ bản 13). Một nguồn subtransaction ẩn đáng tìm: function có khối `EXCEPTION` được gọi theo từng hàng, ví dụ từ trigger.
+- **CYBERTEC, *Subtransactions and performance in PostgreSQL* (đăng 2020-03-11, cập nhật 2023-01-24; benchmark trên PostgreSQL 12)** — https://www.cybertec-postgresql.com/en/subtransactions-and-performance-in-postgresql/ . Trong benchmark của họ, tăng từ 60 lên 90 savepoint mỗi giao dịch làm TPS giảm khoảng 60%. Bài cũng nêu hai điểm khớp với mục 6.3: JDBC `autosave=always` bọc từng câu lệnh bằng savepoint, và từ PostgreSQL 16 có `pg_stat_get_backend_subxact()` để xem số subxid và trạng thái overflow (`pg_stat_slru` có từ bản 13). Một nguồn subtransaction ẩn đáng tìm: function có khối `EXCEPTION` được gọi theo từng hàng, ví dụ từ trigger.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-36-Index-Nang-Cao-GIN-GiST-SPGiST-BRIN|REL-PG-36 Index nâng cao: GIN, GiST, SP-GiST, BRIN, partial, expression, covering]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-38-Bloat-Va-Rebuild-Online|REL-PG-38 Bloat và rebuild online: đo, REINDEX CONCURRENTLY, pg_repack]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch, MVCC và khoá|Giao dịch, MVCC và khoá]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-12-Thuat-Toan-Dieu-Khien-Dong-Thoi|L1-12 Thuật toán điều khiển đồng thời: 2PL, T/O, OCC, MVCC và SSI]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-34-Autovacuum-Chuyen-Sau-Freeze-Wraparound|REL-PG-34 Autovacuum chuyên sâu: lập lịch, ngân sách I/O, freeze, XID và multixact wraparound]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

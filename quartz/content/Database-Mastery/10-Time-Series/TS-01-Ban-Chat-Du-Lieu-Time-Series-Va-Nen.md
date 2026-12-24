@@ -500,7 +500,7 @@ Ba việc nên tự thử thêm: (1) thay `round(..., 1)` ở C4 bằng số ngu
 ## 🔗 Chuỗi tri thức liên quan
 
 - Hub và bản đồ: [[Database-Mastery/00-Hub-Database-Mastery]] · [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database]]
-- Các bài tiếp theo của track Time-series (dự kiến): TS-02 TimescaleDB · TS-03 Prometheus TSDB và InfluxDB
+- Các bài tiếp theo của track Time-series: [[Database-Mastery/10-Time-Series/TS-02-TimescaleDB-Hypertable-Columnstore-Continuous-Aggregate|TS-02]] TimescaleDB · [[Database-Mastery/10-Time-Series/TS-03-Prometheus-TSDB-Va-InfluxDB|TS-03]] Prometheus TSDB và InfluxDB
 
 ---
 
@@ -549,3 +549,11 @@ Ba việc nên tự thử thêm: (1) thay `round(..., 1)` ở C4 bằng số ngu
 - **TR** — TimescaleDB releases: https://github.com/timescale/timescaledb/releases
 
 > Lưu ý trung thực: (1) Bài báo Gorilla không mô tả cách biểu diễn số âm trong từng bucket và cách xử lý khi đoạn có nghĩa dài đúng 64 bit hoặc số bit 0 ở đầu vượt 31; script của tôi chọn offset, ghi 0 cho độ dài 64 và chặn số bit 0 ở đầu tại 31. Vì vậy tổng số bit có thể lệch vài bit so với một cài đặt khác, trừ ví dụ Figure 2 đã khớp đúng 167 bit. (2) Dữ liệu C1–C7 là tổng hợp; tỷ lệ trên dữ liệu thật của bạn sẽ khác. (3) Tôi không đối chiếu kích thước từng bucket của Prometheus, chỉ dẫn lại khoảng 1–68 bit từ tài liệu định dạng. (4) Con số "CPU tăng tới 50%" là thử nghiệm của Grafana trên Mimir năm 2022, không phải phép đo trên Prometheus hiện hành. (5) Các dòng đánh dấu ◇ là kiến thức nền chưa mở nguồn trong đợt này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/10-Time-Series/TS-02-TimescaleDB-Hypertable-Columnstore-Continuous-Aggregate|TS-02 TimescaleDB: hypertable, columnstore và continuous aggregate]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/09-OLAP/OLAP-03-Sua-Xoa-Va-Cac-Engine-Ho-MergeTree|OLAP-03 Sửa, xoá và các engine họ MergeTree: mutation, ReplacingMergeTree, aggregate state, FINAL]] · [[Database-Mastery/10-Time-Series/TS-02-TimescaleDB-Hypertable-Columnstore-Continuous-Aggregate|TS-02 TimescaleDB: hypertable, columnstore và continuous aggregate]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

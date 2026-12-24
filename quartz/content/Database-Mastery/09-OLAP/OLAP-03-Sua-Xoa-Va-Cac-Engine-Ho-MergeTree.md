@@ -507,3 +507,12 @@ Cùng dữ liệu với `VersionedCollapsingMergeTree(sign, ver)` và `ver = 1`:
 > Lab trên engine `v26.12.1.1-stable` (chdb 4.6.0). Lightweight update bằng patch part được tài liệu hiện hành ghi là **beta**; trên bản lab `enable_lightweight_update = 1` và lệnh `UPDATE` chạy được không cần bật gì thêm ngoài hai setting cột block. `lightweight_delete_mode` mặc định trên bản lab vẫn là `alter_update`. Tôi không xác định được phiên bản nào giới thiệu từng tính năng.
 
 > Lưu ý trung thực: (1) Lab chạy trên bản nhúng chdb; `mutations_sync = 1` ở đó có thể không phải mặc định của server. (2) Tôi không tái hiện được tình huống "truy vấn thấy hỗn hợp part đã và chưa mutate" vì bản nhúng chạy một tiến trình; khẳng định đó dựa vào tài liệu. (3) Trang tài liệu riêng của CollapsingMergeTree, AggregatingMergeTree và các combinator **chưa được mở**; phần đó dựa vào lab và kiến thức nền, đã đánh dấu ◇. (4) Số đo `FINAL` là một lần chạy trên 2 vCPU, cache ấm; tỉ lệ 37 lần chỉ đúng cho bộ dữ liệu này. (5) Hành vi im lặng của `OPTIMIZE ... FINAL CLEANUP` khi chưa bật setting là quan sát một lần, chưa đối chiếu.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-02-MergeTree-Ben-Trong-Part-Granule-Index|OLAP-02 MergeTree bên trong: part, granule, mark, sparse index và merge]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-04-Replication-Keeper-Va-Truy-Van-Phan-Tan|OLAP-04 Replication và phân tán: ReplicatedMergeTree, Keeper, bảng Distributed]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/09-OLAP/OLAP-02-MergeTree-Ben-Trong-Part-Granule-Index|OLAP-02 MergeTree bên trong: part, granule, mark, sparse index và merge]] · [[Database-Mastery/10-Time-Series/TS-01-Ban-Chat-Du-Lieu-Time-Series-Va-Nen|TS-01 Bản chất dữ liệu time-series và nén]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

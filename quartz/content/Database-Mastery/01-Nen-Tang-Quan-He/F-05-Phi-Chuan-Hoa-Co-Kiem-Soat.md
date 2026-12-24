@@ -44,45 +44,38 @@ Cửa hàng ghi doanh thu trong ngày lên bảng trắng cho khỏi cộng lạ
 ## 1. Phổ các lựa chọn
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
-> - PostgreSQL **18**: generated column **virtual** (tính khi đọc) và là mặc định [S3][S8].
-> - PostgreSQL **19** (GA 2026-11-19): materialized view vẫn refresh toàn bộ, tài liệu không mô tả incremental refresh [S2].
+> - PostgreSQL **18** (chưa chạy): generated column **virtual** (tính khi đọc) và là mặc định [S3][S8] (https://www.postgresql.org/docs/release/18.0/).
+> - PostgreSQL **19** (GA 2026-11-19 [S16], chưa chạy): trang `CREATE MATERIALIZED VIEW` không mô tả incremental refresh [S2].
 > - **pg_ivm** (extension ngoài core) hỗ trợ PostgreSQL 13–19 [S6].
-> - Lab chạy trên **19.0**.
+> - Lab chạy trên **PostgreSQL 16.16**, gói chính thức của bản phân phối (`postgresql-16` 16.16-0ubuntu0.24.04.1, kho Ubuntu), 2 vCPU. Kho PGDG không truy cập được nên không có bản 19.
 
 ![[Database-Mastery/assets/dbm-f-05-phan-loai.svg]]
 
-Trước khi phi chuẩn hoá, loại trừ các cách rẻ hơn: index phù hợp (kể cả covering), viết lại truy vấn (aggregate trước khi join), thống kê đúng. Phi chuẩn hoá tạo ra **nghĩa vụ vĩnh viễn**.
+◇ Trước khi phi chuẩn hoá, loại trừ các cách rẻ hơn: index phù hợp (kể cả covering), viết lại truy vấn (aggregate trước khi join), thống kê đúng. Phi chuẩn hoá tạo ra **nghĩa vụ vĩnh viễn**.
 
 ---
 
 ## 2. Trong một hàng: generated column
 
+Chạy trên 16.16 (chỉ có `STORED`):
+
 ```sql
 create table g(a int);  insert into g select generate_series(1,2000000);
-alter table g add column v int generated always as (a*2) virtual;  -- 3 ms
-alter table g add column s int generated always as (a*3) stored;   -- 1 174 ms
+alter table g add column s int generated always as (a*3) stored;   -- 802 ms
+create index g_expr on g((a*2));                                   -- expression index
 ```
 
-`STORED` phải tính và ghi giá trị cho hàng đã có; `VIRTUAL` chỉ đổi catalog, tính lúc đọc [S3].
+`STORED` phải tính và ghi giá trị cho hàng đã có [S3].
 
-Giới hạn biểu thức: chỉ hàm immutable, chỉ cột của chính hàng, không subquery, không tham chiếu generated column khác [S3]. Với virtual còn không được dùng hàm hay kiểu do người dùng định nghĩa [S3]:
-
-```
-ERROR:  generation expression uses user-defined function
-```
-
-Trên 19.0 **không tạo được index trên cột virtual**:
+**PostgreSQL 18 trở lên, chưa chạy** (tài liệu: <https://www.postgresql.org/docs/19/ddl-generated-columns.html>; 16.16 báo `syntax error` với `virtual`):
 
 ```sql
-create index on g(v);        -- ERROR: indexes on virtual generated columns are not supported
-create index g_expr on g((a*2));    -- được
-explain (costs off) select * from g where v=10;
---   Bitmap Index Scan on g_expr  Index Cond: ((a * 2) = 10)
+alter table g add column v int generated always as (a*2) virtual;  -- tính lúc đọc, không lưu
 ```
 
-Lab cho thấy planner khai triển `v` thành `a*2` rồi khớp expression index. Nếu cần lưu giá trị tốn CPU để khỏi tính lại, dùng `STORED`.
+Giới hạn biểu thức: chỉ hàm immutable, chỉ cột của chính hàng, không subquery, không tham chiếu generated column khác; riêng virtual còn không được dùng hàm hay kiểu do người dùng định nghĩa [S3].
 
----
+Mã nguồn PostgreSQL 18 và 19 từ chối index trên cột virtual với lỗi `indexes on virtual generated columns are not supported` [S9] (chưa chạy; https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/commands/indexcmds.c). Planner có khai triển `v` thành `a*2` rồi khớp expression index hay không thì chưa kiểm ◇. Nếu cần lưu giá trị tốn CPU để khỏi tính lại, dùng `STORED` hoặc expression index.
 
 ## 3. Materialized view
 
@@ -106,14 +99,14 @@ refresh materialized view concurrently sales_summary;
 
 Nguồn: [S1].
 
-**Đo (19.0).** Bảng gốc 2 triệu hàng, view 1 000 hàng, thêm một dòng bán rồi refresh:
+**Đo (16.16).** Bảng gốc 2 triệu hàng, view 1 000 hàng, thêm một dòng bán rồi refresh, lặp 5 lần:
 
 | | Thời gian | WAL sinh ra |
 |---|---|---|
-| Thường | 195 ms | 100 kB |
-| Concurrently | 204 ms | 28 kB |
+| Thường | 165 – 208 ms | 99 kB |
+| Concurrently | 152 – 214 ms | 27 – 48 kB |
 
-Thời gian gần bằng nhau vì phần đắt là **chạy lại truy vấn trên 2 triệu hàng**; `CONCURRENTLY` chỉ giảm phần ghi. Khoá: khi refresh thường còn mở giao dịch, `select` trên view với `lock_timeout='500ms'` báo lỗi `waiting for AccessShareLock`; với `CONCURRENTLY` đọc được ngay.
+Hai khoảng thời gian chồng lên nhau; lần đo đầu ngay sau khi tạo view cho 100 ms (thường) và 177 ms (concurrently), nên đừng kỳ vọng `CONCURRENTLY` nhanh hơn. Phần đắt là **chạy lại truy vấn trên 2 triệu hàng** ◇; thứ giảm rõ là WAL. Khoá: khi refresh thường còn mở giao dịch, `select` trên view với `lock_timeout='500ms'` bị huỷ với `canceling statement due to lock timeout`; với `CONCURRENTLY` đọc được ngay.
 
 Lưu ý thêm: truy vấn tạo materialized view chạy trong ngữ cảnh hạn chế bảo mật với `search_path` tạm là `pg_catalog, pg_temp` [S2]: tham chiếu schema tường minh trong hàm được gọi.
 
@@ -121,24 +114,24 @@ Lưu ý thêm: truy vấn tạo materialized view chạy trong ngữ cảnh hạ
 
 ## 4. Những vấn đề hóc búa
 
-Lab **đã chạy thật** trên PostgreSQL 19.0 ngày 2026-12-24 (2 vCPU).
+Lab **đã chạy thật** trên PostgreSQL 16.16 ngày 2026-12-24 (2 vCPU).
 
 ### 4.1 Hot row: hàng tổng thành hàng đợi
 
 **Hiện tượng.** Thêm trigger cập nhật tổng, thông lượng ghi sụp và độ trễ tăng theo số client.
 
-**Cơ chế.** `UPDATE` khoá hàng tổng tới **hết giao dịch**, gồm cả lúc flush WAL của commit. Mọi giao dịch cùng nhóm phải lần lượt đi qua: thông lượng tối đa cỡ 1 / (thời gian giữ khoá), thêm CPU không giúp ◇.
+**Cơ chế.** `UPDATE` khoá hàng tổng tới **hết giao dịch** [S10], gồm cả lúc commit chờ flush WAL (mặc định `synchronous_commit=on`) [S11]. Mọi giao dịch cùng nhóm phải lần lượt đi qua: thông lượng tối đa cỡ 1 / (thời gian giữ khoá), thêm CPU không giúp ◇.
 
 ![[Database-Mastery/assets/dbm-f-05-hang-tong-nong.svg]]
 
-pgbench, 32 client, 8 giây, hai vòng:
+pgbench, 32 client, 8 giây, năm vòng:
 
 | Phương án | tps | Độ trễ TB |
 |---|---|---|
-| Chỉ insert, không giữ tổng | 20 781 – 23 077 | 1,4 – 1,5 ms |
-| Một hàng tổng | **1 388 – 2 079** | 15 – 23 ms |
-| 64 slot | 7 333 – 8 380 | 3,8 – 4,4 ms |
-| Ghi delta | 9 913 – 9 934 | 3,2 ms |
+| Chỉ insert, không giữ tổng | 32 462 – 35 623 | 0,9 – 1,0 ms |
+| Một hàng tổng | **3 260 – 3 525** | 9,1 – 9,8 ms |
+| 64 slot | 11 369 – 13 856 | 2,3 – 2,8 ms |
+| Ghi delta | 12 616 – 15 999 | 2,0 – 2,5 ms |
 
 ```sql
 -- chia slot: chọn slot TRƯỚC (ở ứng dụng, hoặc \set trong pgbench) rồi bind
@@ -150,23 +143,25 @@ with moved as (delete from delta returning amount)
 update total_one set total = total + coalesce((select sum(amount) from moved),0) where k=1;
 ```
 
-Câu gộp đã chạy thử: tổng (hàng tổng + delta) trước và sau đều bằng 186 206, bảng delta còn 0 hàng. Vì là một câu lệnh, xoá và cộng cùng thành công hoặc cùng huỷ.
+Một hàng tổng chỉ đạt khoảng một phần mười thông lượng so với chỉ insert. Giữa slot và delta, hai khoảng đo chồng lên nhau (delta cao hơn ở 4/5 vòng), nên lab này không kết luận được cái nào nhanh hơn.
 
-**Bẫy khi chọn slot.** Đừng viết `where slot = floor(random()*64)`: hàm volatile được đánh giá lại cho **mỗi hàng**. Chạy thử 2 000 lần câu `update` kiểu đó trên 64 slot:
+Câu gộp đã chạy thử: tổng (hàng tổng + delta) trước và sau đều bằng 278 822, bảng delta từ 223 020 hàng còn 0. Vì là một câu lệnh, xoá và cộng cùng thành công hoặc cùng huỷ.
+
+**Bẫy khi chọn slot.** Đừng viết `where slot = floor(random()*64)`: hàm volatile được đánh giá lại cho **mỗi hàng** [S12]. Chạy thử 3 lượt, mỗi lượt 2 000 lần câu `update` kiểu đó trên 64 slot:
 
 | Số hàng bị cập nhật trong một câu | Số lần |
 |---|---|
-| 0 | 703 |
-| 1 | 761 |
-| 2 đến 6 | 536 |
+| 0 | 724 – 742 |
+| 1 | 730 – 775 |
+| 2 đến 6 | 501 – 531 |
 
-Hơn một phần ba số lần mất hẳn phép cộng, hơn một phần tư cộng nhiều lần.
+Hơn một phần ba số lần mất hẳn phép cộng, khoảng một phần tư cộng nhiều lần.
 
-**Giới hạn.** Slot: đọc đắt hơn và vẫn đụng nhau khi số writer lớn. Delta: bảng delta phình nếu job gộp dừng, tạo dead tuple cần vacuum, và người đọc muốn số tươi phải cộng cả hai.
+**Giới hạn.** Slot: đọc đắt hơn và vẫn đụng nhau khi số writer lớn. Delta: bảng delta phình nếu job gộp dừng, tạo dead tuple cần vacuum [S13], và người đọc muốn số tươi phải cộng cả hai.
 
-**Phát hiện.** `pg_stat_activity` với `wait_event_type='Lock'`, `wait_event` là `transactionid` hoặc `tuple` trên câu `UPDATE` hàng tổng.
+**Phát hiện.** `pg_stat_activity` với `wait_event_type='Lock'`, `wait_event` là `transactionid` hoặc `tuple` [S14] trên câu `UPDATE` hàng tổng (lab: 25 phiên chờ `transactionid`, 3 chờ `tuple`).
 
-**Mẹo giảm thời gian giữ khoá:** đặt `UPDATE` hàng tổng là câu **cuối cùng** trước commit; không gọi dịch vụ ngoài khi đang giữ nó.
+**Mẹo giảm thời gian giữ khoá** ◇**:** đặt `UPDATE` hàng tổng là câu **cuối cùng** trước commit; không gọi dịch vụ ngoài khi đang giữ nó.
 
 ### 4.2 Tính lại từ gốc vẫn ghi số sai
 
@@ -185,7 +180,7 @@ Hai giao dịch chồng nhau (10 và 5): kết quả `summary=5 actual=15`.
 
 ![[Database-Mastery/assets/dbm-f-05-dua-tinh-lai.svg]]
 
-**Cơ chế.** Ở `READ COMMITTED`, snapshot lấy theo câu lệnh. T2 tính subquery khi T1 chưa commit, rồi chờ khoá; được khoá thì ghi **kết quả đã tính** lên phiên bản mới nhất.
+**Cơ chế.** Ở `READ COMMITTED`, snapshot lấy theo câu lệnh. T2 tính subquery khi T1 chưa commit, rồi chờ khoá; được khoá thì ghi **kết quả đã tính** lên phiên bản mới nhất (suy luận từ quy tắc `READ COMMITTED` [S15] và kết quả lab).
 
 **Sửa.** Khoá hàng tổng bằng một câu riêng trước:
 
@@ -194,9 +189,9 @@ select 1 from cust_total where customer_id=999 for update;
 update cust_total set total = (select ...) where customer_id=999;
 ```
 
-Đo lại: `15 = 15`. Câu `UPDATE` sau khi có khoá mang snapshot mới, thấy dữ liệu T1. Cách khác: `total = total + :amount`, vì biểu thức tham chiếu cột của chính hàng được đánh giá lại trên phiên bản mới nhất ◇; hoặc `SERIALIZABLE` kèm retry.
+Đo lại: `15 = 15`. Câu `UPDATE` sau khi có khoá mang snapshot mới, thấy dữ liệu T1. Cách khác: `total = total + :amount`, vì `UPDATE` phải chờ sẽ áp biểu thức lên phiên bản mới của hàng [S15] (lab: `15 = 15`); hoặc `SERIALIZABLE` kèm retry.
 
-**Giới hạn.** Ở `REPEATABLE READ`, snapshot cố định cả giao dịch: T2 sẽ nhận lỗi serialization thay vì ghi sai, và phải retry ◇.
+**Giới hạn.** Ở `REPEATABLE READ`, snapshot cố định cả giao dịch: T2 sẽ nhận lỗi serialization thay vì ghi sai, và phải retry [S15] (lab: `could not serialize access due to concurrent update`, `summary=10 actual=10`).
 
 ### 4.3 Trigger theo hàng: chậm theo bình phương
 
@@ -213,12 +208,12 @@ select 1+g%100, 1 from generate_series(1,:n) g;     -- 100 khách
 
 | n | Trigger theo hàng |
 |---|---|
-| 25 000 | 4,5 s |
-| 50 000 | 18 s |
-| 100 000 | 81 s |
-| 200 000 | 305 s |
+| 25 000 | 2,8 – 3,1 s |
+| 50 000 | 11,8 – 12,2 s |
+| 100 000 | 48 – 55 s |
+| 200 000 | 201 – 203 s |
 
-Gấp đôi n, thời gian gấp khoảng bốn. Với 200 000 hàng: không trigger 0,40 s, trigger **theo câu lệnh** 0,40 s.
+Gấp đôi n, thời gian gấp khoảng bốn. Với 200 000 hàng: không trigger 0,25 – 0,26 s, trigger **theo câu lệnh** 0,28 – 0,29 s.
 
 **Cơ chế.** Mỗi `UPDATE` tạo một phiên bản mới của một trong 100 hàng tổng; 200 000 hàng nghĩa là 2 000 phiên bản mỗi hàng trong **một** giao dịch chưa commit, không prune được, và mỗi lần cập nhật phải đi qua phần đã tích tụ ◇ (quan hệ bình phương là số đo; lời giải thích là suy luận từ cơ chế MVCC, chưa profile).
 
@@ -238,7 +233,7 @@ create trigger t_stmt after insert on orders
   for each statement execute function f_stmt();
 ```
 
-**Giới hạn.** Transition table chỉ dùng cho `AFTER` trigger, và một trigger dùng nó không được khai nhiều sự kiện bằng `OR` [S4]: cần ba trigger. Cập nhật nhiều hàng tổng trong một câu vẫn có thể deadlock giữa hai lô đụng cùng khách theo thứ tự khác nhau ◇; `select ... for update order by customer_id` trước khi cộng.
+**Giới hạn.** Transition table chỉ dùng cho `AFTER` trigger, và một trigger dùng nó không được khai nhiều sự kiện bằng `OR` [S4]: cần ba trigger. Cập nhật nhiều hàng tổng trong một câu vẫn có thể deadlock giữa hai lô đụng cùng khách theo thứ tự khác nhau ◇ (khoá theo thứ tự nhất quán là cách phòng [S10]); `select ... for update order by customer_id` trước khi cộng.
 
 ### 4.4 Drift: đường ghi bị quên
 
@@ -249,7 +244,7 @@ create trigger t_stmt after insert on orders
     2000 |      0
 ```
 
-**Danh sách đường ghi hay quên:** `DELETE`, `UPDATE` đổi số tiền, **đổi khoá nhóm** (đơn chuyển khách: phải trừ nhóm cũ, cộng nhóm mới), `TRUNCATE` (chỉ có trigger theo câu lệnh, không có transition table) [S4], cascade từ FK, script sửa tay, restore một phần.
+**Danh sách đường ghi hay quên** ◇**:** `DELETE`, `UPDATE` đổi số tiền, **đổi khoá nhóm** (đơn chuyển khách: phải trừ nhóm cũ, cộng nhóm mới), `TRUNCATE` (chỉ có trigger theo câu lệnh, không có transition table) [S4], cascade từ FK, script sửa tay, restore một phần.
 
 **Phát hiện: đối soát.**
 
@@ -262,15 +257,15 @@ select c.customer_id, c.total, coalesce(a.t,0) actual
 
 Chạy một câu lệnh duy nhất nên hai phía dùng cùng snapshot; với cập nhật đồng bộ, mọi dòng trả về là lỗi thật. Cần thêm chiều ngược (nhóm có đơn nhưng thiếu dòng tổng) bằng `full join`.
 
-**Sửa:** có sẵn thủ tục dựng lại, và cơ chế chặn ghi trong lúc dựng (`lock table orders in share mode`) hoặc dựng ra bảng mới rồi đổi tên. Bảng dẫn xuất không dựng lại được là bảng gốc trá hình.
+**Sửa:** ◇ có sẵn thủ tục dựng lại, và cơ chế chặn ghi trong lúc dựng (`lock table orders in share mode`) hoặc dựng ra bảng mới rồi đổi tên. Bảng dẫn xuất không dựng lại được là bảng gốc trá hình.
 
 ### 4.5 Materialized view không tăng dần
 
 **Hiện tượng.** Refresh ngày càng lâu, chu kỳ refresh ngắn hơn thời gian chạy.
 
-**Cơ chế.** Mỗi lần refresh chạy lại toàn bộ truy vấn [S2]; chi phí theo kích thước **bảng gốc**, không theo lượng thay đổi.
+**Cơ chế.** `REFRESH` thay toàn bộ nội dung bằng cách chạy lại truy vấn nguồn [S1]; chi phí theo kích thước **bảng gốc**, không theo lượng thay đổi.
 
-**Các lối ra.**
+**Các lối ra** ◇**.**
 
 1. **Tách nóng/lạnh:** bảng tổng cho các kỳ đã đóng (tính một lần), cộng `UNION ALL` truy vấn trực tiếp cho kỳ đang mở.
 2. **pg_ivm**: duy trì view ngay trong giao dịch ghi bằng `AFTER` trigger [S6]. Đổi lại: ghi vào bảng gốc chậm hơn; view thường bị `ExclusiveLock` (tức tuần tự hoá writer), trừ trường hợp một bảng gốc, không `DISTINCT`/`GROUP BY`, chỉ `INSERT`; không hỗ trợ window function, `HAVING`, `ORDER BY`, `LIMIT`, `UNION`, đệ quy, bảng partition làm nguồn, logical replication [S6]. *Tôi chưa chạy pg_ivm trong lab.*
@@ -282,7 +277,7 @@ Chạy một câu lệnh duy nhất nên hai phía dùng cùng snapshot; với c
 
 **Cơ chế.** Một sự kiện đổi ở nguồn thành N lần ghi ở bản sao (*write fan-out*). Nếu cột chép có index, hoặc trang không còn chỗ, `UPDATE` không phải HOT nên phải ghi thêm mọi index [S7].
 
-**Xử lý.** Chỉ chép thứ **hiếm đổi** hoặc thứ là sự kiện lịch sử (giá lúc đặt: không bao giờ cập nhật, xem F-04 mục 4.6). Cập nhật fan-out lớn thì chia lô. Cân nhắc `fillfactor` thấp hơn cho bảng bị cập nhật nhiều [S7].
+**Xử lý.** ◇ Chỉ chép thứ **hiếm đổi** hoặc thứ là sự kiện lịch sử (giá lúc đặt: không bao giờ cập nhật, xem F-04 mục 4.6). Cập nhật fan-out lớn thì chia lô. Cân nhắc `fillfactor` thấp hơn cho bảng bị cập nhật nhiều [S7].
 
 ---
 
@@ -311,13 +306,13 @@ Ghi ra trước khi viết code:
 > Nó cho phép đọc đồng thời. Truy vấn nguồn vẫn chạy đầy đủ.
 
 > [!question]- "Trigger trong cùng giao dịch nên không thể lệch"
-> Atomic cho từng lần ghi nó **nhìn thấy**. Đường ghi không có trigger, hoặc logic đọc-rồi-ghi thiếu khoá, vẫn lệch.
+> ◇ Atomic cho từng lần ghi nó **nhìn thấy**. Đường ghi không có trigger, hoặc logic đọc-rồi-ghi thiếu khoá, vẫn lệch.
 
 > [!question]- "Cứ phi chuẩn hoá là đọc nhanh hơn"
-> Hàng rộng hơn, cache ít hàng hơn, ghi nhiều hơn. Đo.
+> ◇ Hàng rộng hơn, cache ít hàng hơn, ghi nhiều hơn. Đo.
 
 > [!question]- "Virtual generated column giống index"
-> Nó không lưu gì và trên 19.0 không index trực tiếp được.
+> Nó không lưu gì, và theo mã nguồn PostgreSQL 19 không index trực tiếp được [S9] (chưa chạy).
 
 ---
 
@@ -330,7 +325,7 @@ Ghi ra trước khi viết code:
 > Sổ cái append-only là nguồn; số dư là tổng có checkpoint cộng delta. Nếu cần chặn âm thì buộc phải tuần tự hoá trên một điểm (khoá hàng), và phải thiết kế giao dịch thật ngắn: slot không tự giữ được ràng buộc "tổng không âm".
 
 > [!question]- Câu 3. Vì sao 64 slot không cho tps gấp 64?
-> Còn chi phí insert và commit, 2 vCPU, và xác suất trùng slot với 32 client.
+> ◇ Còn chi phí insert và commit, 2 vCPU, và xác suất trùng slot với 32 client.
 
 > [!question]- Câu 4. Đối soát báo lệch lẻ tẻ dù cập nhật đồng bộ. Nghi gì đầu tiên?
 > Đường ghi bỏ qua trigger, hoặc lost update kiểu mục 4.2, hoặc câu đối soát chạy thành hai câu lệnh khác snapshot.
@@ -363,26 +358,38 @@ Ghi ra trước khi viết code:
 
 ## 📚 Tài liệu dẫn chứng
 
-| Khẳng định trong bài | Nguồn |
-|---|---|
-| `REFRESH` chặn đọc; yêu cầu và đánh đổi của `CONCURRENTLY`; một refresh một lúc | S1 |
-| Ngữ cảnh bảo mật của truy vấn materialized view; không có incremental | S2 |
-| Virtual/stored, mặc định, giới hạn biểu thức | S3 |
-| Trigger theo hàng/câu lệnh, transition table, `TRUNCATE` | S4 |
-| Materialized view: dữ liệu chỉ mới tới lần refresh | S5 |
-| pg_ivm: phiên bản, cơ chế, khoá, giới hạn | S6 |
-| Điều kiện HOT, `fillfactor` | S7 |
-| PostgreSQL 18: virtual generated column mặc định | S8 |
-| Số đo, lỗi, kế hoạch, pgbench | Tự chạy trên 19.0, 2026-12-24 |
-| ◇ Trần thông lượng theo thời gian giữ khoá; lời giải thích bậc hai; đánh giá lại `total+x`; hành vi ở `REPEATABLE READ`; deadlock giữa hai lô | Kiến thức nền, chưa kiểm trong bài này |
+Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24.
 
-- **S1** — https://www.postgresql.org/docs/19/sql-refreshmaterializedview.html
-- **S2** — https://www.postgresql.org/docs/19/sql-creatematerializedview.html
-- **S3** — https://www.postgresql.org/docs/19/ddl-generated-columns.html
-- **S4** — https://www.postgresql.org/docs/19/sql-createtrigger.html
-- **S5** — https://www.postgresql.org/docs/19/rules-materializedviews.html
-- **S6** — https://github.com/sraoss/pg_ivm
-- **S7** — https://www.postgresql.org/docs/19/storage-hot.html
-- **S8** — https://www.postgresql.org/docs/release/18.0/
+| Mã | Khẳng định trong bài | Nguồn (URL) |
+|---|---|---|
+| S1 | `REFRESH` thay toàn bộ nội dung; chặn đọc; yêu cầu và đánh đổi của `CONCURRENTLY`; một refresh một lúc | https://www.postgresql.org/docs/19/sql-refreshmaterializedview.html |
+| S2 | Ngữ cảnh bảo mật của truy vấn materialized view; không mô tả incremental | https://www.postgresql.org/docs/19/sql-creatematerializedview.html |
+| S3 | Virtual/stored, mặc định, giới hạn biểu thức | https://www.postgresql.org/docs/19/ddl-generated-columns.html |
+| S4 | Trigger theo hàng/câu lệnh, transition table, `TRUNCATE` | https://www.postgresql.org/docs/19/sql-createtrigger.html |
+| S5 | Materialized view: dữ liệu chỉ mới tới lần refresh | https://www.postgresql.org/docs/19/rules-materializedviews.html |
+| S6 | pg_ivm: phiên bản, cơ chế, khoá, giới hạn | https://github.com/sraoss/pg_ivm |
+| S7 | Điều kiện HOT, `fillfactor` | https://www.postgresql.org/docs/19/storage-hot.html |
+| S8 | PostgreSQL 18: virtual generated column mặc định (chưa chạy) | https://www.postgresql.org/docs/release/18.0/ |
+| S9 | Không index được cột virtual (mã nguồn REL_19; chưa chạy) | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/commands/indexcmds.c |
+| S10 | Khoá hàng giữ tới hết giao dịch; khoá theo thứ tự nhất quán để tránh deadlock | https://www.postgresql.org/docs/19/explicit-locking.html |
+| S11 | Commit chờ flush WAL khi `synchronous_commit` khác `off` | https://www.postgresql.org/docs/19/runtime-config-wal.html |
+| S12 | Hàm volatile được đánh giá lại ở mỗi hàng | https://www.postgresql.org/docs/19/xfunc-volatility.html |
+| S13 | `UPDATE`/`DELETE` để lại phiên bản chết cần vacuum | https://www.postgresql.org/docs/19/routine-vacuuming.html |
+| S14 | Wait event `transactionid`, `tuple` | https://www.postgresql.org/docs/19/monitoring-stats.html |
+| S15 | `READ COMMITTED` và `REPEATABLE READ` khi cập nhật đồng thời | https://www.postgresql.org/docs/19/transaction-iso.html |
+| S16 | Ngày phát hành PostgreSQL 19 | https://www.postgresql.org/docs/19/release-19.html |
+| Lab | Số đo, lỗi, pgbench | Tự chạy trên PostgreSQL 16.16 (gói Ubuntu), 2026-12-24 |
+| ◇ | Các chỗ đánh dấu ◇; trần thông lượng theo thời gian giữ khoá; lời giải thích bậc hai | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 
-> Lưu ý trung thực: (1) Benchmark ngắn (8 giây, 2 vòng) trên máy 2 vCPU đang chạy việc khác; vòng một và hai của "một hàng tổng" lệch nhau đáng kể. (2) Một lần chạy sớm của ca trigger theo hàng với 200 000 hàng cho 80 giây, khác 305 giây ở loạt đo sạch; tôi chưa giải thích được khác biệt, dù loạt 25k–200k cho quy luật bậc hai nhất quán. (3) pg_ivm chưa chạy. (4) Binary PostgreSQL lấy từ gói npm `@embedded-postgres/linux-x64`.
+> Quy ước nguồn: đoạn không gắn mã [S#] là kết quả quan sát trong lab (dòng Lab), ví dụ minh hoạ, ẩn dụ, hoặc suy luận trực tiếp từ các mục đã dẫn; khẳng định nền chưa đối chiếu được đánh dấu ◇.
+
+> Lưu ý trung thực: (1) Benchmark ngắn (8 giây, 5 vòng) trên máy 2 vCPU, pgbench chạy cùng máy với server. (2) Trong lần chạy lại này, các lượt trigger theo hàng bị lỗi hết đĩa đã bị loại; số 200 000 hàng lấy từ hai lượt hoàn tất. (3) pg_ivm chưa chạy. (4) Hành vi của PostgreSQL 18 và 19 chưa được chạy. (5) Phần hợp đồng, checklist và tự kiểm tra là khuyến nghị.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-04-Chuan-Hoa-Phu-Thuoc-Ham-1NF-Den-BCNF|F-04 Chuẩn hoá: từ phụ thuộc hàm tới BCNF]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-06-Mo-Hinh-Hoa-Thoi-Gian-Bitemporal-Audit|F-06 Mô hình hoá thời gian: lịch sử, hiệu lực, bitemporal, soft delete, audit]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-04-Chuan-Hoa-Phu-Thuoc-Ham-1NF-Den-BCNF|F-04 Chuẩn hoá: từ phụ thuộc hàm tới BCNF]] · [[Database-Mastery/01-Nen-Tang-Quan-He/F-06-Mo-Hinh-Hoa-Thoi-Gian-Bitemporal-Audit|F-06 Mô hình hoá thời gian: lịch sử, hiệu lực, bitemporal, soft delete, audit]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

@@ -4,7 +4,7 @@
 <rect width="960" height="400" style="fill:#FAFAF7;stroke:none"/>
 <text class="b" x="24" y="32" font-size="16">Cùng câu NOT IN: 200 000 hàng ngoài, 100 000 hàng trong — kế hoạch quyết định tất cả</text>
 <rect class="amber" x="24" y="56" width="296" height="42" rx="8"/>
-<text class="s c" x="172" y="81.5" font-size="13">18.7, hash vừa work_mem</text>
+<text class="s c" x="172" y="81.5" font-size="13">NOT IN, hash vừa work_mem (4MB)</text>
 <rect class="white" x="24" y="112" width="296" height="40" rx="8"/>
 <text class="c" x="172" y="136.2">Filter: NOT (id = ANY hashed SubPlan)</text>
 <rect class="white" x="24" y="180" width="296" height="40" rx="8"/>
@@ -12,9 +12,9 @@
 <line x1="172" y1="180" x2="172" y2="153" marker-end="url(#a)"/>
 <text class="m c" x="172" y="246">Mỗi hàng ngoài tra hash</text>
 <rect class="amber" x="24" y="264" width="296" height="44" rx="8"/>
-<text class="s c" x="172" y="290.7" font-size="13.5">≈ 47 ms</text>
+<text class="s c" x="172" y="290.7" font-size="13.5">≈ 36–46 ms</text>
 <rect class="red" x="332" y="56" width="296" height="42" rx="8"/>
-<text class="s c" x="480" y="81.5" font-size="13">18.7, work_mem = 64kB</text>
+<text class="s c" x="480" y="81.5" font-size="13">NOT IN, work_mem = 64kB</text>
 <rect class="white" x="332" y="112" width="296" height="40" rx="8"/>
 <text class="c" x="480" y="136.2">Filter: NOT (id = ANY SubPlan)</text>
 <rect class="white" x="332" y="180" width="296" height="40" rx="8"/>
@@ -22,18 +22,18 @@
 <line x1="480" y1="180" x2="480" y2="153" marker-end="url(#a)"/>
 <text class="m c" x="480" y="246">Mỗi hàng ngoài quét lại: O(N·M)</text>
 <rect class="red" x="332" y="264" width="296" height="44" rx="8"/>
-<text class="s c" x="480" y="290.7" font-size="13.5">≈ 167 s (tập trong: 10 000 hàng)</text>
+<text class="s c" x="480" y="290.7" font-size="13.5">≈ 66–68 s (tập trong: 10 000 hàng)</text>
 <rect class="green" x="640" y="56" width="296" height="42" rx="8"/>
-<text class="s c" x="788" y="81.5" font-size="13">19.0, cả hai cột NOT NULL</text>
+<text class="s c" x="788" y="81.5" font-size="13">NOT EXISTS, work_mem = 64kB</text>
 <rect class="white" x="640" y="112" width="296" height="40" rx="8"/>
 <text class="c" x="788" y="136.2">Hash Anti Join</text>
 <rect class="white" x="640" y="180" width="296" height="40" rx="8"/>
-<text class="c" x="788" y="204.2">Seq Scan u, Seq Scan b</text>
+<text class="c" x="788" y="204.2">Seq Scan u, Seq Scan b (10 000)</text>
 <line x1="788" y1="180" x2="788" y2="153" marker-end="url(#a)"/>
 <text class="m c" x="788" y="246">Join thật, tràn đĩa được</text>
 <rect class="green" x="640" y="264" width="296" height="44" rx="8"/>
-<text class="s c" x="788" y="290.7" font-size="13.5">≈ 47 ms (cùng ca 64kB)</text>
+<text class="s c" x="788" y="290.7" font-size="13.5">≈ 21–32 ms (cùng tập trong)</text>
 <rect class="white" x="24" y="326" width="912" height="58" rx="8"/>
-<text x="40" y="350">19.0 chỉ đổi NOT IN thành anti-join khi chứng minh được cả hai vế không NULL (NOT NULL hoặc WHERE … IS NOT NULL).</text>
-<text x="40" y="372">Bỏ NOT NULL ở cột trong: kế hoạch quay về SubPlan.</text>
+<text x="40" y="350">Đo trên PostgreSQL 16.16 (gói Ubuntu). PostgreSQL 19 (chưa chạy): release notes ghi NOT IN thành anti-join được khi không có NULL.</text>
+<text x="40" y="372">Nguồn: https://www.postgresql.org/docs/19/release-19.html</text>
 </svg>

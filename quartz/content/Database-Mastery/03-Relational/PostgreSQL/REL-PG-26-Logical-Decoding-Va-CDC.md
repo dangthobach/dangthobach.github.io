@@ -45,8 +45,8 @@ WAL giống băng ghi âm một phòng họp nhiều bàn nói cùng lúc: đủ
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
 > - Hiện hành: **PostgreSQL 19** (2026-11-19); còn hỗ trợ 19, 18, 17, 16, 15. [V1][V2]
 > - **18**: mặc định `streaming` của `CREATE SUBSCRIPTION` là `parallel`; publish được generated column; có `idle_replication_slot_timeout`. [V3]
-> - **19**: `wal_level = replica` có thể tự nâng lên mức đủ cho logical decoding khi có slot (xem `effective_wal_level`); đồng bộ sequence cho logical replication; `pg_publication` hỗ trợ `EXCEPT`. [V2]
-> - Failover logical slot (đồng bộ slot sang standby) được mô tả trong tài liệu hiện hành [W1]; ◇ theo kiến thức nền, tính năng này có từ bản 17.
+> - **19**: `wal_level = replica` có thể tự nâng lên mức đủ cho logical decoding khi có slot (xem `effective_wal_level`); đồng bộ sequence cho logical replication; publication `FOR ALL TABLES` cho phép loại trừ bảng bằng `EXCEPT`. [V2]
+> - Failover logical slot (đồng bộ slot sang standby) được mô tả trong tài liệu hiện hành [W1]; tính năng này có **từ bản 17**. [P1]
 > - Lab của bài chạy trên **16.16**.
 
 ---
@@ -57,7 +57,7 @@ WAL giống băng ghi âm một phòng họp nhiều bàn nói cùng lúc: đủ
 
 ### 2.1 Vì sao cần `wal_level = logical`
 
-WAL mức `replica` đủ để dựng lại **page**. Để dựng lại **hàng**, record phải mang thêm thông tin: khoá cũ của hàng bị sửa hoặc xoá (theo replica identity), và đủ dữ liệu về thay đổi catalog để giải mã đúng. `wal_level = logical` bổ sung những thứ đó (◇ chi tiết record là kiến thức nền), đổi lại WAL lớn hơn.
+WAL mức `replica` đủ để dựng lại **page**. Để dựng lại **hàng**, record phải mang thêm thông tin: khoá cũ của hàng bị sửa hoặc xoá (theo replica identity), và đủ dữ liệu về thay đổi catalog để giải mã đúng. `wal_level = logical` bổ sung những thứ đó, đổi lại WAL lớn hơn: record `UPDATE`/`DELETE` mang khoá cũ (hoặc cả hàng cũ) theo replica identity, và thay đổi trên bảng catalog ghi thêm command id để decoder dựng lại được snapshot lịch sử. [P2]
 
 ### 2.2 Đọc catalog trong quá khứ
 
@@ -135,7 +135,7 @@ Qua giao thức replication, lệnh `CREATE_REPLICATION_SLOT` còn **export mộ
 
 **Cách phát hiện.** Theo dõi `pg_current_wal_lsn() - restart_lsn` **tách riêng** khỏi `- confirmed_flush_lsn`; soi `pg_stat_activity.xact_start` và `pg_prepared_xacts` (transaction prepared bỏ quên cũng giữ).
 
-**Xử lý.** `idle_in_transaction_session_timeout` và `transaction_timeout` (từ 17, ◇); chia job ghi dài thành nhiều transaction nhỏ.
+**Xử lý.** `idle_in_transaction_session_timeout` và `transaction_timeout` (từ 17 [P1]); chia job ghi dài thành nhiều transaction nhỏ.
 
 ### Vấn đề 2 — Slot giữ catalog: bloat không nằm ở bảng của bạn
 
@@ -203,14 +203,18 @@ LSN của các dòng **không tăng đơn điệu**; LSN của dòng `COMMIT` th
 
 **Cơ chế.** `UPDATE` không sửa giá trị TOAST thì WAL không chứa lại giá trị đó, nên decoder không có gì để gửi. Giao thức `pgoutput` đánh dấu cột bằng byte `u` thay vì dữ liệu. [W10] Với khoá không đổi và identity không phải `FULL`, message `UPDATE` không có phần dữ liệu cũ. [W10]
 
-**Bẫy.** Consumer ghi đè nguyên hàng ở đích sẽ thay nội dung thật bằng chuỗi placeholder hoặc `NULL`. Consumer phải **merge** (chỉ cập nhật cột có giá trị), hoặc bảng đặt `REPLICA IDENTITY FULL` và chấp nhận WAL lớn hơn (mỗi `UPDATE`/`DELETE` ghi thêm hàng cũ). ◇ Với `FULL`, giá trị TOAST không đổi vẫn có trong phần hàng cũ như lab thấy, còn phần hàng mới vẫn có thể đánh dấu "unchanged".
+**Bẫy.** Consumer ghi đè nguyên hàng ở đích sẽ thay nội dung thật bằng chuỗi placeholder hoặc `NULL`. Consumer phải **merge** (chỉ cập nhật cột có giá trị), hoặc bảng đặt `REPLICA IDENTITY FULL` và chấp nhận WAL lớn hơn (mỗi `UPDATE`/`DELETE` ghi thêm hàng cũ). Với `FULL`, giá trị TOAST không đổi có đủ trong phần hàng cũ, còn phần hàng mới **vẫn** ghi `unchanged-toast-datum` (kiểm lại trên 16.16 với `test_decoding`), nên consumer phải lấy giá trị từ phần hàng cũ. Debezium thay giá trị không cung cấp được bằng `unavailable.value.placeholder` [D1]. Về chi phí: trên 16.16, `UPDATE` một cột `int` của 100.000 hàng (mỗi hàng kèm chuỗi 320 byte) sinh khoảng 93 MB WAL với identity mặc định và 127 MB với `FULL`; tỷ lệ thật tuỳ độ rộng hàng.
 
 ### Vấn đề 7 — Những thứ không đi theo dòng sự kiện
 
 - **DDL** không được phát. Trong lab, `ADD COLUMN extra` không tạo sự kiện thay đổi, chỉ có một cặp `BEGIN/COMMIT` rỗng; hàng sau đó tự nhiên có thêm cột `extra`. Consumer chỉ biết schema đổi khi thấy hình dạng hàng đổi.
-- **Publication tạo sau thay đổi.** Tạo slot `pgoutput`, ghi một hàng, **rồi** mới `CREATE PUBLICATION p2`, và đọc slot với `p2`: lỗi `publication "p2" does not exist`, kèm `in the change callback`. Catalog được đọc theo thời điểm của record, lúc đó publication chưa tồn tại. Slot kẹt ở đó. Quy tắc: **tạo publication trước, tạo slot sau**. (Quan sát trên 16.16; ◇ chưa kiểm tra hành vi 18/19.)
-- **Database khác.** WAL là chung cho cả cluster còn slot thuộc một database. Database được theo dõi ít ghi, database khác ghi nhiều: consumer hiếm khi có sự kiện để xác nhận, WAL dồn lại. Tài liệu Debezium khuyên bật `heartbeat.interval.ms` và phát sinh thay đổi định kỳ trong database được theo dõi. [D1] Không cần bảng heartbeat cũng có thể dùng `pg_logical_emit_message(true,'hb','tick')`: lab thấy `message: transactional: 1 prefix: hb ... content:tick` trong dòng sự kiện (với `pgoutput` phải bật `messages`; ◇ việc connector cụ thể có xử lý message hay không cần kiểm tra theo phiên bản).
-- **Failover.** Slot vật lý nằm trên primary; standby được promote không có slot trừ khi bật failover slot: `failover = true` khi tạo, `sync_replication_slots` trên standby, `primary_slot_name`, `hot_standby_feedback`, và nên đặt `synchronized_standby_slots` để consumer không chạy trước standby. [W1][W9] Không có các thứ đó, failover đồng nghĩa một lần snapshot lại.
+- **Publication tạo sau thay đổi.** Tạo slot `pgoutput`, ghi một hàng, **rồi** mới `CREATE PUBLICATION p2`, và đọc slot với `p2`. Catalog được đọc theo thời điểm của record, lúc đó publication chưa tồn tại. Hành vi **khác nhau theo phiên bản**:
+  - **16 và 17**: lỗi `publication "p2" does not exist`, kèm `in the change callback` (quan sát trên 16.16; mã 17 cũng gọi `GetPublicationByName` ở chế độ báo lỗi). Slot kẹt ở đó. [P3]
+  - **18 và 19**: chỉ có `WARNING: skipped loading publication "p2"` rồi giải mã đi tiếp [P4]. Slot không kẹt, nhưng các thay đổi mà lẽ ra `p2` phải phát, ghi trước khi nó tồn tại, **bị bỏ qua mà không có lỗi**. Phần này đọc từ mã nguồn, chưa chạy lab.
+
+  Quy tắc cho mọi phiên bản: **tạo publication trước, tạo slot sau**, và trên 18+ cảnh báo theo dòng `skipped loading publication` trong log.
+- **Database khác.** WAL là chung cho cả cluster còn slot thuộc một database. Database được theo dõi ít ghi, database khác ghi nhiều: consumer hiếm khi có sự kiện để xác nhận, WAL dồn lại. Tài liệu Debezium khuyên bật `heartbeat.interval.ms` và phát sinh thay đổi định kỳ trong database được theo dõi. [D1] Không cần bảng heartbeat cũng có thể dùng `pg_logical_emit_message(true,'hb','tick')`: lab thấy `message: transactional: 1 prefix: hb ... content:tick` trong dòng sự kiện (với `pgoutput` phải bật `messages`). Connector Debezium 3.8 có loại sự kiện *message* cho việc này, qua `pgoutput` trên PostgreSQL 14+ [D1]; connector khác cần kiểm riêng. Lưu ý thêm từ tài liệu Debezium: nếu heartbeat dùng một bảng, bảng đó phải nằm trong publication. [D1]
+- **Failover.** Slot vật lý nằm trên primary; standby được promote không có slot trừ khi bật failover slot: `failover = true` khi tạo, `sync_replication_slots` trên standby, `primary_slot_name`, `hot_standby_feedback`, `primary_conninfo` **có `dbname`** hợp lệ, và nên đặt `synchronized_standby_slots` để consumer không chạy trước standby. [W1][W9] Không có các thứ đó, failover đồng nghĩa một lần snapshot lại.
 
 ---
 
@@ -337,7 +341,11 @@ Các lab transaction mở, catalog, trần WAL, crash: số liệu như ở mụ
 | Table sync worker | W8 |
 | `max_slot_wal_keep_size`, `idle_replication_slot_timeout`, slot sync | W9 |
 | Byte `u`, phần `K`/`O` | W10 |
-| Heartbeat | D1 |
+| Heartbeat, sự kiện message, placeholder TOAST | D1 |
+| Failover slot, `transaction_timeout` có từ bản 17 | P1 |
+| Thông tin thêm trong WAL mức `logical` | P2 |
+| Publication chưa tồn tại: 16/17 báo lỗi, 18/19 bỏ qua | P3, P4 |
+| `unchanged-toast-datum` ở hàng mới khi `FULL`; chi phí WAL của `FULL` | Lab trên 16.16 |
 | Phiên bản | V1, V2, V3 |
 
 - **W1** https://www.postgresql.org/docs/current/logicaldecoding-explanation.html
@@ -350,9 +358,22 @@ Các lab transaction mở, catalog, trần WAL, crash: số liệu như ở mụ
 - **W8** https://www.postgresql.org/docs/current/logical-replication-architecture.html
 - **W9** https://www.postgresql.org/docs/current/runtime-config-replication.html
 - **W10** https://www.postgresql.org/docs/current/protocol-logicalrep-message-formats.html
-- **D1** https://docs.redhat.com/en/documentation/red_hat_integration/2020-q2/html/debezium_user_guide/debezium-connector-for-postgresql (bản tài liệu cũ, 2020)
+- **D1** Debezium 3.8.0, connector PostgreSQL: https://raw.githubusercontent.com/debezium/debezium/v3.8.0.Final/documentation/modules/ROOT/pages/connectors/postgresql.adoc
+- **P1** `release-17.sgml`: https://raw.githubusercontent.com/postgres/postgres/REL_17_0/doc/src/sgml/release-17.sgml
+- **P2** `heapam.c` (19.0), `ExtractReplicaIdentity`, `log_heap_new_cid`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/access/heap/heapam.c
+- **P3** `pgoutput.c` (17.0), `LoadPublications`: https://raw.githubusercontent.com/postgres/postgres/REL_17_0/src/backend/replication/pgoutput/pgoutput.c
+- **P4** `pgoutput.c` (18.0 và 19.0): https://raw.githubusercontent.com/postgres/postgres/REL_18_0/src/backend/replication/pgoutput/pgoutput.c và https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/replication/pgoutput/pgoutput.c
 - **V1** https://www.postgresql.org/support/versioning/
 - **V2** https://www.postgresql.org/docs/19/release-19.html
 - **V3** https://www.postgresql.org/docs/release/18.0/
 
-> Lưu ý trung thực: (1) ◇ Chưa đối chiếu: chi tiết thông tin thêm trong WAL mức `logical`; failover slot có từ bản 17; `transaction_timeout` từ 17; chi phí WAL của `REPLICA IDENTITY FULL` (chưa đo). (2) Cách `restart_lsn` phụ thuộc transaction cũ nhất là giải thích của tôi, khớp với lab. (3) Lab chạy trên 16.16, không phải 19. (4) Nguồn Debezium là bản cũ; trang "stable" bị cắt trước mục cần đọc.
+> Lưu ý trung thực: (1) Hành vi publication trên 18/19 và toàn bộ failover slot chưa được chạy trong lab; phép đo WAL của `REPLICA IDENTITY FULL` chỉ chạy một lần trên một hình dạng hàng. (2) Cách `restart_lsn` phụ thuộc transaction cũ nhất là giải thích của tôi, khớp với lab. (3) Lab chạy trên 16.16, không phải 19. (4) Đã thay nguồn Debezium bản 2020 bằng tài liệu 3.8.0 trong mã nguồn; tôi không chạy Debezium.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-25-Bao-Mat|REL-PG-25 PostgreSQL: bảo mật từ kết nối tới từng hàng]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-27-Full-Text-Search-Va-Trigram|REL-PG-27 PostgreSQL: full-text search và trigram]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Replication, HA và CDC|Replication, HA và CDC]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-21-Replication-Va-HA|REL-PG-21 PostgreSQL: replication và high availability]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-04-MySQL-Replication-GTID-Semi-Sync-Group-Replication|REL-MY-04 Replication và HA: binlog, GTID, semi-sync, Group Replication]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

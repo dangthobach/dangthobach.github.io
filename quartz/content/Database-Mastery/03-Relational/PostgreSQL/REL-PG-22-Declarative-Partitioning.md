@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, postgresql, relational, partitioning, partition-pruning, partitionwise-join, attach-partition, detach-partition, default-partition, learning]
@@ -108,7 +108,7 @@ ALTER INDEX events_val_idx ATTACH PARTITION events_202603_val_idx;
 
 ### 2.3 UPDATE đổi khoá partition
 
-Nếu `UPDATE` làm giá trị khoá không còn thuộc biên của partition hiện tại, hàng được **chuyển** sang partition đúng. [D1] Về vật lý đó là một lần xoá ở partition cũ và một lần chèn ở partition mới ◇, với hệ quả cho các phiên đồng thời (vấn đề 5).
+Nếu `UPDATE` làm giá trị khoá không còn thuộc biên của partition hiện tại, hàng được **chuyển** sang partition đúng. [D1] Về vật lý đó là một lần xoá ở partition cũ và một lần chèn ở partition mới [S1], với hệ quả cho các phiên đồng thời (vấn đề 5).
 
 ---
 
@@ -185,7 +185,7 @@ Cả hai **tắt theo mặc định**. Lý do tài liệu nêu: số node chịu
 
 ## 6. So với kế thừa bảng kiểu cũ
 
-Trước khi có cú pháp khai báo (bản 10 ◇), partition được dựng bằng `INHERITS` + `CHECK` + trigger. Cách đó vẫn tồn tại và khác ở các điểm [D1]:
+Trước khi có cú pháp khai báo (bản 10 [S2]), partition được dựng bằng `INHERITS` + `CHECK` + trigger. Cách đó vẫn tồn tại và khác ở các điểm [D1]:
 
 | | Khai báo | Kế thừa |
 |---|---|---|
@@ -228,13 +228,13 @@ Chỉ nên chọn kế thừa khi cần đúng một trong những thứ mà cá
 | `date_trunc('month', ts) = '2026-03-01'` | Khoá bị bọc trong hàm | `ts >= '2026-03-01' AND ts < '2026-04-01'` |
 | `ts::date = '2026-03-10'` | Ép kiểu trên cột khoá | Khoảng nửa mở trên `ts` |
 | Không có điều kiện trên khoá partition | Không có gì để so | Thêm điều kiện, hoặc chấp nhận quét hết |
-| Hash partition với điều kiện khoảng | Hash chỉ prune theo phép bằng ◇ | Dùng range nếu truy vấn theo khoảng |
+| Hash partition với điều kiện khoảng | Hash chỉ prune khi mọi cột khoá có điều kiện bằng (hoặc `IS NULL`) [S3] | Dùng range nếu truy vấn theo khoảng |
 
 Lab 2: `WHERE ts >= '2026-03-10' AND ts < '2026-03-12'` cho plan chỉ có `events_202603`; `WHERE date_trunc('month', ts) = …` cho plan quét cả 13 partition.
 
 Không có cảnh báo nào. Truy vấn vẫn đúng, chỉ chậm.
 
-**Trường hợp nửa vời: generic plan.** Driver và pool dùng prepared statement; sau vài lần chạy PostgreSQL có thể chuyển sang generic plan ◇ (`plan_cache_mode = auto` [D3]). Khi đó pruning chuyển từ lúc plan sang lúc khởi tạo executor: không partition thừa nào bị quét, nhưng **mọi partition đều bị khoá** ở mỗi lần chạy. Lab 4 đo trên 2.000 partition: mỗi lần `EXECUTE` mất khoảng 3,8 ms cho bước chuẩn bị plan dù phần thực thi chỉ 0,14 ms; cùng truy vấn với plan riêng mất 0,05 ms để plan.
+**Trường hợp nửa vời: generic plan.** Driver và pool dùng prepared statement; với `plan_cache_mode = auto`, năm lần chạy đầu dùng custom plan, sau đó PostgreSQL chuyển sang generic plan nếu chi phí ước lượng của nó không cao hơn trung bình các custom plan quá nhiều [S4][D3]. Khi đó pruning chuyển từ lúc plan sang lúc khởi tạo executor: không partition thừa nào bị quét, nhưng **mọi partition đều bị khoá** ở mỗi lần chạy. Lab 4 đo trên 2.000 partition: mỗi lần `EXECUTE` mất khoảng 3,8 ms cho bước chuẩn bị plan dù phần thực thi chỉ 0,14 ms; cùng truy vấn với plan riêng mất 0,05 ms để plan.
 
 **Cách đo.** `EXPLAIN` và đếm node con của `Append`; tìm `Subplans Removed`. Đếm `pg_locks` trong một transaction.
 
@@ -266,7 +266,7 @@ Nhân với kích thước pool: 100 kết nối, mỗi kết nối 23 MB cache,
 
 **Hiện tượng.** Job hằng tháng chạy `CREATE TABLE … PARTITION OF` lúc 00:00. Thỉnh thoảng mọi truy vấn trên bảng treo vài chục giây.
 
-**Nguyên nhân.** Lệnh đó cần `ACCESS EXCLUSIVE` trên bảng cha. Nó phải xếp hàng sau mọi transaction đang giữ khoá trên bảng cha (một báo cáo dài, một transaction quên commit), và trong lúc nó chờ, **mọi truy vấn mới** xếp hàng sau nó ◇. Thời gian treo bằng thời gian của transaction dài nhất đang chạy.
+**Nguyên nhân.** Lệnh đó cần `ACCESS EXCLUSIVE` trên bảng cha. Nó phải xếp hàng sau mọi transaction đang giữ khoá trên bảng cha (một báo cáo dài, một transaction quên commit), và trong lúc nó chờ, **mọi truy vấn mới** (từ phiên chưa giữ khoá trên bảng đó) xếp hàng sau nó, vì một yêu cầu khoá chỉ được cấp ngay khi không xung đột với khoá đang giữ **hoặc đang chờ** [S5]. Thời gian treo bằng thời gian của transaction dài nhất đang chạy.
 
 Lab 3 đo khoá bằng `pg_locks`:
 
@@ -303,7 +303,7 @@ Nếu bị huỷ ở giai đoạn chờ, partition ở trạng thái "đang gỡ
 
 **Hiện tượng.** Lỗi hiếm gặp trong log ứng dụng: `tuple to be locked was already moved to another partition due to concurrent update`.
 
-**Nguyên nhân.** Trong một bảng thường, khi phiên B chờ khoá trên một hàng mà phiên A vừa cập nhật, B lần theo chuỗi phiên bản tới bản mới nhất rồi làm tiếp ◇. Khi A **chuyển** hàng sang partition khác, bản cũ bị xoá và bản mới là một hàng độc lập ở bảng khác; không có con trỏ nào để B lần theo. PostgreSQL chọn báo lỗi thay vì âm thầm bỏ qua hàng đó.
+**Nguyên nhân.** Trong một bảng thường, khi phiên B chờ khoá trên một hàng mà phiên A vừa cập nhật, ở mức `READ COMMITTED` B chờ A commit, rồi áp thao tác lên phiên bản đã cập nhật của hàng nếu nó vẫn thoả `WHERE` [S6]. Khi A **chuyển** hàng sang partition khác, bản cũ bị xoá và bản mới là một hàng độc lập ở bảng khác; không có con trỏ nào để B lần theo. PostgreSQL chọn báo lỗi thay vì âm thầm bỏ qua hàng đó.
 
 Lab 5: phiên A `UPDATE … SET ts = '2026-06-10'` trên hàng ở partition tháng 2 và giữ transaction; phiên B `UPDATE … SET val = 2` trên cùng hàng. Khi A commit, B nhận đúng lỗi trên; hàng nằm ở `events_202606` với `val` cũ.
 
@@ -317,7 +317,7 @@ Lab 5: phiên A `UPDATE … SET ts = '2026-06-10'` trên hàng ở partition th�
 
 **Nguyên nhân.** Mỗi partition có node aggregate riêng với hạn mức `work_mem` riêng. [D3] Lab 6, `GROUP BY device_id, ts` trên 13 partition với `work_mem = 4MB`: tắt, 450 ms với một node aggregate; bật, 566 ms với 13 node, có node dùng 8,2 MB (hash được nhân `hash_mem_multiplier`), có node 4,1 MB. Không có parallel worker nên chia nhỏ không đem lại gì ngoài chi phí.
 
-**Khi nào có lợi.** Khi `GROUP BY` chứa khoá partition và các partition được xử lý song song, hoặc khi join từng cặp partition vừa `work_mem` trong khi join cả hai bảng thì không ◇.
+**Khi nào có lợi.** Khi `GROUP BY` chứa đủ khoá partition, mỗi partition tổng hợp trọn vẹn được và tài liệu trong mã nguồn nói có thể nhanh hơn đáng kể [S7]. Việc xử lý song song từng partition, hoặc mỗi cặp join vừa `work_mem` trong khi cả hai bảng thì không, làm tăng thêm lợi ích là suy luận ◇, chưa đo trong lab.
 
 **Cách xử lý.** Bật theo phiên cho truy vấn cụ thể và so `EXPLAIN (ANALYZE, BUFFERS)`, không bật toàn cục.
 
@@ -502,7 +502,14 @@ Mỗi phép đo chạy một lần; chênh lệch nhỏ nên chỉ nên đọc l
 | Phiên bản hiện hành | D6 |
 | `max_locks_per_transaction` mặc định 128 ở bản 19 | D7 |
 | Kết quả lab 1–6, bảng khoá ở vấn đề 4, constraint còn lại sau `DETACH CONCURRENTLY` | Tôi chạy trực tiếp trên PostgreSQL 16.16 ngày 2026-12-23 |
-| ◇ Chuyển hàng là xoá + chèn; hàng đợi khoá khiến truy vấn mới chờ sau DDL; hash chỉ prune theo phép bằng; cơ chế tự chuyển sang generic plan; partition khai báo có từ bản 10; điều kiện partition-wise có lợi; cách phiên chờ lần theo chuỗi phiên bản | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Chuyển hàng là xoá + chèn | S1 |
+| Partition khai báo có từ bản 10 | S2 |
+| Điều kiện prune của hash | S3 |
+| Khi nào chuyển sang generic plan | S4 |
+| Yêu cầu khoá xếp hàng sau yêu cầu đang chờ | S5 |
+| Phiên chờ áp lên phiên bản mới của hàng ở `READ COMMITTED` | S6 |
+| `GROUP BY` chứa khoá partition thì partition-wise aggregate có thể nhanh hơn đáng kể | S7 |
+| ◇ Lợi ích thêm từ song song và `work_mem` theo cặp partition | Suy luận, chưa đo |
 
 ### Danh mục nguồn
 
@@ -513,5 +520,21 @@ Mỗi phép đo chạy một lần; chênh lệch nhỏ nên chỉ nên đọc l
 - **D5** — PostgreSQL 19 release notes: https://www.postgresql.org/docs/release/19.0/
 - **D6** — PostgreSQL *Versioning Policy*: https://www.postgresql.org/support/versioning/
 - **D7** — PostgreSQL docs, *Lock Management*: https://www.postgresql.org/docs/current/runtime-config-locks.html
+- **S1** — `nodeModifyTable.c` (19.0), `ExecCrossPartitionUpdate`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/executor/nodeModifyTable.c
+- **S2** — `release-10.sgml`: https://raw.githubusercontent.com/postgres/postgres/REL_10_0/doc/src/sgml/release-10.sgml
+- **S3** — `partprune.c` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/partitioning/partprune.c
+- **S4** — `prepare.sgml` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/ref/prepare.sgml
+- **S5** — `storage/lmgr/README` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/storage/lmgr/README
+- **S6** — `mvcc.sgml` (19.0), *Read Committed*: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/mvcc.sgml
+- **S7** — `optimizer/README` (19.0), *Partitionwise aggregates/grouping*: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/optimizer/README
 
 > Lưu ý trung thực: (1) Lab chạy trên 16.16. Bản 18 có cải tiến về thời gian plan và về partition-wise join; tôi chưa đo lại, nên các con số ở lab 4 và 6 có thể tốt hơn trên bản mới. Riêng việc generic plan khoá mọi partition: tài liệu bản 19 vẫn mô tả như vậy, nhưng tôi chỉ đo trên 16. (2) Trang partitioning bản 19 không liệt kê loại node nào hỗ trợ pruning lúc chạy và không có ví dụ hash. (3) Trang `ALTER TABLE` không nói mức khoá chính của `DETACH` thường và không nhắc constraint còn lại sau khi gỡ; cả hai là quan sát từ lab. (4) Mỗi phép đo thời gian chạy một hoặc hai lần trên máy 2 vCPU. (5) Tôi không tìm thấy `MERGE`/`SPLIT PARTITION` ở hai trang tài liệu đã mở; điều đó không chứng minh tính năng không tồn tại ở nơi khác trong bản 19.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-21-Replication-Va-HA|REL-PG-21 PostgreSQL: replication và high availability]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-23-Backup-Va-PITR|REL-PG-23 PostgreSQL: backup và point-in-time recovery]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Partitioning và sharding|Partitioning và sharding]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-10-Partitioning-Va-Sharding|L1-10 Partitioning và sharding]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-08-Partitioning-Pruning-Gioi-Han-Vong-Doi|REL-MY-08 Partitioning: pruning, giới hạn khoá duy nhất, quản lý vòng đời]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

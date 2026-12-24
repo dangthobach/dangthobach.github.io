@@ -374,3 +374,12 @@ ROLLBACK;
 - **S12** https://dev.mysql.com/doc/refman/8.4/en/switchable-optimizations.html
 
 > Lưu ý trung thực: (1) Chưa chạy PostgreSQL 17–19 hay MySQL 8.4/9.x; kết quả chọn plan ở 6.4 có thể khác theo bản và theo cấu hình cost. (2) ◇ chưa kiểm chứng trong đợt này: quy tắc `NULLS FIRST/LAST`; `pg_stat_user_indexes` trên replica; các view `sys.schema_*_indexes`; invisible index; partial index ở 6.2 chưa đo. (3) Thời gian đo một lần, chênh giữa cache nóng và nguội thấy rõ ở 6.4 (199 ms so với 65 ms).
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-01-Dieu-Kien-SARGable|QO-01 Điều kiện SARGable: viết sao để index còn dùng được]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-03-Covering-Index-Va-Index-Only-Scan|QO-03 Covering index và index-only scan: đọc nhanh, trả giá khi ghi]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Index|Index]]:** ← [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-01-Dieu-Kien-SARGable|QO-01 Điều kiện SARGable: viết sao để index còn dùng được]] · [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-03-Covering-Index-Va-Index-Only-Scan|QO-03 Covering index và index-only scan: đọc nhanh, trả giá khi ghi]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

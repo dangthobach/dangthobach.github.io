@@ -510,3 +510,12 @@ GET  lab-map/_field_caps?fields=*
 - Nền lý thuyết: Robertson & Zaragoza, *The Probabilistic Relevance Framework: BM25 and Beyond*, 2009 (trích theo tên; tôi không mở trong đợt này).
 
 > Lưu ý trung thực: (1) Lab chạy trên **Lucene trần**; không lệnh REST nào được chạy, kể cả `_analyze` và `explain` của Elasticsearch. (2) Các điểm ◇ chưa đối chiếu: kiểu field đã tồn tại không đổi được; số và ngày dùng cây points; `match` mặc định dùng toán tử OR; hành vi khi gửi số thực vào field `long`; norms một byte làm tròn độ dài; nested dùng block join với doc cha đứng cuối khối và Elasticsearch ghi khối bằng đúng cơ chế `addDocuments`. (3) Trang M6 ghi `nested_fields.limit` mặc định **100**; nhiều tài liệu cũ ghi 50. Trang đó còn có một thiết lập khác (`index.mapping.nested_parents.limit`) mặc định 50. Tôi dùng con số của trang hiện hành. (4) Phần tiếng Việt (tách âm tiết, bỏ dấu) dựa trên kết quả lab với analyzer chuẩn; tôi không khảo sát plugin tách từ tiếng Việt nào. (5) Nhận xét "bỏ `(k1+1)` không đổi thứ tự" là lập luận toán học của tôi (hằng số nhân), không trích từ tài liệu. (6) Không mặc định nào của OpenSearch được đối chiếu riêng trong bài.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/07-Search/SRCH-02-Duong-Ghi-Va-Do-Ben|SRCH-02 Đường ghi và độ bền: buffer, refresh, translog, flush, nhân bản]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/07-Search/SRCH-04-Thuc-Thi-Truy-Van-Va-Aggregation|SRCH-04 Thực thi truy vấn và aggregation]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** [[Database-Mastery/07-Search/SRCH-04-Thuc-Thi-Truy-Van-Va-Aggregation|SRCH-04 Thực thi truy vấn và aggregation]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

@@ -562,3 +562,12 @@ $R MEMORY USAGE st      # 25880
 - Sách/paper trích theo tên: William Pugh, *Skip Lists: A Probabilistic Alternative to Balanced Trees* (Communications of the ACM, 1990).
 
 > Lưu ý trung thực: (1) Mã nguồn tôi đọc là nhánh 7.0; `server.h` và `t_zset.c` dài nên công cụ chỉ đọc được 100 000 ký tự đầu, đủ cho các định nghĩa đã trích. (2) Tôi **không** đọc `dict.h`, `ziplist.c`, `t_stream.c`, `listpack.c`, `sds.c`: bố cục `dictEntry` trong hình là theo mô tả của blog Valkey [S11], quy tắc cấp phát gấp đôi của SDS là quan sát từ lab cộng hằng số 1 MB trong [S2]. (3) Mô tả cascading update của ziplist dựa trên phần so sánh trong đặc tả listpack, không phải từ mã ziplist. (4) Lab chạy trên 7.0.15; trên bản mới hơn list nhỏ và set nhỏ có thể báo `listpack`, và các con số byte sẽ khác. (5) Tôi không xác minh được Redis 8.x đã thay đổi `dict` cấp cao nhất ra sao; mục 8 chỉ nói về Valkey. (6) Bài báo của Pugh được trích theo tên, tôi không mở bản PDF trong đợt này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/05-Key-Value/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 Redis: kiến trúc và cơ chế bên trong]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/05-Key-Value/KV-03-Redis-Persistence-Chuyen-Sau|KV-03 Redis: persistence chuyên sâu]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/05-Key-Value/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 Redis: kiến trúc và cơ chế bên trong]] · [[Database-Mastery/06-Document/DOC-02-MongoDB-WiredTiger-Internals|DOC-02 MongoDB: WiredTiger internals]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

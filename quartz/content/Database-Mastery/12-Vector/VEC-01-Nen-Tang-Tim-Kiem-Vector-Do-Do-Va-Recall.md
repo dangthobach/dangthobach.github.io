@@ -487,3 +487,11 @@ Kết quả là bảng ở mục 4.1. Thay `xb` bằng embedding thật của b�
 - **D1** — Subramanya và cộng sự, *DiskANN: Fast Accurate Billion-point Nearest Neighbor Search on a Single Node*, NeurIPS 2019: https://papers.nips.cc/paper/2019/hash/09853c7fb1d3f8ee67a61b6bf4a7f8e6-Abstract.html
 
 > Lưu ý trung thực: (1) Dữ liệu lab là tổng hợp, có cấu trúc cụm rõ nên **dễ hơn** nhiều tập embedding thật; đừng dùng các giá trị `ef` trong bài làm khuyến nghị. (2) Thời gian đo trên máy 2 vCPU dùng chung, nhiễu lớn; lần dựng HNSW `ef_construction = 200` của bảng 6.3 mất 141 giây khi máy đang bận, trong khi các lần dựng ở mục 7 chạy lúc máy rảnh hơn, nên hai nhóm thời gian dựng **không** so trực tiếp được với nhau. (3) Con số "0,8 giây mỗi truy vấn" ở mục 5.1 là ngoại suy, không phải số đo. (4) Bài Beyer và cộng sự tôi chỉ dẫn theo tên và DOI xuất hiện trong kết quả tìm kiếm; phát biểu định lý trong bài là diễn đạt lại theo hiểu biết nền. (5) Các mục 8.3 và 8.4 (hubness, truy vấn ngoài phân bố) dựa trên kiến thức nền, chưa có thí nghiệm riêng trong đợt này. (6) Tài liệu Qdrant nhắc tới v1.21.0 trong khi changelog tôi đọc được dừng ở v1.20.3; tôi không xác định được 1.21.0 đã phát hành hay chưa.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/12-Vector/VEC-02-Thuat-Toan-Index-HNSW-IVF-Quantization-DiskANN|VEC-02 Thuật toán index vector: HNSW, IVF, quantization và DiskANN]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** ← [[Database-Mastery/03-Relational/Oracle/REL-ORA-23-Oracle-JSON-Duality-Va-Vector-Search|REL-ORA-23 JSON, JSON duality và vector search]] · [[Database-Mastery/12-Vector/VEC-02-Thuat-Toan-Index-HNSW-IVF-Quantization-DiskANN|VEC-02 Thuật toán index vector: HNSW, IVF, quantization và DiskANN]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

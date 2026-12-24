@@ -53,7 +53,8 @@ aliases: [Mô hình quan hệ, Đại số quan hệ, Relational algebra, Relati
 ## 1. Mô hình: domain, relation, key
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
-> Lý thuyết trong bài không phụ thuộc phiên bản. Phần thực nghiệm chạy trên **PostgreSQL 19.0** (GA 2026-11-19 [S7]) và **18.7**. Hai hành vi optimizer có liên quan: PostgreSQL 18 thêm **self-join elimination** [S8]; PostgreSQL 19 cho phép biến `NOT IN` thành anti-join khi chứng minh được không có NULL, và đổi thêm nhiều `LEFT JOIN` thành anti-join [S7].
+> Lý thuyết trong bài không phụ thuộc phiên bản. Phần thực nghiệm chạy trên **PostgreSQL 16.16**, gói chính thức của bản phân phối (`postgresql-16` 16.16-0ubuntu0.24.04.1, kho Ubuntu noble-updates/security), cấu hình `initdb` mặc định, máy 2 vCPU.
+> **Chưa chạy** (chỉ theo tài liệu): PostgreSQL 18 thêm **self-join elimination** [S8] (https://www.postgresql.org/docs/release/18.0/); PostgreSQL 19 (GA 2026-11-19) cho phép biến `NOT IN` thành anti-join khi không có NULL, và đổi thêm nhiều `LEFT JOIN` thành anti-join [S7] (https://www.postgresql.org/docs/19/release-19.html). PostgreSQL 19 không chạy được vì môi trường lab không truy cập được kho PGDG (apt.postgresql.org).
 
 ### 1.1 Định nghĩa
 
@@ -61,22 +62,24 @@ aliases: [Mô hình quan hệ, Đại số quan hệ, Relational algebra, Relati
 - **Relation** trên các domain S1…Sn: một **tập** các n-tuple, phần tử thứ i lấy từ Si. n là *degree*. [S1]
 - **Schema** là phần khai báo (tên, thuộc tính, domain, ràng buộc); **instance** là tập tuple tại một thời điểm. Ràng buộc nói về **mọi instance hợp lệ**, không về instance hiện tại.
 
-Vì relation là tập, ba tính chất kéo theo: không có tuple trùng, không có thứ tự giữa các tuple, và mỗi giá trị là "đơn" theo quan điểm của các phép toán (nền của 1NF, xem track chuẩn hoá trong cùng series).
+Vì relation là tập, ba tính chất kéo theo: không có tuple trùng, không có thứ tự giữa các tuple, và mỗi giá trị là "đơn" theo quan điểm của các phép toán (nền của 1NF, xem track chuẩn hoá trong cùng series) [S1].
 
 ### 1.2 Key
 
 | Khái niệm | Định nghĩa |
 |---|---|
-| Superkey | Tập thuộc tính xác định duy nhất tuple trong mọi instance hợp lệ |
+| Superkey | Tập thuộc tính xác định duy nhất tuple trong mọi instance hợp lệ ◇ |
 | Candidate key | Superkey **tối tiểu**: bỏ bất kỳ thuộc tính nào là mất tính duy nhất |
 | Primary key | Một candidate key được chọn làm định danh chính (Codd gọi bản tối tiểu là *nonredundant*) [S1] |
 | Foreign key | Thuộc tính của R mà giá trị của nó là giá trị khoá của một relation S (S có thể chính là R) [S1] |
 
 Điểm hay bị hiểu sai: **bạn không thể suy ra key bằng cách nhìn dữ liệu**. Cột `email` đang không trùng trong 10 triệu hàng chỉ bác bỏ được giả thuyết "không phải key" theo một chiều: dữ liệu có thể *bác bỏ* một key, không bao giờ *chứng minh* được nó. Key là quyết định nghiệp vụ, và muốn nó đúng thì phải khai báo thành ràng buộc.
 
-*Surrogate key* (số tự tăng, UUID) không thay thế candidate key tự nhiên: nếu chỉ khai `id` làm primary key mà quên `UNIQUE (tenant_id, order_code)`, relation theo nghĩa nghiệp vụ vẫn có tuple trùng.
+*Surrogate key* ◇ (số tự tăng, UUID) không thay thế candidate key tự nhiên: nếu chỉ khai `id` làm primary key mà quên `UNIQUE (tenant_id, order_code)`, relation theo nghĩa nghiệp vụ vẫn có tuple trùng.
 
 ### 1.3 SQL lệch khỏi mô hình ở đâu
+
+Bảng đối chiếu dưới đây là kiến thức giáo trình ◇; trùng hàng và `ORDER BY` được thấy trong lab và [S15].
 
 | Mô hình quan hệ | SQL thực tế | Hệ quả |
 |---|---|---|
@@ -91,6 +94,8 @@ Vì relation là tập, ba tính chất kéo theo: không có tuple trùng, khô
 
 ### 2.1 Sáu phép nguyên thuỷ và các phép dẫn xuất
 
+Ký hiệu và định nghĩa theo giáo trình ◇.
+
 | Ký hiệu | Tên | Ý nghĩa | SQL gần đúng |
 |---|---|---|---|
 | σₚ(R) | selection | Giữ tuple thoả p | `WHERE` |
@@ -100,7 +105,7 @@ Vì relation là tập, ba tính chất kéo theo: không có tuple trùng, khô
 | R − S | hiệu | Có ở R, không ở S | `EXCEPT` |
 | ρ | đổi tên | Để tự join | alias |
 
-Dẫn xuất từ sáu phép trên:
+Dẫn xuất từ sáu phép trên (công thức giáo trình ◇; phép chia được kiểm bằng ví dụ ở mục 4.3):
 
 ```
 R ⋈p S  = σp (R × S)                        theta join
@@ -119,6 +124,8 @@ Hai tính chất làm đại số này mạnh:
 
 ### 2.2 Luật tương đương: nguyên liệu của optimizer
 
+Các luật trong bảng là kiến thức giáo trình, chưa đối chiếu từng luật với nguồn ◇; phản ví dụ cho π qua hiệu nằm ở mục 6, câu 1, còn thứ tự outer join theo [S5].
+
 | Luật | Đúng với | Ghi chú |
 |---|---|---|
 | σ_{p∧q}(R) = σ_p(σ_q(R)) | set và bag | Tách, đổi thứ tự bộ lọc |
@@ -131,7 +138,7 @@ Hai tính chất làm đại số này mạnh:
 
 ![[Database-Mastery/assets/dbm-f-01-viet-lai-cay-dai-so.svg]]
 
-Optimizer PostgreSQL biến cây này thành các *path* vật lý rồi tính chi phí. Số cách ghép n bảng tăng rất nhanh: cây **left-deep** có n! thứ tự, cây **bushy** có (2(n−1))!/(n−1)!.
+Optimizer PostgreSQL biến cây này thành các *path* vật lý rồi tính chi phí. Số cách ghép n bảng tăng rất nhanh: cây **left-deep** có n! thứ tự, cây **bushy** có (2(n−1))!/(n−1)! (tính cả tích Descartes) [S10].
 
 | n | left-deep | bushy |
 |---|---|---|
@@ -139,18 +146,18 @@ Optimizer PostgreSQL biến cây này thành các *path* vật lý rồi tính c
 | 6 | 720 | 30 240 |
 | 10 | 3 628 800 | 17 643 225 600 |
 
-Vì thế PostgreSQL có ba van an toàn (mặc định): `from_collapse_limit` = 8, `join_collapse_limit` = 8, `geqo_threshold` = 12 [S6]. Vượt ngưỡng GEQO, planner chuyển sang tìm kiếm di truyền: nhanh hơn nhưng có thể không ra kế hoạch tốt nhất [S5]. (Đó là số liệu đếm không gian đầy đủ; thuật toán quy hoạch động thực tế cắt tỉa mạnh, nhất là khi đồ thị join thưa.)
+Vì thế PostgreSQL có ba van an toàn (mặc định): `from_collapse_limit` = 8, `join_collapse_limit` = 8, `geqo_threshold` = 12 [S6]. Vượt ngưỡng GEQO, planner chuyển sang tìm kiếm di truyền: nhanh hơn nhưng có thể không ra kế hoạch tốt nhất [S5]. (Đó là số đếm không gian đầy đủ. PostgreSQL ưu tiên các cặp có mệnh đề join và chỉ ghép cặp không có mệnh đề khi không còn lựa chọn [S11].)
 
 ---
 
 ## 3. Vì sao SQL "khai báo" được
 
-Có hai ngôn ngữ cùng diễn đạt một lớp câu hỏi:
+Có hai ngôn ngữ cùng diễn đạt một lớp câu hỏi [S12]:
 
 - **Relational calculus**: viết điều kiện logic mà tuple kết quả phải thoả, kiểu `{ c | c ∈ customer ∧ ∃o (o ∈ orders ∧ o.customer_id = c.id) }`. SQL gần với dạng này.
 - **Relational algebra**: viết chuỗi phép toán. Máy thực thi gần với dạng này.
 
-**Định lý Codd**: algebra và calculus an toàn (kết quả không phụ thuộc domain vô hạn) có cùng sức diễn đạt ◇. Đây là giấy phép cho toàn bộ kiến trúc: parser nhận câu calculus, dịch sang algebra, rewriter và optimizer đổi hình cây bằng luật tương đương, executor chạy.
+**Định lý Codd**: relational algebra và relational calculus *domain-independent* có cùng sức diễn đạt [S12]. Đây là giấy phép cho toàn bộ kiến trúc: parser nhận câu calculus, dịch sang algebra, rewriter và optimizer đổi hình cây bằng luật tương đương, executor chạy.
 
 Cái giá của sức diễn đạt [S4]:
 
@@ -159,15 +166,15 @@ Cái giá của sức diễn đạt [S4]:
 | Conjunctive query (select-project-join) | AC⁰ | NP-complete |
 | Toàn bộ first-order (≈ đại số quan hệ) | AC⁰ | PSPACE-complete |
 
-Data complexity thấp giải thích vì sao SQL song song hoá tốt: với một câu cố định, công việc về nguyên tắc chia nhỏ được. Combined complexity cao nhắc rằng **bản thân câu truy vấn** (nhiều join) cũng là nguồn độ khó.
+Data complexity thấp gợi ý vì sao truy vấn quan hệ có thể song song hoá tốt về nguyên tắc ◇. Combined complexity cao nhắc rằng **bản thân câu truy vấn** (nhiều join) cũng là nguồn độ khó.
 
-Giới hạn diễn đạt: đại số quan hệ **không** viết được "mọi cấp dưới, ở mọi độ sâu" (bao đóng bắc cầu). SQL bổ sung `WITH RECURSIVE`, được đánh giá **lặp**: chạy nhánh gốc vào *working table*, rồi áp nhánh đệ quy lên working table cho đến khi rỗng; `UNION` khử trùng với mọi hàng đã có, `UNION ALL` thì không nên dữ liệu có chu trình phải chặn bằng mảng đường đi hoặc mệnh đề `CYCLE` [S9].
+Giới hạn diễn đạt: đại số quan hệ (tương đương logic bậc một) **không** viết được "mọi cấp dưới, ở mọi độ sâu" (bao đóng bắc cầu) [S13]. SQL bổ sung `WITH RECURSIVE`, được đánh giá **lặp**: chạy nhánh gốc vào *working table*, rồi áp nhánh đệ quy lên working table cho đến khi rỗng; `UNION` khử trùng với mọi hàng đã có, `UNION ALL` thì không nên dữ liệu có chu trình phải chặn bằng mảng đường đi hoặc mệnh đề `CYCLE` [S9].
 
 ---
 
 ## 4. Những vấn đề hóc búa
 
-Toàn bộ kết quả lab trong mục này **đã chạy thật** ngày 2026-12-24 trên PostgreSQL 19.0; kế hoạch của join tam giác và của mục 4.5 cho ra cùng hình dạng trên 18.7.
+Toàn bộ kết quả lab trong mục này **đã chạy thật** ngày 2026-12-24 trên PostgreSQL 16.16 (gói Ubuntu).
 
 Schema dùng chung:
 
@@ -193,7 +200,7 @@ select c.name from customer c
 
 **Cơ chế.** Câu đầu là semi-join ⋉: mỗi tuple của `customer` xuất hiện tối đa một lần. Câu sau là ⋈: mỗi *cặp khớp* thành một hàng. Trong đại số tập, `π_name(customer ⋈ orders)` khử trùng nên hai câu bằng nhau; trong bag thì không. Tương tự, `select count(city), count(distinct city) from customer` cho `3` và `2`.
 
-**Giới hạn còn lại.** `DISTINCT` không phải thuốc chữa tương đương: nếu hai khách cùng tên "An", `DISTINCT c.name` gộp cả hai, trong khi semi-join giữ hai hàng. Và `SUM` trên kết quả join một-nhiều bị **nhân bội** (fan-out), nặng nhất khi join hai nhánh một-nhiều từ cùng một cha (mỗi cha có 3 dòng hàng và 2 lần thanh toán → mỗi số tiền đếm lặp).
+**Giới hạn còn lại.** `DISTINCT` không phải thuốc chữa tương đương: nếu hai khách cùng tên "An", `DISTINCT c.name` gộp cả hai, trong khi semi-join giữ hai hàng. Và ◇ `SUM` trên kết quả join một-nhiều bị **nhân bội** (fan-out), nặng nhất khi join hai nhánh một-nhiều từ cùng một cha (mỗi cha có 3 dòng hàng và 2 lần thanh toán → mỗi số tiền đếm lặp).
 
 **Phát hiện.** So số hàng kết quả với số khoá phân biệt của thực thể bạn đang liệt kê: `count(*)` so với `count(distinct c.id)`. Trong `EXPLAIN`, `actual rows` của node join lớn hơn hẳn số hàng phía "một" là dấu hiệu fan-out.
 
@@ -259,7 +266,7 @@ select s.app_id from submitted s join required_doc r using(doc_type)
 
 **Điều kiện biên quyết định.** `delete from required_doc;` rồi chạy lại: (A) trả **3** đơn (mọi phần tử của tập rỗng đều thoả, *vacuous truth*, kể cả đơn chưa nộp gì), (C) trả **0** đơn (join rỗng, không còn nhóm nào). Không cách nào "đúng hơn": phải quyết định theo nghiệp vụ. Một cấu hình bắt buộc bị xoá nhầm sẽ làm (A) duyệt mọi hồ sơ.
 
-**Giới hạn.** (A) thường thành hai anti-join lồng nhau, chi phí có thể cỡ số đơn × số loại; (C) thường là một hash join rồi hash aggregate. Đo bằng `EXPLAIN (ANALYZE, BUFFERS)` trên dữ liệu thật thay vì đoán.
+**Giới hạn.** ◇ (A) thường thành hai anti-join lồng nhau, chi phí có thể cỡ số đơn × số loại; (C) thường là một hash join rồi hash aggregate. Đo bằng `EXPLAIN (ANALYZE, BUFFERS)` trên dữ liệu thật thay vì đoán.
 
 ### 4.4 Join vòng: mọi thứ tự từng cặp đều tệ
 
@@ -276,28 +283,28 @@ explain (analyze, costs off, timing off, buffers off)
 select count(*) from r join s using(b) join t using(a,c);
 ```
 
-Quan sát trên 19.0:
+Quan sát trên 16.16:
 
 ```
 Merge Join (actual rows=6001)
   ->  Sort ... Seq Scan on t                      (4001 hàng)
   ->  Materialize (actual rows=4004002)
-        ->  Sort  Sort Method: external merge  Disk: 70632kB
+        ->  Sort  Sort Method: external merge  Disk: 70600kB
               ->  Hash Join (actual rows=4006001)
-Execution Time: 2228.652 ms      (18.7: cùng kế hoạch, ~1.7 s)
+Execution Time: 1429.509 ms      (chạy lại hai lần: 1449 và 1566 ms)
 ```
 
-Ba bảng 4 001 hàng, đầu ra 6 001 hàng, nhưng trung gian hơn **4 triệu** hàng và tràn 70 MB ra đĩa.
+Ba bảng 4 001 hàng, đầu ra 6 001 hàng, nhưng trung gian hơn **4 triệu** hàng và tràn khoảng 70 MB ra đĩa.
 
 ![[Database-Mastery/assets/dbm-f-01-join-tam-giac.svg]]
 
 **Cơ chế.** **Cận AGM** nói đầu ra của tam giác không vượt √(|R|·|S|·|T|), tức N^1.5 khi các bảng cùng cỡ N. Nhưng có họ dữ liệu mà **bất kỳ** kế hoạch join từng cặp nào cũng tốn Ω(N²) [S2]. Đây không phải lỗi ước lượng: kế hoạch nhị phân tối ưu cũng vẫn tệ.
 
-**Cách xử lý ở mức thuật toán.** *Worst-case optimal join* (NPRR, Leapfrog Triejoin, Generic Join) không ghép từng cặp bảng mà chọn giá trị cho **từng biến** bằng cách giao các tập ứng viên, đạt O(N^1.5) cho tam giác [S2]. PostgreSQL chỉ có các toán tử join hai ngôi ◇.
+**Cách xử lý ở mức thuật toán.** *Worst-case optimal join* (NPRR, Leapfrog Triejoin, Generic Join) không ghép từng cặp bảng mà chọn giá trị cho **từng biến** bằng cách giao các tập ứng viên, đạt O(N^1.5) cho tam giác [S2]. PostgreSQL ghép cây kế hoạch từ các bước join **hai đầu vào** (nested loop, merge, hash) [S11].
 
-**Phát hiện.** `actual rows` của một node join trung gian lớn hơn nhiều bậc so với cả đầu vào lẫn đầu ra, và đồ thị join có **chu trình** (A–B–C–A). Với join **acyclic** (dạng cây), thuật toán Yannakakis (1981) cho thấy có thể lọc trước bằng semi-join để trung gian không vượt quá đầu ra ◇.
+**Phát hiện.** `actual rows` của một node join trung gian lớn hơn nhiều bậc so với cả đầu vào lẫn đầu ra, và đồ thị join có **chu trình** (A–B–C–A). Với join **acyclic** (dạng cây), thuật toán Yannakakis (1981) lọc trước bằng semi-join để bỏ hàng "treo", nhờ đó chạy O(N + OUT) với full acyclic join [S14][S2].
 
-**Trong thực tế.** Lọc sớm để giảm khoá "nóng" (ở ví dụ là giá trị 0); xử lý riêng giá trị lệch bằng `UNION ALL`; vật chất hoá trước một cạnh; hoặc chuyển bài toán đồ thị dày sang công cụ có join đa chiều.
+**Trong thực tế.** ◇ Lọc sớm để giảm khoá "nóng" (ở ví dụ là giá trị 0); xử lý riêng giá trị lệch bằng `UNION ALL`; vật chất hoá trước một cạnh; hoặc chuyển bài toán đồ thị dày sang công cụ có join đa chiều.
 
 ### 4.5 "Khai báo" không có nghĩa là mọi cách viết ra cùng kế hoạch
 
@@ -305,15 +312,15 @@ Ba bảng 4 001 hàng, đầu ra 6 001 hàng, nhưng trung gian hơn **4 triệu
 
 ```sql
 explain (costs off) select o.id from orders o left join customer c on c.id=o.customer_id;
---  Seq Scan on orders o                      ← bỏ hẳn join
+--  Seq Scan on orders o                      ← bỏ hẳn join (16.16)
 explain (costs off) select o1.id from orders o1 join orders o2 on o1.id=o2.id
  where o2.status='PAID';
---  Seq Scan on orders o2                     ← self-join elimination (từ PG18)
+--  Hash Join ...                             ← 16.16 vẫn join; PG18+ có self-join elimination (chưa chạy)
 explain (costs off) select o.id from orders o join customer c on c.id=o.customer_id;
 --  Hash Join ...                             ← KHÔNG bỏ, dù FK + NOT NULL bảo đảm khớp đúng 1
 ```
 
-**Cơ chế.** Câu 1: `c.id` là primary key nên mỗi đơn khớp tối đa một khách, left join không thêm không bớt hàng, và không cột nào của `c` được dùng. Câu 2: tự join theo khoá duy nhất, gộp thành một lần quét [S8]. Câu 3: theo lý thuyết, foreign key + `NOT NULL` cũng đủ, nhưng planner trong lab này không áp dụng phép đó.
+**Cơ chế.** Câu 1: `c.id` là primary key nên mỗi đơn khớp tối đa một khách, left join không thêm không bớt hàng, và không cột nào của `c` được dùng. Câu 2: tự join theo khoá duy nhất; từ PostgreSQL 18 planner có thể gộp thành một lần quét [S8] (https://www.postgresql.org/docs/release/18.0/, chưa chạy ở đây), còn trên 16.16 kế hoạch vẫn là Hash Join. Câu 3: theo lý thuyết, foreign key + `NOT NULL` cũng đủ, nhưng planner trong lab này không áp dụng phép đó.
 
 **Giới hạn không thể vượt.** Với conjunctive query, kiểm tra hai câu có tương đương không là **NP-complete** (qua định lý homomorphism của Chandra và Merlin, 1977) [S3]. Với toàn bộ đại số quan hệ (có phủ định), tương đương, bao hàm và rỗng đều **không quyết định được**, hệ quả của định lý Trakhtenbrot [S4]. Vậy nên optimizer chỉ áp dụng một tập luật hữu hạn; nó không "hiểu" câu truy vấn.
 
@@ -323,7 +330,7 @@ explain (costs off) select o.id from orders o join customer c on c.id=o.customer
 
 **Hiện tượng.** `SELECT ... LIMIT 20` không `ORDER BY` "luôn đúng thứ tự" nhiều tháng, rồi đảo lộn sau khi bảng được cập nhật nhiều, chạy song song, hoặc đổi kế hoạch.
 
-**Cơ chế.** Relation không có thứ tự; thứ tự quan sát được là **hiệu ứng phụ** của đường truy cập (seq scan theo vị trí vật lý, index scan theo khoá, hash aggregate theo băm, parallel scan theo worker nào xong trước). Đây đúng là *ordering dependence* mà Codd muốn loại [S1].
+**Cơ chế.** Relation không có thứ tự; thứ tự quan sát được là **hiệu ứng phụ** của kiểu scan, kiểu join và thứ tự trên đĩa [S15] (ví dụ hash aggregate hay parallel scan ◇). Đây đúng là *ordering dependence* mà Codd muốn loại [S1].
 
 **Xử lý.** Luôn `ORDER BY` khi thứ tự có ý nghĩa, và kết bằng một cột duy nhất (`ORDER BY created_at, id`) để phân trang không lặp hoặc sót. **Phát hiện** trong test: chạy với `set enable_seqscan=off` hoặc chèn dữ liệu xáo trộn xem test còn xanh không.
 
@@ -335,13 +342,13 @@ explain (costs off) select o.id from orders o join customer c on c.id=o.customer
 > Không. *Relation* là chính bảng theo nghĩa toán học: một tập tuple. Liên kết giữa các bảng là foreign key.
 
 > [!question]- "Viết subquery luôn chậm hơn join"
-> Planner thường biến `EXISTS`/`IN` thành semi-join. Hai cách còn **không tương đương** khi có trùng (mục 4.1), nên chọn theo nghĩa trước.
+> Planner thường biến `EXISTS`/`IN` thành semi-join ◇ (lab 16.16: câu `EXISTS` ở mục 4.1 chạy bằng Hash Join sau khi HashAggregate khoá phía trong). Hai cách còn **không tương đương** khi có trùng (mục 4.1), nên chọn theo nghĩa trước.
 
 > [!question]- "Thứ tự viết JOIN quyết định thứ tự thực thi"
 > Với inner join thì không (tới ngưỡng `join_collapse_limit`). Với outer join, ngoặc và thứ tự có thể đổi **nghĩa**.
 
 > [!question]- "`DISTINCT` sửa được join bị nhân hàng"
-> Nó che triệu chứng, có thể gộp nhầm hai thực thể khác nhau, không cứu được `SUM` bị nhân bội, và tốn thêm một bước khử trùng.
+> ◇ Nó che triệu chứng, có thể gộp nhầm hai thực thể khác nhau, không cứu được `SUM` bị nhân bội, và tốn thêm một bước khử trùng.
 
 > [!question]- "Database quan hệ không làm được cây/đồ thị"
 > `WITH RECURSIVE` làm được bao đóng bắc cầu [S9]. Giới hạn nằm ở **đại số thuần**, và ở hiệu năng với đồ thị dày, không phải ở SQL hiện đại.
@@ -366,7 +373,7 @@ explain (costs off) select o.id from orders o join customer c on c.id=o.customer
 > Toàn bộ `π_X(R)`. Lưu ý: đó là các X **có mặt trong R**. Cách (A) ở mục 4.3 duyệt `application` nên còn trả cả đơn chưa có hàng nào trong `submitted`.
 
 > [!question]- Câu 5. Vì sao khai `UNIQUE` có thể làm truy vấn nhanh hơn ngoài việc có thêm index?
-> Nó cho planner biết mỗi khoá khớp tối đa một hàng: bỏ được left join thừa, gộp self-join, ước lượng join chính xác hơn.
+> Nó cho planner biết mỗi khoá khớp tối đa một hàng: bỏ được left join thừa (lab), gộp self-join (PG18+ [S8]), ước lượng join chính xác hơn ◇.
 
 > [!question]- Câu 6. Ba bảng join theo A–B, B–C (không có A–C). Có rơi vào bẫy mục 4.4 không?
 > Đồ thị join là acyclic, nên về lý thuyết lọc semi-join trước giữ được trung gian không quá đầu ra. Kế hoạch nhị phân cụ thể vẫn có thể phình nếu chọn thứ tự xấu, nhưng **tồn tại** thứ tự và cách lọc tốt.
@@ -394,28 +401,37 @@ explain (costs off) select o.id from orders o join customer c on c.id=o.customer
 
 ## 📚 Tài liệu dẫn chứng
 
-| Khẳng định trong bài | Nguồn |
-|---|---|
-| Định nghĩa relation, primary/foreign key; động cơ bỏ ordering, indexing, access path dependence | S1 |
-| Cận AGM của tam giác; mọi kế hoạch từng cặp có thể Ω(N²); thuật toán O(N^1.5) | S2 |
-| Định lý homomorphism; CQ containment NP-complete | S3 |
-| Tương đương/bao hàm truy vấn first-order không quyết định được; data và combined complexity | S4 |
-| Ràng buộc thứ tự của outer join; `join_collapse_limit`; GEQO | S5 |
-| Mặc định `from_collapse_limit`, `join_collapse_limit`, `geqo_threshold` | S6 |
-| PostgreSQL 19: ngày phát hành, `NOT IN` và `LEFT JOIN` thành anti-join | S7 |
-| PostgreSQL 18: self-join elimination | S8 |
-| Đánh giá lặp của `WITH RECURSIVE`, `CYCLE` | S9 |
-| Mọi kết quả lab và kế hoạch thực thi | Tự chạy trên PostgreSQL 19.0 và 18.7 ngày 2026-12-24 |
-| ◇ Định lý Codd (algebra ≡ calculus); Yannakakis cho join acyclic; PostgreSQL chỉ có join hai ngôi | Kiến thức nền, **chưa mở nguồn đối chiếu** |
+Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24.
 
-- **S1** — E. F. Codd, *A Relational Model of Data for Large Shared Data Banks*, CACM 13(6), 1970: https://www.engineering.upenn.edu/~zives/03f/cis550/codd.pdf
-- **S2** — Ngo, Ré, Rudra, *Skew Strikes Back*: https://arxiv.org/pdf/1310.3314
-- **S3** — P. Koutris, bài giảng về conjunctive query containment: https://pages.cs.wisc.edu/~paris/lecture-notes/lecture2.pdf
-- **S4** — TU Dresden, *Database Theory*, Lecture 7: https://iccl.inf.tu-dresden.de/w/images/1/12/DBT2016-Lecture-07.pdf
-- **S5** — PostgreSQL 19, *Controlling the Planner with Explicit JOIN Clauses*: https://www.postgresql.org/docs/19/explicit-joins.html
-- **S6** — PostgreSQL 19, *Query Planning*: https://www.postgresql.org/docs/19/runtime-config-query.html
-- **S7** — PostgreSQL 19 release notes: https://www.postgresql.org/docs/19/release-19.html
-- **S8** — PostgreSQL 18.0 release notes: https://www.postgresql.org/docs/release/18.0/
-- **S9** — PostgreSQL 19, *WITH Queries*: https://www.postgresql.org/docs/19/queries-with.html
+| Mã | Khẳng định trong bài | Nguồn (URL) |
+|---|---|---|
+| S1 | E. F. Codd 1970: định nghĩa relation, primary/foreign key; phụ thuộc ordering, indexing, access path | https://www.engineering.upenn.edu/~zives/03f/cis550/codd.pdf |
+| S2 | Ngo, Ré, Rudra: cận AGM; mọi kế hoạch từng cặp có thể Ω(N²); thuật toán O(N^1.5); Yannakakis cho truy vấn acyclic | https://arxiv.org/pdf/1310.3314 |
+| S3 | Định lý homomorphism (Chandra, Merlin); CQ containment NP-complete | https://pages.cs.wisc.edu/~paris/lecture-notes/lecture2.pdf |
+| S4 | Tương đương, bao hàm, rỗng của truy vấn first-order không quyết định được; data và combined complexity | https://iccl.inf.tu-dresden.de/w/images/1/12/DBT2016-Lecture-07.pdf |
+| S5 | Ràng buộc thứ tự outer join; `join_collapse_limit = 1`; GEQO | https://www.postgresql.org/docs/19/explicit-joins.html |
+| S6 | Mặc định `from_collapse_limit`, `join_collapse_limit`, `geqo_threshold` (lab 16.16 cũng cho 8, 8, 12) | https://www.postgresql.org/docs/19/runtime-config-query.html |
+| S7 | PostgreSQL 19: ngày phát hành, `NOT IN` và `LEFT JOIN` thành anti-join (chưa chạy) | https://www.postgresql.org/docs/19/release-19.html |
+| S8 | PostgreSQL 18: self-join elimination (chưa chạy) | https://www.postgresql.org/docs/release/18.0/ |
+| S9 | Đánh giá lặp của `WITH RECURSIVE`, `UNION`, `CYCLE` | https://www.postgresql.org/docs/19/queries-with.html |
+| S10 | Số cây join left-deep và bushy (TU München) | https://db.cit.tum.de/teaching/ws1819/queryopt/slides/chapter3.pdf |
+| S11 | Join là cây các bước hai đầu vào; planner ưu tiên cặp có mệnh đề join | https://www.postgresql.org/docs/current/planner-optimizer.html |
+| S12 | Định lý Codd (slide TU Wien) | https://dbai.tuwien.ac.at/staff/mlanzing/dbt/dbt_3.pdf |
+| S13 | First-order không diễn đạt được bao đóng bắc cầu (Libkin) | https://homepages.inf.ed.ac.uk/libkin/papers/dbpl95b.pdf |
+| S14 | Thuật toán Yannakakis | https://pages.cs.wisc.edu/~paris/lecture-notes/lecture4.pdf |
+| S15 | Không `ORDER BY` thì thứ tự không được bảo đảm | https://www.postgresql.org/docs/19/queries-order.html |
+| Lab | Mọi kết quả SQL, kế hoạch, thời gian | Tự chạy trên PostgreSQL 16.16 (gói Ubuntu), 2026-12-24 |
+| ◇ | Các chỗ đánh dấu ◇ trong bài | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 
-> Lưu ý trung thực: (1) Bản PostgreSQL trong lab là binary đóng gói qua npm (`@embedded-postgres/linux-x64`), không phải bản cài từ kho PGDG; hành vi planner phụ thuộc cấu hình và thống kê, kế hoạch trên máy bạn có thể khác. (2) Thời gian chạy chỉ để so tương đối. (3) Bảng số lượng cây join là số tính từ công thức. (4) Các mục đánh dấu ◇ chưa được đối chiếu nguồn.
+> Quy ước nguồn: đoạn không gắn mã [S#] là kết quả quan sát trong lab (dòng Lab), ví dụ minh hoạ, ẩn dụ, hoặc suy luận trực tiếp từ các mục đã dẫn; khẳng định nền chưa đối chiếu được đánh dấu ◇.
+
+> Lưu ý trung thực: (1) Lab chạy trên PostgreSQL 16.16 của Ubuntu, không phải phiên bản mới nhất; hành vi riêng của 18 và 19 chưa được chạy. (2) Thời gian chạy chỉ để so tương đối. (3) Bảng số lượng cây join là số tính từ công thức. (4) Phần "Xử lý", checklist và tự kiểm tra là khuyến nghị suy ra từ cơ chế, không phải khẳng định có nguồn riêng.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-11-Mo-Hinh-Hoa-Khai-Niem-Tu-ER-Toi-Schema|F-11 Mô hình hoá khái niệm: thực thể, quan hệ, từ ER tới schema]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-02-Thu-Tu-Xu-Ly-SQL-NULL-Va-Bay-Ngu-Nghia|F-02 Thứ tự xử lý logic của SQL, NULL và các bẫy ngữ nghĩa]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-11-Mo-Hinh-Hoa-Khai-Niem-Tu-ER-Toi-Schema|F-11 Mô hình hoá khái niệm: thực thể, quan hệ, từ ER tới schema]] · [[Database-Mastery/01-Nen-Tang-Quan-He/F-04-Chuan-Hoa-Phu-Thuoc-Ham-1NF-Den-BCNF|F-04 Chuẩn hoá: từ phụ thuộc hàm tới BCNF]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

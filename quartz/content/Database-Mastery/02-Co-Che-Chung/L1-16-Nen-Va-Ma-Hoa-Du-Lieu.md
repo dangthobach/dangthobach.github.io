@@ -512,3 +512,12 @@ print("ca file, tham so 8k", len(zstandard.ZstdCompressor(compression_params=p).
 - **C2** — ClickHouse, *Column compression codecs*: https://clickhouse.com/docs/reference/statements/create/table/codec.md
 
 > Lưu ý trung thực: (1) Dữ liệu đo là dữ liệu **tổng hợp**; `id` liên tục tuyệt đối là trường hợp đẹp nhất của delta. (2) Kích thước ở Lab 1 là kích thước tính theo công thức đóng gói cho các encoding nhẹ (chưa gồm metadata của một định dạng file thật), còn số zstd/zlib là nén thật. (3) Tốc độ lz4 và snappy lấy từ README zstd, không đo ở đây. (4) Mô hình ngưỡng ở mục 5 bỏ qua pipeline đọc và giải song song. (5) Các điểm ◇ chưa mở nguồn đối chiếu: PFOR, SIMD khi giải bit-packing, late materialization, projection, hành vi công cụ sao chép và phân mảnh với sparse file, `INNODB_CMP`, lợi ích độ trễ của WAL compression trên đường chậm. (6) Giải thích mục 6.6 dựa trên tham số mà thư viện python-zstandard trả về trên máy này; phiên bản libzstd khác có thể chọn khác.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-15-Phan-Cung-Va-He-Dieu-Hanh-Duoi-Database|L1-15 Phần cứng và hệ điều hành dưới database]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-17-Quan-Ly-Bo-Nho-Va-Thay-Trang|L1-17 Quản lý bộ nhớ và thay trang]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-15-Phan-Cung-Va-He-Dieu-Hanh-Duoi-Database|L1-15 Phần cứng và hệ điều hành dưới database]] · [[Database-Mastery/02-Co-Che-Chung/L1-17-Quan-Ly-Bo-Nho-Va-Thay-Trang|L1-17 Quản lý bộ nhớ và thay trang]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

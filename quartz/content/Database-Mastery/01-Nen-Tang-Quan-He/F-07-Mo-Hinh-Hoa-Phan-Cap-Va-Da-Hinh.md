@@ -4,7 +4,7 @@ domain: database
 status: active
 created: 2026-12-23
 updated: 2026-12-24
-source_checked: 2026-12-23
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 28 min
 tags: [database, database-mastery, data-modeling, hierarchy, closure-table, ltree, inheritance, eav, jsonb, postgresql, learning]
@@ -49,7 +49,7 @@ CREATE TABLE node(id int PRIMARY KEY, parent_id int REFERENCES node(id), name te
 CREATE INDEX ON node(parent_id);   -- bắt buộc nếu muốn đi xuống
 ```
 
-Recursive CTE được thực thi **lặp**, không phải đệ quy: phần neo vào *working table*; mỗi vòng chạy phần đệ quy trên working table, kết quả thành working table mới, tới khi rỗng [S1]. Hệ quả: một cây sâu d tầng cần d vòng, mỗi vòng join theo `parent_id`. PostgreSQL không tự tạo index cho cột FK ◇; thiếu nó, mỗi vòng quét cả bảng.
+Recursive CTE được thực thi **lặp**, không phải đệ quy: phần neo vào *working table*; mỗi vòng chạy phần đệ quy trên working table, kết quả thành working table mới, tới khi rỗng [S1]. Hệ quả: một cây sâu d tầng cần d vòng, mỗi vòng join theo `parent_id`. PostgreSQL không tự tạo index cho cột FK [S4]; thiếu nó, mỗi vòng quét cả bảng.
 
 ### 1.2 Materialized path và `ltree`
 
@@ -162,7 +162,7 @@ Lab: 200.000 thực thể, 3 thuộc tính mỗi cái; lọc `color='c3' AND siz
 | Thời gian | 26,9 ms (hai bitmap scan + hash join) | 5,5 ms (một GIN scan) |
 | Ước lượng row (thật: 2.858) | 346 | **20** |
 
-Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ ở đây nhưng ước lượng **lệch hơn 100 lần**. Trong một join lớn, sai số đó có thể khiến planner chọn nested loop thảm hoạ. Thuộc tính thường xuyên lọc hoặc join nên là **cột thật** (hoặc generated column), để có thống kê và ràng buộc; `jsonb` cho phần đuôi thưa. Với các cột tương quan, `CREATE STATISTICS (dependencies, mcv)` giúp planner; nó áp dụng cho cột và biểu thức, không tự "nhìn vào" mọi khoá JSON ◇.
+Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ ở đây nhưng ước lượng **lệch hơn 100 lần**. Trong một join lớn, sai số đó có thể khiến planner chọn nested loop thảm hoạ. Thuộc tính thường xuyên lọc hoặc join nên là **cột thật** (hoặc generated column), để có thống kê và ràng buộc; `jsonb` cho phần đuôi thưa. Với các cột tương quan, `CREATE STATISTICS (dependencies, mcv)` giúp planner; nó áp dụng cho cột và biểu thức, không tự "nhìn vào" mọi khoá JSON ◇ (phạm vi cột và biểu thức: [S6]).
 
 ---
 
@@ -208,7 +208,7 @@ Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ 
 
 **Phát hiện.** `LEFT JOIN` từng loại và đếm `IS NULL`.
 
-**Xử lý.** Chuyển sang nhiều FK nullable hoặc supertype: thêm cột mới, backfill, thêm FK bằng `NOT VALID` rồi `VALIDATE CONSTRAINT` để tránh khoá lâu ◇. Nếu buộc giữ (đích ở service khác) thì coi đó là tham chiếu **mềm**: dùng UUID, xử lý "không tìm thấy" là trường hợp bình thường.
+**Xử lý.** Chuyển sang nhiều FK nullable hoặc supertype: thêm cột mới, backfill, thêm FK bằng `NOT VALID` rồi `VALIDATE CONSTRAINT` để tránh khoá lâu [S5]. Nếu buộc giữ (đích ở service khác) thì coi đó là tham chiếu **mềm**: dùng UUID, xử lý "không tìm thấy" là trường hợp bình thường.
 
 ### Vấn đề 5 — EAV lớn dần thành "database trong database"
 
@@ -266,11 +266,32 @@ Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ 
 | Thuật toán working table; `UNION`/`UNION ALL`; `CYCLE`, `SEARCH` | S1 |
 | Giới hạn `ltree`, loại index cho `<@` | S2 |
 | Table inheritance không kế thừa PK/unique/FK/index | S3 |
+| Khai báo FK không tự tạo index trên cột tham chiếu | S4 |
+| `NOT VALID` rồi `VALIDATE CONSTRAINT` | S5 |
+| Extended statistics áp dụng cho cột và biểu thức | S6 |
+| Ba ánh xạ kế thừa `SINGLE_TABLE`, `JOINED`, `TABLE_PER_CLASS` | S7 |
+| `SERIALIZABLE` báo lỗi serialization và phải retry | S8 |
+| Advisory lock mức transaction | S9 |
 | Mọi số đo, hành vi chu trình, ước lượng row | Lab chạy trên PostgreSQL 16.16 |
 
 - **S1** — https://www.postgresql.org/docs/current/queries-with.html
 - **S2** — https://www.postgresql.org/docs/current/ltree.html
 - **S3** — https://www.postgresql.org/docs/current/ddl-inherit.html
-- Sách (trích theo tên): J. Celko, *Trees and Hierarchies in SQL for Smarties*; B. Karwin, *SQL Antipatterns*; M. Fowler, *Patterns of Enterprise Application Architecture*.
+- **S4** — https://www.postgresql.org/docs/current/ddl-constraints.html
+- **S5** — https://www.postgresql.org/docs/current/sql-altertable.html
+- **S6** — https://www.postgresql.org/docs/current/sql-createstatistics.html
+- **S7** — https://jakarta.ee/specifications/persistence/3.1/jakarta-persistence-spec-3.1.html
+- **S8** — https://www.postgresql.org/docs/current/transaction-iso.html
+- **S9** — https://www.postgresql.org/docs/current/explicit-locking.html
+- Đọc thêm, không có link mở được và không dùng làm dẫn chứng cho khẳng định nào: J. Celko, *Trees and Hierarchies in SQL for Smarties*; B. Karwin, *SQL Antipatterns*; M. Fowler, *Patterns of Enterprise Application Architecture*.
 
-> Lưu ý trung thực: ◇ không tự tạo index cho FK, `NOT VALID`/`VALIDATE`, phạm vi của extended statistics với JSON là kiến thức nền chưa đối chiếu. Nested set chưa được lab. Thời gian đo với cache nóng, một máy, một lần chạy; chỉ nên đọc theo bậc độ lớn.
+> Lưu ý trung thực: ◇ việc extended statistics không tự nhìn vào khoá JSON là suy luận từ cú pháp ở S6, trang đó không nói trực tiếp. Nested set chưa được lab. Thời gian đo với cache nóng, một máy, một lần chạy; chỉ nên đọc theo bậc độ lớn.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-06-Mo-Hinh-Hoa-Thoi-Gian-Bitemporal-Audit|F-06 Mô hình hoá thời gian: lịch sử, hiệu lực, bitemporal, soft delete, audit]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-08-Mo-Hinh-Hoa-Cho-Phan-Tich-Star-SCD-Data-Vault|F-08 Mô hình hoá cho phân tích: star schema, slowly changing dimension, data vault]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-06-Mo-Hinh-Hoa-Thoi-Gian-Bitemporal-Audit|F-06 Mô hình hoá thời gian: lịch sử, hiệu lực, bitemporal, soft delete, audit]] · [[Database-Mastery/01-Nen-Tang-Quan-He/F-08-Mo-Hinh-Hoa-Cho-Phan-Tich-Star-SCD-Data-Vault|F-08 Mô hình hoá cho phân tích: star schema, slowly changing dimension, data vault]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

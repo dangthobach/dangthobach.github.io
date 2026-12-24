@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐⭐
 estimated-read: 45 min
 tags: [database, database-mastery, postgresql, relational, replication, high-availability, streaming-replication, synchronous-commit, replication-slot, logical-replication, failover, pg-rewind, patroni, learning]
@@ -57,8 +57,8 @@ Một kế toán trưởng ghi mọi bút toán vào **sổ nhật ký** (WAL) t
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - Bản hiện hành: **PostgreSQL 19** (2026-11-19). Còn hỗ trợ: 19, 18, 17, 16, 15. [W14]
 > - **18**: `idle_replication_slot_timeout` (tự vô hiệu slot không hoạt động); xung đột khi apply logical replication được ghi log và đếm trong `pg_stat_subscription_stats`; `CREATE SUBSCRIPTION` mặc định `streaming = parallel`; replicate được generated column. [W12]
-> - **19**: lệnh `WAIT` cho phép một phiên trên standby chờ tới khi một LSN đã được write, flush hoặc replay (read-your-writes); logical replication bật được mà không restart khi `wal_level = replica` (xem `effective_wal_level`); đồng bộ giá trị sequence qua `ALTER SUBSCRIPTION … REFRESH SEQUENCES`; `wal_sender_shutdown_timeout`; view `pg_stat_recovery`. [W13]
-> - Đồng bộ logical slot sang standby (`sync_replication_slots`, `synchronized_standby_slots`) có trong tài liệu hiện hành [W4]; ◇ tôi chưa đối chiếu release notes để xác nhận phiên bản đưa vào.
+> - **19**: lệnh `WAIT FOR LSN` cho phép một phiên trên standby chờ tới khi một LSN đã được write, flush hoặc replay (read-your-writes); logical replication bật được mà không restart khi `wal_level = replica` (xem `effective_wal_level`); đồng bộ giá trị sequence qua `ALTER SUBSCRIPTION … REFRESH SEQUENCES`; `wal_sender_shutdown_timeout`; view `pg_stat_recovery`. [W13]
+> - Đồng bộ logical slot sang standby (`sync_replication_slots`, `synchronized_standby_slots`, `pg_sync_replication_slots()`) có **từ bản 17**. [R1][W4]
 > - **Patroni 5.0.0** là bản tài liệu "latest", hỗ trợ PostgreSQL 9.3 tới 19. [W10]
 
 ---
@@ -175,7 +175,7 @@ Hai cách đưa nó về: dựng lại từ base backup mới, hoặc `pg_rewind
 3. Chép đúng các block đó từ máy nguồn (primary mới), cùng với mọi file khác: file relation mới, WAL, `pg_xact`, và **cả file cấu hình**.
 4. Tạo `backup_label` để lần khởi động sau phát lại WAL của nguồn từ checkpoint lúc failover.
 
-Điều kiện: máy đích bật `wal_log_hints` hoặc data checksum (mặc định bật từ bản 18 [W12]); `full_page_writes = on`; máy đích đã tắt sạch; và `pg_wal` của máy đích còn đủ WAL lùi về tới checkpoint ở bước 2 (thiếu thì dùng `--restore-target-wal` để lấy từ kho lưu trữ). Nếu `pg_rewind` hỏng giữa chừng, data directory đích coi như bỏ. [W8]
+Điều kiện: máy đích bật `wal_log_hints` hoặc data checksum (mặc định bật từ bản 18 [W12]); `full_page_writes = on`; máy đích phải ở trạng thái tắt sạch (nếu chưa, `pg_rewind` mặc định tự chạy crash recovery ở chế độ single-user trước; `--no-ensure-shutdown` thì báo lỗi ngay); và `pg_wal` của máy đích còn đủ WAL lùi về tới checkpoint ở bước 2 (thiếu thì dùng `--restore-target-wal` để lấy từ kho lưu trữ). Nếu `pg_rewind` hỏng giữa chừng, data directory đích coi như bỏ. [W8]
 
 `pg_rewind` **vứt bỏ** các ghi chỉ có trên primary cũ. Nó không hoà giải.
 
@@ -212,7 +212,7 @@ Giới hạn theo tài liệu bản 19 [W7]:
 
 PostgreSQL cung cấp cơ chế (streaming, promote, rewind) nhưng không cung cấp **quyết định**. Patroni là một khung viết bằng Python điền chỗ trống đó, dùng một kho cấu hình phân tán (etcd, Consul, ZooKeeper hoặc Kubernetes) làm nơi đồng thuận. [W10]
 
-Ý tưởng cốt lõi ◇: mỗi node chạy một agent Patroni; agent của primary giữ một **khoá leader có thời hạn** trong DCS và gia hạn định kỳ. Mất khoá thì agent hạ PostgreSQL của mình xuống; các replica tranh khoá, node thắng tự promote. Tính đúng đắn dựa vào thuật toán đồng thuận của DCS, không dựa vào việc các node PostgreSQL tự phán đoán lẫn nhau.
+Ý tưởng cốt lõi: mỗi node chạy một agent Patroni; agent của primary giữ một **khoá leader có thời hạn** (`ttl`, mặc định 30 giây) trong DCS và gia hạn định kỳ [R4]. Không gia hạn được thì agent hạ PostgreSQL của mình xuống [R3]; các replica tranh khoá, node thắng tự promote. Tính đúng đắn dựa vào thuật toán đồng thuận của DCS, không dựa vào việc các node PostgreSQL tự phán đoán lẫn nhau.
 
 Các điểm tài liệu Patroni nói rõ [W11]:
 
@@ -222,7 +222,10 @@ Các điểm tài liệu Patroni nói rõ [W11]:
 - **`synchronous_mode: quorum`**: dùng `ANY n (…)`; bảo đảm mọi tập node đủ quorum đều chứa ít nhất một node có commit mới nhất.
 - Cảnh báo riêng: commit bị huỷ trong lúc chờ đồng bộ vẫn hiện ra với phiên khác dù chưa được nhân bản, và có thể mất khi failover.
 
-Patroni còn có watchdog và chế độ *DCS failsafe* [W10]; ◇ tôi chưa mở hai trang đó nên không mô tả chi tiết.
+Hai cơ chế bổ sung:
+
+- **Watchdog** lo trường hợp agent không kịp hạ PostgreSQL (Patroni crash, máy quá tải, VM bị tạm dừng, tắt PostgreSQL quá chậm): thiết bị watchdog reset cả máy nếu không nhận được keepalive đúng hạn. Mặc định nó hết hạn trước `ttl` 5 giây, và hiện chỉ hỗ trợ giao diện watchdog của Linux. Tài liệu nói rõ vẫn có một khe hở nếu tiến trình Patroni bị treo đúng lúc và lâu hơn khoảng an toàn đó. [R2]
+- **DCS failsafe mode** (`failsafe_mode`): khi không cập nhật được khoá leader vì DCS lỗi, primary được tiếp tục làm primary nếu **mọi** thành viên đã biết đều xác nhận qua REST API của Patroni; một thành viên không trả lời là bị hạ. [R3]
 
 ---
 
@@ -237,6 +240,8 @@ Patroni còn có watchdog và chế độ *DCS failsafe* [W10]; ◇ tôi chưa m
 1. Ghi commit record vào WAL và flush cục bộ. Từ đây transaction **đã bền trên primary** và không rollback được nữa.
 2. Chờ standby xác nhận tới mức yêu cầu.
 3. Đánh dấu transaction hoàn tất cho các phiên khác thấy, trả `COMMIT` cho client.
+
+Thứ tự này đọc được trong mã nguồn: transaction đã được đánh dấu commit trong CLOG nhưng vẫn còn trong ProcArray và giữ khoá khi vào `SyncRepWaitForLSN`. [R5]
 
 Huỷ ở bước 2 (do `statement_timeout`, `pg_cancel_backend`, hay client ngắt) không quay lại được bước 1. Lab 2 cho thấy đúng điều đó: trong lúc chờ, phiên khác chưa thấy hàng mới; ngay sau khi huỷ, server trả cảnh báo "The transaction has already committed locally, but might not have been replicated to the standby", lệnh `INSERT` báo thành công, và hàng hiện ra.
 
@@ -454,7 +459,7 @@ Bản sao ban đầu 1.000 hàng tới nơi; publisher có slot `sub_docs` với
 > Mặc định là bất đồng bộ: commit trả về trước khi standby nhận. Cửa sổ thường dưới một giây nhưng khác không. [W1]
 
 > [!question]- "`synchronous_commit = on` nghĩa là standby đã thấy dữ liệu?"
-> Nó nghĩa là standby đã **flush** WAL. Truy vấn trên standby chỉ thấy sau khi replay; muốn chờ tới đó dùng `remote_apply`, hoặc lệnh `WAIT` của bản 19. [W5][W13]
+> Nó nghĩa là standby đã **flush** WAL. Truy vấn trên standby chỉ thấy sau khi replay; muốn chờ tới đó dùng `remote_apply`, hoặc lệnh `WAIT FOR LSN` của bản 19. [W5][W13]
 
 > [!question]- "Huỷ một commit đang treo là rollback?"
 > Không. Nó đã commit cục bộ; huỷ chỉ thôi chờ standby. [W11]
@@ -482,7 +487,7 @@ Bản sao ban đầu 1.000 hàng tới nơi; publisher có slot `sub_docs` với
 > Trên đĩa của primary và trên đĩa của **ít nhất một** trong a, b; không biết là máy nào. Khi failover phải chọn standby có LSN lớn hơn.
 
 > [!question]- Câu 2. Cùng cấu hình, ứng dụng ghi vào primary rồi đọc ngay từ standby `a` và không thấy. Vì sao, và sửa thế nào?
-> `on` chỉ bảo đảm flush, và có thể `b` mới là máy đã xác nhận. Dùng `remote_apply` (vẫn chỉ bảo đảm trên một trong hai), đọc từ primary cho luồng cần read-your-writes, hoặc trên bản 19 chờ LSN trên standby bằng `WAIT`.
+> `on` chỉ bảo đảm flush, và có thể `b` mới là máy đã xác nhận. Dùng `remote_apply` (vẫn chỉ bảo đảm trên một trong hai), đọc từ primary cho luồng cần read-your-writes, hoặc trên bản 19 chờ LSN trên standby bằng `WAIT FOR LSN`.
 
 > [!question]- Câu 3. `pg_replication_slots` có một hàng `active = f`, `wal_status = extended`. Cần làm gì?
 > Consumer không kết nối và slot đang giữ WAL vượt `max_wal_size`. Tìm consumer; nếu đã bỏ thì xoá slot; và đặt `max_slot_wal_keep_size` để lần sau không đầy đĩa.
@@ -494,7 +499,7 @@ Bản sao ban đầu 1.000 hàng tới nơi; publisher có slot `sub_docs` với
 > Nếu nó đã ghi WAL sau điểm rẽ nhánh, nó không theo được timeline mới và vẫn giữ dữ liệu phân kỳ. Phải rewind hoặc dựng lại.
 
 > [!question]- Câu 6. Vì sao `pg_rewind` cần `wal_log_hints` hoặc checksum?
-> Nó xác định block đã đổi bằng cách đọc WAL của máy đích. Việc đặt hint bit bình thường không sinh WAL, nên có block đã đổi mà WAL không ghi nhận; hai tuỳ chọn trên buộc lần sửa hint bit đầu tiên sau checkpoint phải ghi nguyên page vào WAL. ◇ (phần giải thích cơ chế là kiến thức nền; điều kiện tiên quyết lấy từ [W8])
+> Nó xác định block đã đổi bằng cách đọc WAL của máy đích. Việc đặt hint bit bình thường không sinh WAL, nên có block đã đổi mà WAL không ghi nhận; hai tuỳ chọn trên buộc lần sửa đầu tiên của page sau checkpoint, kể cả chỉ là hint bit, phải được ghi vào WAL. [R6][R7][W8]
 
 ---
 
@@ -534,7 +539,12 @@ Bản sao ban đầu 1.000 hàng tới nơi; publisher có slot `sub_docs` với
 | Thay đổi bản 19 | W13 |
 | Bảng phiên bản | W14 |
 | Kết quả lab 0–6, kể cả hai lần `pg_rewind` (một thất bại, một thành công) và lần slot bị vô hiệu ngoài ý muốn | Tôi chạy trực tiếp trên PostgreSQL 16.16 ngày 2026-12-23 |
-| ◇ Phiên bản đưa vào slot sync; cơ chế khoá leader của Patroni; watchdog và failsafe; thứ tự ba bước bên trong commit đồng bộ; lý do `pg_rewind` cần `wal_log_hints` | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** (thứ tự ba bước khớp với quan sát ở lab 2) |
+| Slot sync có từ bản 17 | R1 |
+| Watchdog của Patroni | R2 |
+| Hạ primary khi mất khoá; DCS failsafe mode | R3 |
+| `ttl` của khoá leader | R4 |
+| Thứ tự bên trong commit đồng bộ | R5 (khớp với quan sát ở lab 2) |
+| Vì sao `pg_rewind` cần `wal_log_hints` hoặc checksum | R6, R7 |
 
 ### Danh mục nguồn
 
@@ -552,5 +562,21 @@ Bản sao ban đầu 1.000 hàng tới nơi; publisher có slot `sub_docs` với
 - **W12** — PostgreSQL 18 release notes: https://www.postgresql.org/docs/release/18.0/
 - **W13** — PostgreSQL 19 release notes: https://www.postgresql.org/docs/release/19.0/
 - **W14** — PostgreSQL *Versioning Policy*: https://www.postgresql.org/support/versioning/
+- **R1** — `release-17.sgml`: https://raw.githubusercontent.com/postgres/postgres/REL_17_0/doc/src/sgml/release-17.sgml
+- **R2** — Patroni, `watchdog.rst`: https://raw.githubusercontent.com/patroni/patroni/51df722a26c8f0666edfe883a09e0b0cc720cbd4/docs/watchdog.rst
+- **R3** — Patroni, `dcs_failsafe_mode.rst`: https://raw.githubusercontent.com/patroni/patroni/51df722a26c8f0666edfe883a09e0b0cc720cbd4/docs/dcs_failsafe_mode.rst
+- **R4** — Patroni, `dynamic_configuration.rst`: https://raw.githubusercontent.com/patroni/patroni/51df722a26c8f0666edfe883a09e0b0cc720cbd4/docs/dynamic_configuration.rst
+- **R5** — `xact.c`, hàm `RecordTransactionCommit` (19.0): https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/backend/access/transam/xact.c
+- **R6** — `pg_rewind.c` (19.0), hàm `sanityChecks`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/src/bin/pg_rewind/pg_rewind.c
+- **R7** — `config.sgml` (19.0), `wal_log_hints`: https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/config.sgml
 
-> Lưu ý trung thực: (1) Lab chạy trên 16.16; các tính năng của 18 và 19 (`idle_replication_slot_timeout`, `WAIT`, `REFRESH SEQUENCES`, thống kê xung đột logical) chỉ lấy từ tài liệu, tôi chưa chạy. (2) Mọi instance nằm trên một máy nên số TPS của các mức `synchronous_commit` không phản ánh độ trễ mạng; thứ tự `remote_write` < `on` trong lab là nhiễu đo, không phải quy luật. (3) "Mạng đứt" ở lab 5 được mô phỏng bằng `SIGSTOP` lên walsender. (4) Trang hot standby hiện hành liệt kê sáu tình huống xung đột; bảng ở mục 3 gom lại theo các cột của `pg_stat_database_conflicts` mà tôi quan sát được trên bản 16, và tôi chưa tái hiện loại buffer pin. (5) Phần Patroni chỉ dựa trên hai trang tài liệu; tôi không cài và không chạy Patroni. (6) Trang giám sát bị cắt khi đọc nên danh sách đầy đủ cột của `pg_stat_database_conflicts` và các giá trị `wal_status` lấy từ kết quả lab và kiến thức nền.
+> Lưu ý trung thực: (1) Lab chạy trên 16.16; các tính năng của 18 và 19 (`idle_replication_slot_timeout`, `WAIT`, `REFRESH SEQUENCES`, thống kê xung đột logical) chỉ lấy từ tài liệu, tôi chưa chạy. (2) Mọi instance nằm trên một máy nên số TPS của các mức `synchronous_commit` không phản ánh độ trễ mạng; thứ tự `remote_write` < `on` trong lab là nhiễu đo, không phải quy luật. (3) "Mạng đứt" ở lab 5 được mô phỏng bằng `SIGSTOP` lên walsender. (4) Trang hot standby hiện hành liệt kê sáu tình huống xung đột; bảng ở mục 3 gom lại theo các cột của `pg_stat_database_conflicts` mà tôi quan sát được trên bản 16, và tôi chưa tái hiện loại buffer pin. (5) Phần Patroni chỉ dựa trên tài liệu trong repo Patroni; tôi không cài và không chạy Patroni, nên watchdog và failsafe chưa được kiểm bằng lab. (6) Trang giám sát bị cắt khi đọc nên danh sách đầy đủ cột của `pg_stat_database_conflicts` và các giá trị `wal_status` lấy từ kết quả lab và kiến thức nền.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-20-Kien-Truc-Process-Va-Bo-Nho|REL-PG-20 PostgreSQL: kiến trúc process và bộ nhớ]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-22-Declarative-Partitioning|REL-PG-22 PostgreSQL: declarative partitioning]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Replication, HA và CDC|Replication, HA và CDC]]:** ← [[Database-Mastery/02-Co-Che-Chung/L1-18-Mo-Hinh-Loi-Va-Kiem-Chung|L1-18 Mô hình lỗi và kiểm chứng]] · [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-26-Logical-Decoding-Va-CDC|REL-PG-26 PostgreSQL: logical decoding và CDC]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

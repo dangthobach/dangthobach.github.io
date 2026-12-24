@@ -455,3 +455,12 @@ PUT lab-write/_doc/1?if_seq_no=0&if_primary_term=1 { "note": "a2" }   # lặp l�
 - Bài báo gốc của mô hình nhân bản: Lin, Yang, Zhang, Zhou — *PacificA: Replication in Log-Based Distributed Storage Systems*, Microsoft Research, 2008 (trích theo tên; tôi không mở bài báo trong đợt này).
 
 > Lưu ý trung thực: (1) **Không lab REST nào được chạy**; Lab 1–2 là Lucene trần, vốn không có translog, nên chúng minh hoạ khoảng trống chứ không kiểm chứng hành vi translog của Elasticsearch. (2) Các điểm ◇ chưa đối chiếu: GET theo `_id` là real-time; WAL của PostgreSQL ghi ảnh cả trang; tên thiết lập bên OpenSearch trùng Elasticsearch; Elasticsearch tự vận hành không có segment replication. (3) Bảng "điều gì mất" ở mục 6 là **suy luận của tôi** từ T1, R1 và S1, không phải bảng có sẵn trong tài liệu; các dòng về mất điện giả định thiết bị tôn trọng fsync. (4) Số 12h của retention lease và việc lịch sử được giữ bằng soft deletes lấy từ trang History retention đã mở khi viết SRCH-01. (5) Trang OS2 tự ghi nhánh 3.5 không còn bảo trì; tôi không mở được trang của nhánh mới nhất. (6) Số đo ở Lab 2 chỉ có giá trị trên máy thử. (7) Trang OC bị cắt trước ví dụ lỗi, nên mã lỗi cụ thể của xung đột phiên bản không được nêu.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/07-Search/SRCH-01-Inverted-Index-Va-Segment-Lucene|SRCH-01 Inverted index và segment của Lucene]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/07-Search/SRCH-03-Mapping-Analyzer-Va-Cham-Diem-BM25|SRCH-03 Mapping, analyzer và chấm điểm BM25]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/07-Search/SRCH-01-Inverted-Index-Va-Segment-Lucene|SRCH-01 Inverted index và segment của Lucene]] · [[Database-Mastery/09-OLAP/OLAP-01-Nen-Tang-Columnar-Codec-Va-Vector-Hoa|OLAP-01 Nền tảng columnar: lưu theo cột, codec, vector hoá và late materialization]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

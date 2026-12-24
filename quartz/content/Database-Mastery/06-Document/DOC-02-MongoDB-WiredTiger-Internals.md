@@ -534,3 +534,12 @@ print(re.search(r"log=\(([^)]*)\)", cs).group(1))
 - **W10** — MongoDB Manual, *Release Notes for MongoDB 9.0*: https://www.mongodb.com/docs/manual/release-notes/9.0/
 
 > Lưu ý trung thực: (1) Tài liệu kiến trúc WiredTiger là của nhánh `develop` và tự ghi rằng có thể lệch với mã của từng bản; tôi không đối chiếu với mã nguồn WiredTiger đóng trong MongoDB 9.0.9. (2) Ngưỡng update 2,5%/10% chỉ có từ thống kê của server lab, trang tune cache không nêu. (3) Trang kiến trúc transaction không mô tả luật phát hiện write conflict; bài chỉ dùng mô tả ở mức MongoDB [W1] và số đo. (4) Phần so sánh PostgreSQL là kiến thức nền, đánh dấu ◇. (5) Thí nghiệm history store chạy một lần trên cache 256 MB cố tình nhỏ; trên cache lớn hiệu ứng xuất hiện muộn hơn nhưng cùng cơ chế. (6) Trang journaling có câu về "kích thước checkpoint tối đa mặc định 2 GB" mà tôi không hiểu đủ rõ để diễn giải, nên không đưa vào bài.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/06-Document/DOC-01-MongoDB-Mo-Hinh-Tai-Lieu-Va-BSON|DOC-01 MongoDB: mô hình tài liệu và BSON]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/06-Document/DOC-03-MongoDB-Replica-Set|DOC-03 MongoDB: replica set]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/05-Key-Value/KV-02-Redis-Cau-Truc-Du-Lieu-Ben-Trong|KV-02 Redis: cấu trúc dữ liệu bên trong]] · [[Database-Mastery/14-Embedded/EMB-01-SQLite-Dinh-Dang-File-BTree-Journal-WAL-Va-Khoa|EMB-01 SQLite: định dạng file, B-tree, rollback journal, WAL và khoá]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

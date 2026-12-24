@@ -353,3 +353,11 @@ Nếu yêu cầu của bạn không chứa ít nhất một trong hai mục đ�
 - **S1**, **S4**, **S5**, **S6**, **S7**: URL đầy đủ ở [[Database-Mastery/11-Distributed-SQL/DSQL-02-Spanner-TrueTime-Va-External-Consistency]]
 
 > Lưu ý trung thực: (1) Không lab nào được chạy. (2) Khung quyết định ở mục 4 là **quan điểm tổng hợp của người viết** từ các cơ chế đã dẫn, không phải khuyến nghị của nhà cung cấp nào; các ngưỡng định lượng ở mục 4.3 là ước lượng kinh nghiệm đánh dấu ◇. (3) Trang Citus đã đọc không bàn về tính cô lập xuyên shard; nhận định "không có snapshot chung" cho Citus là kiến thức nền, chỉ phần Vitess có nguồn trực tiếp. (4) Trang CockroachDB về đổi schema không nhắc tên F1 hay các trạng thái delete-only/write-only; việc CockroachDB đi theo giao thức họ F1 là kiến thức nền, bài chỉ khẳng định những gì trang đó viết. (5) Với YugabyteDB tôi không mở trang về mức cô lập và về cấu hình độ lệch đồng hồ nên bảng 3.4 để trống ô đó. (6) Với Aurora DSQL tôi không kiểm chứng ngày GA, các hạn mức giao dịch, hay cơ chế thời gian bên dưới; bài không nêu. (7) Đáp án câu 3 phần tự kiểm tra giả định leader vẫn ở A và hệ thống chưa kịp bổ sung voter; thời gian bổ sung phụ thuộc cấu hình.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-04-TiDB-TSO-Percolator-Va-HTAP|DSQL-04 TiDB: TSO, giao dịch kiểu Percolator và HTAP qua Raft learner]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/11-Distributed-SQL/DSQL-04-TiDB-TSO-Percolator-Va-HTAP|DSQL-04 TiDB: TSO, giao dịch kiểu Percolator và HTAP qua Raft learner]] · [[Database-Mastery/05-Key-Value/KV-04-Redis-Replication-Sentinel-Cluster|KV-04 Redis: replication, Sentinel và Cluster]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

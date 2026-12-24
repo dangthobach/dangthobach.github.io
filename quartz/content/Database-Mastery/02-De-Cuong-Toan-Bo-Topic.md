@@ -157,7 +157,7 @@ aliases: [Đề cương Database Mastery, Database syllabus, Toàn bộ topic da
 |---|---|---|
 | REL-MS-01 | Kiến trúc: buffer pool, transaction log, scheduler | Đ5 |
 | REL-MS-02 | Khoá, lock escalation, RCSI và snapshot isolation | Đ5 |
-| REL-MS-03 | In-Memory OLTP và Always On | Đ5 |
+| REL-MS-03 | In-Memory OLTP (Always On chuyển sang REL-MS-12) | Đ5 |
 | REL-MS-04 | Index và columnstore: clustered, nonclustered, included column, rowgroup | Đ5 |
 | REL-MS-05 | Query Store, execution plan, parameter sniffing | Đ5 |
 | REL-MS-06 | tempdb: version store, tranh chấp allocation, spill | Đ5 |
@@ -307,3 +307,88 @@ So sánh PostgreSQL và MySQL trên cùng một ví dụ. Viết ngay sau đợt
 | QO-05 | Tối ưu join và đọc execution plan từ đầu đến cuối: ước lượng so với thực tế, ca điển hình | Đ3b |
 
 > Tổng sau bổ sung này: **192 bài**, trong đó 33 bài cũ và Đ1, 69 bài Đ2, **90 bài** thuộc Đ3 trở đi. Số ở mục "Tổng kết khối lượng" phía trên chưa gồm QO.
+
+---
+
+## Bổ sung 2026-12-24 (lần 2) — rà RDBMS theo mục lục tài liệu chính thức
+
+> Đối chiếu: mục lục PostgreSQL docs, Oracle Database Concepts, danh sách architecture guide của SQL Server. MySQL chưa lấy được mục lục chương, rà theo hiểu biết.
+
+### SQL Server thêm (thuộc Đ5, tổng 16 bài)
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| REL-MS-09 | Lưu trữ: page, extent, heap, allocation map, forwarded record, ghost cleanup | Đ5 |
+| REL-MS-10 | SQLOS: bộ nhớ, scheduler, memory grant, parallelism | Đ5 |
+| REL-MS-11 | Optimizer: cardinality estimator, thống kê, Intelligent Query Processing | Đ5 |
+| REL-MS-12 | Always On availability group và failover cluster instance | Đ5 |
+| REL-MS-13 | Partitioning và sliding window | Đ5 |
+| REL-MS-14 | Bảo mật: quyền, row-level security, TDE, Always Encrypted, audit | Đ5 |
+| REL-MS-15 | Tranh chấp latch và spinlock | Đ5 |
+| REL-MS-16 | T-SQL lập trình: procedure, trigger, xử lý lỗi và giao dịch | Đ5 |
+
+### So sánh chéo thêm (thuộc Đ6, tổng 9 bài)
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| REL-X-06 | Index và optimizer: khả năng khác nhau trên cùng một truy vấn | Đ6 |
+| REL-X-07 | Ngữ nghĩa khác nhau: kiểu dữ liệu, NULL, chuỗi rỗng, collation | Đ6 |
+| REL-X-08 | Backup và PITR trên bốn engine | Đ6 |
+| REL-X-09 | Chuyển đổi giữa các engine: schema, mã trong database, dữ liệu, cutover | Đ6 |
+
+### Khoảng trống còn lại của F, PostgreSQL, MySQL, Oracle
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| F-11 | Mô hình hoá khái niệm: thực thể, quan hệ, từ ER tới schema | Đ6b |
+| REL-PG-41 | Kiểu dữ liệu, chuyển đổi kiểu, encoding và collation | Đ6b |
+| REL-PG-42 | Cấu hình server và hệ điều hành: bộ nhớ, huge page, I/O, tablespace | Đ6b |
+| REL-PG-43 | Hỏng dữ liệu: checksum, amcheck, cứu dữ liệu, pg_resetwal | Đ6b |
+| REL-PG-44 | System catalog, DDL bên trong, view và rule system | Đ6b |
+| REL-PG-45 | Wire protocol, prepared statement, pooling theo transaction | Đ6b |
+| REL-PG-46 | Mở rộng PostgreSQL: type, operator, index AM, background worker, JIT | Đ6b |
+| REL-MY-12 | Bảo mật: xác thực, quyền, role, TLS, mã hoá, audit | Đ6b |
+| REL-MY-13 | Charset và collation: utf8mb4, so sánh, ảnh hưởng tới index | Đ6b |
+| REL-MY-14 | Procedure, function, trigger, event, view | Đ6b |
+| REL-MY-15 | JSON, full-text và spatial | Đ6b |
+| REL-MY-16 | Cấu hình: bộ nhớ, thread, I/O | Đ6b |
+| REL-MY-17 | Nâng cấp phiên bản và tương thích | Đ6b |
+| REL-ORA-11 | PL/SQL: package, cursor, bulk, exception, giao dịch | Đ6b |
+| REL-ORA-12 | Multitenant: CDB, PDB, cô lập tài nguyên | Đ6b |
+| REL-ORA-13 | Lưu trữ: tablespace, segment, extent, quản lý không gian | Đ6b |
+| REL-ORA-14 | Bảo mật: privilege, VPD, TDE, unified auditing | Đ6b |
+| REL-ORA-15 | Optimizer chuyên sâu: query transformation, thống kê, join | Đ6b |
+| REL-ORA-16 | Parallel execution, direct path và xử lý lô lớn | Đ6b |
+
+> Tổng sau bổ sung: **223 bài**.
+
+### Ba khoảng trống MySQL phát hiện khi đối chiếu mục lục manual 8.4 (chưa viết)
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| REL-MY-18 | Kiểu dữ liệu và thiết kế bảng: số, thời gian, múi giờ, DECIMAL, AUTO_INCREMENT, generated column | Đ6c |
+| REL-MY-19 | Lưu trữ InnoDB: tablespace, quản lý không gian, nén, thu hồi dung lượng | Đ6c |
+| REL-MY-20 | MySQL phía ứng dụng: Connector/J | Đ6c |
+
+> Tổng: **226 bài**. Ghi chú “MySQL chưa lấy được mục lục chương” ở trên đã được giải quyết ở mức tên chương và mục cấp một.
+
+### Oracle bổ sung đợt Đ6d
+
+| Mã | Chủ đề | Đợt |
+|---|---|---|
+| REL-ORA-17 | Kiểu dữ liệu và schema object: sequence, identity, temporary và external table, table cluster, constraint, data dictionary | Đ6d |
+| REL-ORA-18 | Materialized view, refresh và query rewrite | Đ6d |
+| REL-ORA-19 | Trigger: mutating table, compound trigger | Đ6d |
+| REL-ORA-20 | Kết nối và HA phía ứng dụng: listener, service, DRCP, FAN, Application Continuity, JDBC | Đ6d |
+| REL-ORA-21 | Chuyển dữ liệu và CDC: Data Pump, SQL*Loader, LogMiner, GoldenGate | Đ6d |
+| REL-ORA-22 | Patch, nâng cấp và đổi schema online | Đ6d |
+| REL-ORA-23 | JSON, JSON duality và vector search | Đ6d |
+| REL-ORA-24 | In-Memory, sharding và Transactional Event Queues | Đ6d |
+
+> Tổng: **234 bài**.
+
+---
+
+## Trạng thái 2026-12-24
+
+Đã viết toàn bộ các đợt Đ1–Đ8, Đ6b, Đ6d và ba bài MySQL bổ sung. L3-02, 03, 05, 06, 09, 18 dùng ghi chú cũ. Các ghi chú “chưa viết” ở trên là lịch sử.

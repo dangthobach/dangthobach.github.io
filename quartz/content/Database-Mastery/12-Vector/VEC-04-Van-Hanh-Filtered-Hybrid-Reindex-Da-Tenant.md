@@ -450,3 +450,11 @@ Tắt auto-prepare của driver khi đổi GUC giữa các lần đo, nếu khô
 - **R1** — Cormack, Clarke, Büttcher, *Reciprocal Rank Fusion*: https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf
 
 > Lưu ý trung thực: (1) Dữ liệu lab tổng hợp; độ trễ đo trên máy dùng chung, chỉ nên đọc theo tỉ lệ. (2) "Duyệt tới đủ" ở 2.4 là **mô phỏng** bằng `mark_deleted` của hnswlib, không phải cài đặt filtered search của một engine nào. (3) Các điểm đánh dấu ◇ (điểm yếu của embedding với chuỗi chính xác, `ts_rank_cd` so với BM25, RLS, hành vi của `enable_indexscan` với bitmap scan, tách từ tiếng Việt) là kiến thức nền chưa đối chiếu trong đợt này. (4) Quy trình đổi model, chunk theo version và thiết kế đa tenant lai là thực hành kỹ thuật chung, không lấy từ tài liệu của hệ nào. (5) Không chạy Qdrant và Milvus.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/12-Vector/VEC-03-Pgvector-Va-Engine-Chuyen-Dung-Qdrant-Milvus|VEC-03 pgvector so với engine chuyên dụng: page, MVCC, WAL và segment]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** ← [[Database-Mastery/12-Vector/VEC-03-Pgvector-Va-Engine-Chuyen-Dung-Qdrant-Milvus|VEC-03 pgvector so với engine chuyên dụng: page, MVCC, WAL và segment]]
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

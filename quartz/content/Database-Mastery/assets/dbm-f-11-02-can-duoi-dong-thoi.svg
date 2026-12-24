@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Cận dưới và đồng thời</title><desc>Hai giao dịch cùng xoá hai giảng viên cuối, so sánh ba cách viết trigger</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="450" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="32" font-size="17">Hai phiên cùng xoá một trong hai giảng viên cuối (trigger hoãn tới COMMIT)</text>
+<rect class="blue" x="230" y="55" width="330" height="34" rx="8"/>
+<text class="s c" x="395" y="76.5" font-size="13">Phiên A: xoá giảng viên 10</text>
+<rect class="purple" x="590" y="55" width="330" height="34" rx="8"/>
+<text class="s c" x="755" y="76.5" font-size="13">Phiên B: xoá giảng viên 11</text>
+<text class="b" x="24" y="132" font-size="13">1. Chỉ đếm</text>
+<text class="m" x="24" y="150" font-size="11.5">READ COMMITTED</text>
+<rect class="white" x="230" y="110" width="330" height="54" rx="8"/>
+<text class="s c" x="395" y="132.7">COMMIT: đếm con</text>
+<text class="m c" x="395" y="149.7">thấy còn 11 (B chưa commit)</text>
+<rect class="white" x="590" y="110" width="330" height="54" rx="8"/>
+<text class="s c" x="755" y="132.7">COMMIT: đếm con</text>
+<text class="m c" x="755" y="149.7">thấy còn 10 (A chưa commit)</text>
+<rect class="red" x="230" y="170" width="690" height="30" rx="8"/>
+<text class="s c" x="575" y="189.4" font-size="12.5">Cả hai qua: còn 0 giảng viên. Bất biến bị phá.</text>
+<text class="b" x="24" y="237" font-size="13">2. Khoá cha</text>
+<text class="m" x="24" y="255" font-size="11.5">FOR NO KEY UPDATE</text>
+<rect class="white" x="230" y="215" width="330" height="54" rx="8"/>
+<text class="s c" x="395" y="237.7">Lấy khoá hàng offering</text>
+<text class="m c" x="395" y="254.7">đếm, qua, COMMIT</text>
+<rect class="white" x="590" y="215" width="330" height="54" rx="8"/>
+<text class="s c" x="755" y="237.7">Chờ khoá của A</text>
+<text class="m c" x="755" y="254.7">rồi đếm lại</text>
+<rect class="amber" x="230" y="275" width="690" height="30" rx="8"/>
+<text class="s c" x="575" y="294.4" font-size="12.5">READ COMMITTED: B báo lỗi (còn 1).  REPEATABLE READ: B dùng snapshot cũ, còn 0.</text>
+<text class="b" x="24" y="342" font-size="13">3. Chạm cha</text>
+<text class="m" x="24" y="360" font-size="11.5">UPDATE ver = ver + 1</text>
+<rect class="white" x="230" y="320" width="330" height="54" rx="8"/>
+<text class="s c" x="395" y="342.7">UPDATE offering</text>
+<text class="m c" x="395" y="359.7">đếm, qua, COMMIT</text>
+<rect class="white" x="590" y="320" width="330" height="54" rx="8"/>
+<text class="s c" x="755" y="342.7">Chờ hàng offering</text>
+<text class="m c" x="755" y="359.7">RC: đếm lại. RR: lỗi serialize</text>
+<rect class="green" x="230" y="380" width="690" height="30" rx="8"/>
+<text class="s c" x="575" y="399.4" font-size="12.5">Còn 1 giảng viên ở cả ba mức isolation đã thử.</text>
+</svg>

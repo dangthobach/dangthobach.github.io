@@ -44,9 +44,9 @@ Nếu địa chỉ của một người được chép vào mọi thiệp mời 
 ## 1. Phụ thuộc hàm
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
-> Lý thuyết chuẩn hoá ổn định từ thập niên 1970. Phần PostgreSQL (extended statistics, ràng buộc) chạy trên **19.0**.
+> Lý thuyết chuẩn hoá ổn định từ thập niên 1970. Phần PostgreSQL (extended statistics, ràng buộc) chạy trên **16.16**, gói chính thức của bản phân phối (`postgresql-16` 16.16-0ubuntu0.24.04.1, kho Ubuntu).
 
-`X → Y` trên relation R: trong **mọi** instance hợp lệ, hai tuple bằng nhau trên X thì bằng nhau trên Y. Giống key, đây là tuyên bố nghiệp vụ: dữ liệu hiện tại chỉ **bác bỏ** được, không chứng minh được.
+`X → Y` trên relation R: trong **mọi** instance hợp lệ, hai tuple bằng nhau trên X thì bằng nhau trên Y [S3]. Giống key, đây là tuyên bố nghiệp vụ: dữ liệu hiện tại chỉ **bác bỏ** được, không chứng minh được.
 
 ```sql
 -- bác bỏ giả thuyết customer_id → customer_city
@@ -54,9 +54,11 @@ select customer_id from order_line_flat
  group by 1 having count(distinct customer_city) > 1;
 ```
 
-(`count(distinct)` bỏ qua NULL; cột nullable cần xử lý riêng.)
+(`count(distinct)` bỏ qua NULL [S6]; cột nullable cần xử lý riêng.)
 
 ### 1.1 Tiên đề Armstrong
+
+Theo [S3].
 
 | Tiên đề | Nội dung |
 |---|---|
@@ -114,7 +116,7 @@ Trước khi thiết kế, rút tập phụ thuộc về dạng tối giản: b�
 
 Câu vè của Kent cho 2NF và 3NF: thuộc tính non-key phụ thuộc vào "cả key" và không gì khác [S2].
 
-**1NF và kiểu phức hợp.** "Atomic" là tương đối: một `jsonb` hay mảng là một giá trị nếu database không cần nhìn vào trong để giữ ràng buộc. Khi bạn bắt đầu join, lọc, khai duy nhất hay tham chiếu vào phần tử bên trong, nó đã là nhóm lặp trá hình.
+**1NF và kiểu phức hợp.** ◇ "Atomic" là tương đối: một `jsonb` hay mảng là một giá trị nếu database không cần nhìn vào trong để giữ ràng buộc. Khi bạn bắt đầu join, lọc, khai duy nhất hay tham chiếu vào phần tử bên trong, nó đã là nhóm lặp trá hình.
 
 ![[Database-Mastery/assets/dbm-f-04-phan-ra-theo-fd.svg]]
 
@@ -148,20 +150,20 @@ Database không báo lỗi nào: ràng buộc duy nhất nó biết là primary 
 | Tổng hợp 3NF | Luôn | Luôn | Đa thức [S3] |
 | Phân rã BCNF | Luôn | Không bảo đảm | Tệ nhất cấp mũ; có biến thể đa thức nhưng dễ tách quá tay [S3] |
 
-### 3.1 Thuật toán tổng hợp 3NF (Bernstein)
+### 3.1 Thuật toán tổng hợp 3NF (Bernstein [S5])
 
 1. Lấy canonical cover.
 2. Mỗi phụ thuộc `X → Y` tạo mảnh `X ∪ Y`, trừ khi đã có mảnh chứa nó.
 3. Nếu chưa mảnh nào chứa candidate key, thêm một mảnh gồm một key.
 4. Bỏ mảnh bị mảnh khác chứa [S3].
 
-Bước 3 là chỗ người thiết kế tay hay quên: đó chính là bảng "nối", như `order_line`.
+◇ Bước 3 là chỗ người thiết kế tay hay quên: đó chính là bảng "nối", như `order_line`.
 
 ---
 
 ## 4. Những vấn đề hóc búa
 
-Lab **đã chạy thật** trên PostgreSQL 19.0 và Python 3 ngày 2026-12-24.
+Lab **đã chạy thật** trên PostgreSQL 16.16 và Python 3 ngày 2026-12-24.
 
 ### 4.1 Phân rã mất thông tin: nhiều hàng hơn mà biết ít hơn
 
@@ -179,7 +181,7 @@ select n.name,d.dept,n.city
 
 **Cơ chế.** `city` không xác định `name` cũng không xác định `dept`, nên join ghép mọi người với mọi phòng cùng thành phố. Liên kết "ai thuộc phòng nào" đã mất vĩnh viễn.
 
-**Trong thực tế.** Lỗi này hiếm khi nằm ở DDL mà ở **truy vấn**: join hai bảng qua một cột không phải key (join theo `customer_id` giữa hai bảng đều một-nhiều) sinh đúng kiểu hàng giả này.
+**Trong thực tế.** ◇ Lỗi này hiếm khi nằm ở DDL mà ở **truy vấn**: join hai bảng qua một cột không phải key (join theo `customer_id` giữa hai bảng đều một-nhiều) sinh đúng kiểu hàng giả này.
 
 **Phát hiện.** Sau migration tách bảng, đối soát hai chiều: `(select * from gốc except all select * from join_lại)` và chiều ngược lại phải cùng rỗng. Chỉ so một chiều hoặc chỉ so `count(*)` là không đủ.
 
@@ -189,7 +191,7 @@ select n.name,d.dept,n.city
 
 **Cơ chế.** Cho n cặp thuộc tính thay thế nhau (`a_i → b_i`, `b_i → a_i`): mỗi key chọn một trong hai ở mỗi cặp, có 2ⁿ candidate key. Chạy đoạn Python mục 1.2: n=3 cho **8** key, n=10 cho **1024**. Vì tìm key khó, ngay việc **kiểm 3NF** là NP-hard, trong khi kiểm BCNF trên lược đồ gốc là đa thức (chỉ cần xét các phụ thuộc đã khai; lối tắt này không còn đúng trên các mảnh sau khi tách) [S3].
 
-**Thực tế.** Lược đồ nghiệp vụ thường ít key. Gặp nhiều mã thay thế nhau (id nội bộ, mã đối tác, mã hiển thị), hãy chọn một surrogate và khai `UNIQUE` cho **từng** key còn lại; quên một cái là mở đường cho trùng.
+**Thực tế.** ◇ Lược đồ nghiệp vụ thường ít key. Gặp nhiều mã thay thế nhau (id nội bộ, mã đối tác, mã hiển thị), hãy chọn một surrogate và khai `UNIQUE` cho **từng** key còn lại; quên một cái là mở đường cho trùng.
 
 ### 4.3 BCNF đánh mất một ràng buộc
 
@@ -241,13 +243,13 @@ select count(*) from (                        -- 1: một tổ hợp bị thiế
   except select emp,skill,lang from esl) x;
 ```
 
-Bây giờ bảng ngụ ý An dùng Go bằng tiếng Việt mà không bằng tiếng Anh, một điều vô nghĩa. **Cơ chế:** phụ thuộc đa trị `emp ↠ skill` đòi mọi tổ hợp; không ràng buộc khai báo thông thường nào ép được. **Xử lý:** tách `(emp, skill)` và `(emp, lang)`.
+Bây giờ bảng ngụ ý An dùng Go bằng tiếng Việt mà không bằng tiếng Anh, một điều vô nghĩa. **Cơ chế** ◇: phụ thuộc đa trị `emp ↠ skill` đòi mọi tổ hợp; không ràng buộc khai báo thông thường nào ép được. **Xử lý:** tách `(emp, skill)` và `(emp, lang)`.
 
 **5NF** xử lý trường hợp có quy tắc vòng: đại lý bán sản phẩm và đại diện hãng làm ra nó thì bán sản phẩm đó cho hãng ấy. Khi quy tắc **đúng**, cần đủ ba bảng hai cột; hai bảng là không đủ vì suy ra sự kiện sai [S2]. Khi quy tắc **không** đúng, tách ba là mất thông tin. Quyết định nằm ở nghiệp vụ.
 
 ### 4.5 Phụ thuộc hàm làm optimizer ước lượng sai
 
-**Hiện tượng.** Lọc trên hai cột tương quan chặt (quận xác định tỉnh), planner ước lượng ít hơn thực tế hàng trăm lần.
+**Hiện tượng.** Lọc trên hai cột tương quan chặt (quận xác định tỉnh), planner ước lượng ít hơn thực tế khoảng một trăm lần.
 
 ```sql
 create table addr(id int, district int, province int);
@@ -258,9 +260,9 @@ explain analyze select * from addr where district=123 and province=12;
 
 | Trạng thái | rows ước lượng | rows thực |
 |---|---|---|
-| Thống kê mặc định | 9 | 1000 |
-| Sau `create statistics addr_fd (dependencies) on district, province from addr; analyze addr;` | 997 | 1000 |
-| `district=123 and province=55` (mâu thuẫn) | 997 | **0** |
+| Thống kê mặc định | 10 | 1000 |
+| Sau `create statistics addr_fd (dependencies) on district, province from addr; analyze addr;` | 995 | 1000 |
+| `district=123 and province=55` (mâu thuẫn) | 995 | **0** |
 
 **Cơ chế.** Mặc định planner coi điều kiện độc lập và nhân selectivity. Extended statistics đo mức độ phụ thuộc (ở đây `degree = 1.000000`) và hiệu chỉnh [S4]. Schema phi chuẩn hoá (lưu cả quận lẫn tỉnh trên cùng hàng) chính là nơi tương quan này xuất hiện.
 
@@ -293,7 +295,7 @@ explain analyze select * from addr where district=123 and province=12;
 ## 6. Hiểu lầm thường gặp
 
 > [!question]- "Chuẩn hoá làm chậm"
-> Nó làm **một số truy vấn đọc** cần nhiều join hơn [S2], nhưng ghi ít hơn, hàng hẹp hơn, cache hiệu quả hơn ◇. Phải đo trên workload.
+> Nó làm **một số truy vấn đọc** cần nhiều join hơn [S2]; bù lại ◇ ghi ít hơn, hàng hẹp hơn, cache hiệu quả hơn. Phải đo trên workload.
 
 > [!question]- "Có surrogate id thì bảng tự động ở 3NF"
 > Surrogate key không xoá phụ thuộc `sku → sku_name`. Dạng chuẩn xét trên **mọi** candidate key và mọi phụ thuộc.
@@ -327,7 +329,7 @@ explain analyze select * from addr where district=123 and province=12;
 > Vi phạm 4NF. Tách `(student, hobby)` và `(student, phone)`.
 
 > [!question]- Câu 6. Planner ước lượng thấp trên `country='VN' and currency='VND'`. Làm gì?
-> `CREATE STATISTICS ... (dependencies)` rồi `ANALYZE`; cân nhắc `mcv` cho các tổ hợp phổ biến.
+> `CREATE STATISTICS ... (dependencies)` rồi `ANALYZE`; cân nhắc `mcv` cho các tổ hợp phổ biến [S4].
 
 ---
 
@@ -353,18 +355,28 @@ explain analyze select * from addr where district=123 and province=12;
 
 ## 📚 Tài liệu dẫn chứng
 
-| Khẳng định trong bài | Nguồn |
-|---|---|
-| Normal form của Codd: chỉ domain đơn | S1 |
-| 1NF–3NF, 4NF, 5NF và ví dụ; đánh đổi ghi/đọc | S2 |
-| Tiên đề Armstrong; bao đóng; canonical cover; 3NF/BCNF; lossless; bảo toàn phụ thuộc; độ phức tạp; tổng hợp 3NF | S3 |
-| Extended statistics loại `dependencies` và giới hạn | S4 |
-| Kết quả lab SQL và Python | Tự chạy, 2026-12-24 |
-| ◇ Tác động tới cache; thuật toán tổng hợp gắn tên Bernstein (1976) | Kiến thức nền, chưa đối chiếu |
+Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24.
 
-- **S1** — Codd 1970: https://www.engineering.upenn.edu/~zives/03f/cis550/codd.pdf
-- **S2** — W. Kent, *A Simple Guide to Five Normal Forms*: https://www.bkent.net/Doc/simple5.htm
-- **S3** — Slide CS480 (B. Glavic, UIC), Database Design: https://www.cs.uic.edu/~bglavic/cs480/2025-spring/pdfs/slides/ch06-db-design-handout.pdf
-- **S4** — https://www.postgresql.org/docs/19/planner-stats.html
+| Mã | Khẳng định trong bài | Nguồn (URL) |
+|---|---|---|
+| S1 | Normal form của Codd: chỉ domain đơn | https://www.engineering.upenn.edu/~zives/03f/cis550/codd.pdf |
+| S2 | 1NF–3NF, 4NF, 5NF và ví dụ; đánh đổi ghi/đọc (W. Kent) | https://www.bkent.net/Doc/simple5.htm |
+| S3 | Tiên đề Armstrong; bao đóng; canonical cover; 3NF/BCNF; lossless; bảo toàn phụ thuộc; độ phức tạp; tổng hợp 3NF (slide CS480, UIC) | https://www.cs.uic.edu/~bglavic/cs480/2025-spring/pdfs/slides/ch06-db-design-handout.pdf |
+| S4 | Extended statistics `dependencies`, giới hạn; `mcv` | https://www.postgresql.org/docs/19/planner-stats.html |
+| S5 | Thuật toán tổng hợp 3NF của Bernstein (1976) | https://www.comp.nus.edu.sg/~lingtw/papers/bernstein.pdf |
+| S6 | `count(distinct)` và aggregate bỏ qua NULL | https://www.postgresql.org/docs/19/functions-aggregate.html |
+| Lab | Kết quả lab SQL và Python | Tự chạy: PostgreSQL 16.16 (gói Ubuntu) và Python 3, 2026-12-24 |
+| ◇ | Các chỗ đánh dấu ◇ trong bài | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 
-> Lưu ý trung thực: (1) Nguồn S3 là slide môn học, không phải paper gốc. (2) Ví dụ giáo viên–môn–sinh viên là ví dụ kinh điển trong giáo trình; SQL và cách cứu bằng FK ghép đã được chạy kiểm. (3) Số ước lượng `rows` phụ thuộc mẫu `ANALYZE`, chạy lại có thể lệch nhẹ.
+> Quy ước nguồn: đoạn không gắn mã [S#] là kết quả quan sát trong lab (dòng Lab), ví dụ minh hoạ, ẩn dụ, hoặc suy luận trực tiếp từ các mục đã dẫn; khẳng định nền chưa đối chiếu được đánh dấu ◇.
+
+> Lưu ý trung thực: (1) Nguồn S3 là slide môn học, không phải paper gốc. (2) Ví dụ giáo viên–môn–sinh viên là ví dụ kinh điển trong giáo trình ◇; SQL và cách cứu bằng FK ghép đã được chạy kiểm. (3) Số ước lượng `rows` phụ thuộc mẫu `ANALYZE`, chạy lại có thể lệch nhẹ. (4) Quy trình thiết kế, checklist và tự kiểm tra là khuyến nghị và suy luận từ định nghĩa.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-03-Rang-Buoc-Toan-Ven|F-03 Ràng buộc toàn vẹn: database hay ứng dụng?]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/01-Nen-Tang-Quan-He/F-05-Phi-Chuan-Hoa-Co-Kiem-Soat|F-05 Phi chuẩn hoá có kiểm soát]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Mô hình hoá dữ liệu|Mô hình hoá dữ liệu]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-01-Mo-Hinh-Quan-He-Va-Dai-So-Quan-He|F-01 Mô hình quan hệ và đại số quan hệ]] · [[Database-Mastery/01-Nen-Tang-Quan-He/F-05-Phi-Chuan-Hoa-Co-Kiem-Soat|F-05 Phi chuẩn hoá có kiểm soát]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

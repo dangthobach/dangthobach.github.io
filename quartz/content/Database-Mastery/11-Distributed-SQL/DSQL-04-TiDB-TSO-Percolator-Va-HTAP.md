@@ -439,3 +439,12 @@ Nạp song song vài triệu hàng vào từng bảng, mở Key Visualizer. Kỳ
 - Bài báo gốc (trích theo tên, không mở trong đợt này): Peng & Dabek, *Large-scale Incremental Processing Using Distributed Transactions and Notifications*, OSDI 2010.
 
 > Lưu ý trung thực: (1) Không lab nào được chạy. (2) Trang *System Variables* của TiDB quá dài, công cụ đọc không tới được phần cần, nên bài **không** nêu giá trị mặc định của `tidb_gc_life_time`, `tidb_gc_max_wait_time`, `tidb_enable_async_commit`, `tidb_enable_1pc` ngoài những gì release notes 5.0 nói. (3) Cơ chế chọn `commit_ts` của async commit (không xin PD mà tính từ timestamp lớn nhất các TiKV đã thấy) là kiến thức nền mà tôi không tìm được nguồn mở được trong đợt này, nên bài không khẳng định; vì vậy cũng không khẳng định async commit có giữ thứ tự toàn cục chặt như commit thường hay không. (4) Trang TSO của docs không mô tả cơ chế lưu mốc vào etcd hay độ dài cửa sổ đặt trước; bài chỉ dùng mô tả định tính của TiKV Deep Dive. (5) Trang TiKV Overview mô tả hai instance RocksDB; các bản mới có thể dùng engine log khác cho Raft log, tôi không kiểm chứng. (6) Phần "vì sao an toàn" ở cuối mục 4.4 và câu 5 phần tự kiểm tra là lập luận của người viết từ mô tả prewrite; tài liệu chỉ nói "commit có thể thất bại trong trường hợp hiếm". (7) Con số 2^18 timestamp mỗi mili-giây là suy ra từ định dạng.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-03-CockroachDB-HLC-Retry-Va-Multi-Region|DSQL-03 CockroachDB: hybrid logical clock, retry và multi-region]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-05-Bay-Chung-Va-Khi-Nao-Khong-Can-Distributed-SQL|DSQL-05 Những bẫy chung và khi nào không cần distributed SQL]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/11-Distributed-SQL/DSQL-03-CockroachDB-HLC-Retry-Va-Multi-Region|DSQL-03 CockroachDB: hybrid logical clock, retry và multi-region]] · [[Database-Mastery/11-Distributed-SQL/DSQL-05-Bay-Chung-Va-Khi-Nao-Khong-Can-Distributed-SQL|DSQL-05 Những bẫy chung và khi nào không cần distributed SQL]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

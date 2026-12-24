@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, postgresql, index, gin, gist, sp-gist, brin, partial-index, expression-index, covering-index, learning]
@@ -86,7 +86,7 @@ Opclass cung cấp `extractValue` (tách phần tử khỏi giá trị), `extrac
 
 ### 2.3 `jsonb_ops` và `jsonb_path_ops`
 
-`jsonb_ops` (mặc định) hỗ trợ `@>`, `@?`, `@@`, `?`, `?|`, `?&`; `jsonb_path_ops` chỉ có ba toán tử đầu nhưng nhanh hơn cho chúng. [S2] Cách hiểu: `jsonb_ops` tách key và value thành các entry riêng, `jsonb_path_ops` băm cả đường đi tới value thành một entry ◇. Lab 500 000 document, điều kiện `{"type":"t3","user":{"country":"de"}}`:
+`jsonb_ops` (mặc định) hỗ trợ `@>`, `@?`, `@@`, `?`, `?|`, `?&`; `jsonb_path_ops` chỉ có ba toán tử đầu nhưng nhanh hơn cho chúng. [S2] Cách hiểu: `jsonb_ops` tách key và value thành các entry riêng, `jsonb_path_ops` băm value cùng các key dẫn tới nó thành một entry [S14]. Lab 500 000 document, điều kiện `{"type":"t3","user":{"country":"de"}}`:
 
 | | `jsonb_ops` | `jsonb_path_ops` |
 |---|---|---|
@@ -140,7 +140,7 @@ INSERT INTO booking VALUES (1,'[2026-01-01 09:30,2026-01-01 11:00)'); -- ERROR: 
 INSERT INTO booking VALUES (1,'[2026-01-01 10:00,2026-01-01 11:00)'); -- OK, khoảng nửa mở
 ```
 
-Đã chạy đúng như chú thích. So với "SELECT kiểm tra rồi INSERT" ở ứng dụng, constraint này đúng cả dưới `READ COMMITTED` vì index tự phát hiện entry chưa commit và chờ ◇.
+Đã chạy đúng như chú thích. So với "SELECT kiểm tra rồi INSERT" ở ứng dụng, constraint này đúng cả dưới `READ COMMITTED` vì index tự phát hiện entry chưa commit và chờ. Lab 16.16: phiên thứ hai chèn khoảng chồng lấn thì chờ `Lock:transactionid` của phiên đầu, và nhận lỗi exclusion constraint sau khi phiên đầu commit.
 
 ---
 
@@ -150,7 +150,7 @@ SP-GiST dành cho cấu trúc mà các nhánh **không giao nhau**: quadtree, k-
 
 - `choose` quyết định: khớp node có sẵn, thêm node, hay **tách prefix** của inner tuple; `picksplit` chia một tập lá thành các node. [S4]
 - Nếu không chia được (mọi giá trị giống nhau), tuple được đánh dấu `allTheSame` và lá được rải ngẫu nhiên vào các node trùng nhãn. [S4] Dữ liệu trùng lặp nặng làm cây mất khả năng cắt nhánh.
-- Cây có node nhỏ nên nhiều tuple chung một trang, và khi phải chuyển một chuỗi sang trang khác, SP-GiST để lại **redirect tuple** cho scan đang chạy; VACUUM về sau đổi thành placeholder khi không còn giao dịch nào cần. [S11] Hệ quả: một giao dịch rất dài cũng giữ cả rác của SP-GiST. ◇
+- Cây có node nhỏ nên nhiều tuple chung một trang, và khi phải chuyển một chuỗi sang trang khác, SP-GiST để lại **redirect tuple** cho scan đang chạy; VACUUM về sau đổi thành placeholder khi không còn giao dịch nào cần. [S11] Hệ quả: VACUUM chỉ đổi redirect khi XID của nó đã qua horizon, nên một giao dịch rất dài cũng giữ cả rác của SP-GiST [S11][S15].
 - Khoá trang theo đường đi không có thứ tự cố định, nên để tránh deadlock, việc chèn lấy lock thứ hai theo kiểu có điều kiện và **làm lại từ đầu** nếu không được. [S11]
 
 Lab chuỗi, 1 triệu URL có chung tiền tố dài `https://shop.example.com/category/...`: B-tree `text_pattern_ops` nặng 71 MB, SP-GiST `text_ops` nặng **32 MB**, vì radix trie không lặp lại tiền tố ở mỗi entry.
@@ -163,7 +163,7 @@ Lab chuỗi, 1 triệu URL có chung tiền tố dài `https://shop.example.com/
 
 ### 5.1 Cấu trúc
 
-Heap được chia thành các dải `pages_per_range` trang (mặc định 128 ◇). Index gồm metapage, **revmap** (range map) nằm ở các block đầu, và các trang chứa tuple tóm tắt. Revmap là mảng phần tử cỡ cố định, nên địa chỉ ô của một heap page tính bằng số học; ô chứa TID của tuple tóm tắt. Không có cây để đi xuống. [S12]
+Heap được chia thành các dải `pages_per_range` trang (mặc định 128 [S16]). Index gồm metapage, **revmap** (range map) nằm ở các block đầu, và các trang chứa tuple tóm tắt. Revmap là mảng phần tử cỡ cố định, nên địa chỉ ô của một heap page tính bằng số học; ô chứa TID của tuple tóm tắt. Không có cây để đi xuống. [S12]
 
 - **Đọc:** quét tuần tự revmap; dải nào `consistent` thì mọi trang của nó vào bitmap dạng lossy; dải **chưa tóm tắt** luôn bị đưa vào. BRIN chỉ có `amgetbitmap`, không trả từng tuple. [S12]
 - **Ghi vào dải đã tóm tắt:** nếu giá trị mới nằm ngoài tóm tắt thì nới tóm tắt.
@@ -219,7 +219,7 @@ Lab về thống kê, 500 000 hàng, `lower(email) = 'user5@ex.com'`:
 
 **Hiện tượng.** Độ trễ truy vấn GIN tăng dần sau đợt ghi rồi tự hết; thỉnh thoảng một `INSERT` chậm bất thường.
 
-**Cơ chế.** Với `fastupdate` bật, entry mới được nối vào danh sách chưa sắp. Mọi lần tìm phải quét cả danh sách. Danh sách được dồn khi VACUUM, autoanalyze, gọi `gin_clean_pending_list`, hoặc vượt `gin_pending_list_limit` (mặc định 4 MB trên bản lab); lần chèn làm vượt ngưỡng tự gánh việc dồn. [S2][S9] Với `SERIALIZABLE`, mọi scan còn lấy predicate lock trên metapage nên gần như khoá cả index, nhiều xung đột giả. [S9]
+**Cơ chế.** Với `fastupdate` bật, entry mới được nối vào danh sách chưa sắp. Mọi lần tìm phải quét cả danh sách. Danh sách được dồn khi VACUUM, autoanalyze, gọi `gin_clean_pending_list`, hoặc vượt `gin_pending_list_limit` (mặc định 4 MB trên bản lab); lần chèn làm vượt ngưỡng tự gánh việc dồn. [S2][S9] Với `SERIALIZABLE`, mọi scan còn lấy predicate lock trên metapage; khi `fastupdate` bật, điều đó gần như khoá cả index, gây nhiều xung đột giả. [S9]
 
 **Đo (lab).** Nâng `gin_pending_list_limit` lên 64 MB, chèn thêm 100 000 hàng:
 
@@ -271,7 +271,7 @@ SET plan_cache_mode = force_generic_plan;  EXPLAIN (ANALYZE,BUFFERS) EXECUTE p('
 | custom | Index Scan `ord_new` | 9 | 0,05 ms |
 | generic | Seq Scan + top-N sort | 6 370 | 45 ms |
 
-Ở lab tôi **ép** generic plan; ở chế độ `auto`, planner so chi phí trước khi chuyển nên nhiều trường hợp chênh lệch lớn thế này sẽ giữ custom plan ◇.
+Ở lab tôi **ép** generic plan; ở chế độ `auto`, planner so chi phí trước khi chuyển nên nhiều trường hợp chênh lệch lớn thế này sẽ giữ custom plan [S17]. Lab bổ sung trên 16.16 (cùng kiểu bảng, `plan_cache_mode = auto`): sau 8 lần `EXECUTE p('NEW')`, `custom_plans = 8`, `generic_plans = 0`.
 
 **Xử lý.** Viết hằng số `status = 'NEW'` thẳng trong SQL (đây là phần cố định của nghiệp vụ, không phải dữ liệu người dùng); hoặc `plan_cache_mode = force_custom_plan` cho câu đó. Lưu ý thêm: `status IN ('NEW','HOLD')` cũng không dùng được index `WHERE status='NEW'` (lab: Seq Scan).
 
@@ -290,7 +290,7 @@ SET plan_cache_mode = force_generic_plan;  EXPLAIN (ANALYZE,BUFFERS) EXECUTE p('
 
 Seq scan và index scan cho đáp số khác nhau mà không có cảnh báo. Với function `plpgsql` tôi thấy sai ngay trong cùng session, và `bt_index_check(idx, true)` của `amcheck` báo `heap tuple ... lacks matching index tuple`.
 
-**Vấn đề rộng hơn.** Cùng loại lỗi xảy ra khi thứ mà biểu thức phụ thuộc đổi: dictionary của full-text search, quy tắc collation của hệ điều hành ◇.
+**Vấn đề rộng hơn.** Cùng loại lỗi xảy ra khi thứ mà biểu thức phụ thuộc đổi. Đổi phiên bản thư viện collation thì mọi đối tượng phụ thuộc phải được dựng lại, ví dụ bằng `REINDEX` [S18]. Với full-text search, đổi tham số thesaurus dictionary bắt buộc reindex; với đa số loại dictionary khác, thay đổi nhỏ như thêm bớt stopword không buộc reindex [S19].
 
 **Xử lý.** Đổi logic thì tạo function **tên mới** và index mới bằng `CREATE INDEX CONCURRENTLY`; nếu lỡ sửa tại chỗ thì `REINDEX` ngay; chạy `amcheck` định kỳ cho index trên biểu thức.
 
@@ -435,6 +435,12 @@ SELECT count(*) FROM k3 WHERE n3(c)='KEY42';   -- 0 hàng dù dữ liệu có
 | Redirect/placeholder, tránh deadlock ở SP-GiST | S11 |
 | Revmap, tóm tắt, không co lại | S12 |
 | Điều kiện HOT | S13 |
+| `jsonb_path_ops` băm value kèm key | S14 |
+| Thời điểm VACUUM đổi redirect của SP-GiST | S15 |
+| `pages_per_range` mặc định | S16 |
+| Luật chọn custom/generic plan | S17 |
+| Collation đổi phiên bản | S18 |
+| Dictionary đổi và reindex | S19 |
 
 - **S1** — https://www.postgresql.org/support/versioning/
 - **S2** — https://www.postgresql.org/docs/current/gin.html
@@ -448,13 +454,28 @@ SELECT count(*) FROM k3 WHERE n3(c)='KEY42';   -- 0 hàng dù dữ liệu có
 - **S10** — GiST README: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/gist/README
 - **S11** — SP-GiST README: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/spgist/README
 - **S12** — BRIN README: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/brin/README
-- **S13** — https://www.postgresql.org/docs/current/storage-hot.html (đã trích trong L1-08 của series; trong đợt này tôi kiểm lại bằng lab, không mở lại trang)
+- **S13** — https://www.postgresql.org/docs/current/storage-hot.html (đã đối chiếu nguyên văn tại https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/storage.sgml)
+- **S14** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/json.sgml
+- **S15** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/spgist/spgvacuum.c
+- **S16** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/include/access/brin.h
+- **S17** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/utils/cache/plancache.c
+- **S18** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/charset.sgml
+- **S19** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/textsearch.sgml
 
 > [!warning] Lưu ý trung thực
-> Điểm ◇ chưa đối chiếu: cách `jsonb_path_ops` băm đường đi; exclusion constraint chờ entry chưa commit; giao dịch dài giữ redirect của SP-GiST; mặc định `pages_per_range = 128` (trang BRIN được đọc không ghi con số); hành vi chọn generic plan ở `auto`; rủi ro collation/dictionary. Trang tài liệu "current" tại thời điểm kiểm tra là của PostgreSQL 19, còn lab là 16.16; README lấy từ nhánh 16.
+> Đợt soát ngày 2026-12-24 đã đối chiếu các điểm từng đánh dấu chưa kiểm chứng bằng tài liệu, mã nguồn nhánh 16 và lab 16.16. Trang tài liệu "current" tại thời điểm kiểm tra là của PostgreSQL 19, còn lab là 16.16; README lấy từ nhánh 16.
 
 ---
 
 ## Đọc thêm từ nguồn chuyên gia (mở ngày 2026-12-24)
 
 - **pganalyze, Lukas Fittl, *Understanding Postgres GIN Indexes* (2021-12-02)** — https://pganalyze.com/blog/gin-index . Bổ sung cho mục 7.1: hạ `gin_pending_list_limit` để dồn nhỏ và đều hơn (hoặc tăng nếu muốn dồn ngoài giờ cao điểm); bộ nhớ dùng khi dồn lấy từ `work_mem` (ghi thường), `maintenance_work_mem` (gọi tay) hay `autovacuum_work_mem` (autovacuum), không phải từ chính limit. Bài nêu một trường hợp ở GitLab: GIN trigram trên bảng ghi nhiều bị dồn khoảng mỗi 2,7 giây giờ cao điểm, mỗi lần gọi `gin_clean_pending_list` mất 465–3155 ms. Đó là số của một hệ cụ thể theo phiên bản năm 2021, không dùng làm chuẩn chung.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-35-WAL-Va-Checkpoint-Tuning|REL-PG-35 WAL và checkpoint tuning: cấu trúc record, full-page write, nén WAL, đỉnh I/O]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-37-Lock-Manager-Va-Tranh-Chap|REL-PG-37 Lock manager và tranh chấp: fast path, LWLock, subtransaction SLRU, multixact]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Index|Index]]:** ← [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-03-Covering-Index-Va-Index-Only-Scan|QO-03 Covering index và index-only scan: đọc nhanh, trả giá khi ghi]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-06-Thiet-Ke-Index-ICP-MRR-Index-Merge-Invisible|REL-MY-06 Thiết kế index: ICP, MRR, covering, index merge, invisible index]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

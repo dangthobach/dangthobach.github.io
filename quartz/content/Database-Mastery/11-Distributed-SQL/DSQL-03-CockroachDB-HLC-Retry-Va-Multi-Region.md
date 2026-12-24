@@ -432,3 +432,12 @@ EXPLAIN ANALYZE SELECT * FROM acct AS OF SYSTEM TIME follower_read_timestamp() W
 - **C16** — *Table Localities*: https://docs.cockroachlabs.com/docs/stable/table-localities
 
 > Lưu ý trung thực: (1) Không lab nào được chạy; lý do ở mục 10. (2) Hình multi-region vẽ vùng primary giữ 2 trong 5 voter và leaseholder; trang survival goal chỉ nói "2+2+1" mà không nói vùng nào giữ phần nào, nên chi tiết đó là giả định hợp lý của người viết. Tương tự, việc non-voter mặc định được đặt ở các vùng không phải nhà là suy ra từ mô tả `PLACEMENT RESTRICTED`. (3) Bài viết *Living without atomic clocks* là bài cũ của Cockroach Labs; nó mô tả cửa sổ bất định ở dạng gốc. Các tối ưu về sau (thu hẹp cửa sổ theo timestamp quan sát được trên từng node) không nằm trong trang tôi đọc nên không nêu. (4) Trang READ COMMITTED tôi đọc không ghi phiên bản bắt đầu GA; bài không nêu. (5) Mục 9.4 (hạ nguồn bỏ sót theo timestamp) là hệ quả tôi suy ra từ việc không có commit wait; tài liệu không mô tả kịch bản đó. (6) Con số "vài giây" của closed timestamp và cách tính 4,2 giây không được trang follower reads giải thích; bài chỉ dùng con số được nêu. (7) `gc.ttlseconds`: xem ghi chú mâu thuẫn 14400/90000 ở DSQL-01.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-02-Spanner-TrueTime-Va-External-Consistency|DSQL-02 Spanner: TrueTime, commit wait và external consistency]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-04-TiDB-TSO-Percolator-Va-HTAP|DSQL-04 TiDB: TSO, giao dịch kiểu Percolator và HTAP qua Raft learner]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/11-Distributed-SQL/DSQL-02-Spanner-TrueTime-Va-External-Consistency|DSQL-02 Spanner: TrueTime, commit wait và external consistency]] · [[Database-Mastery/11-Distributed-SQL/DSQL-04-TiDB-TSO-Percolator-Va-HTAP|DSQL-04 TiDB: TSO, giao dịch kiểu Percolator và HTAP qua Raft learner]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

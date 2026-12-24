@@ -459,7 +459,7 @@ Kỳ vọng: bộ đếm `table fetch continued row` tăng gần bằng số hà
 ## 🔗 Chuỗi tri thức liên quan
 
 - Hub và bản đồ: [[Database-Mastery/00-Hub-Database-Mastery]] · [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database]]
-- Các bài kế tiếp của track Oracle (REL-ORA-02 read consistency và undo; REL-ORA-03 redo, khoá và optimizer; REL-ORA-04 RAC, Data Guard, partitioning và migration) sẽ được nối từ hub khi hoàn tất.
+- Các bài kế tiếp của track Oracle: [[Database-Mastery/03-Relational/Oracle/REL-ORA-02-Oracle-Read-Consistency-Va-Undo|REL-ORA-02]] (read consistency và undo) · [[Database-Mastery/03-Relational/Oracle/REL-ORA-03-Oracle-Redo-Khoa-Va-Optimizer|REL-ORA-03]] (redo, khoá, optimizer) · [[Database-Mastery/03-Relational/Oracle/REL-ORA-04-Oracle-RAC-Data-Guard-Partitioning-Va-Migration|REL-ORA-04]] (RAC, Data Guard, partitioning, migration).
 
 ---
 
@@ -512,3 +512,11 @@ Kỳ vọng: bộ đếm `table fetch continued row` tăng gần bằng số hà
 - Sách (trích theo tên, không có URL): Jonathan Lewis, *Oracle Core: Essential Internals for DBAs and Developers* (Apress, 2011); Thomas Kyte, Darl Kuhn, *Expert Oracle Database Architecture* (Apress).
 
 > Lưu ý trung thực: (1) Tôi **không chạy** lab nào; Oracle không cài được trong môi trường viết bài. (2) Các trang *Concepts* rất dài, công cụ đọc của tôi trả về bản tóm lược theo câu hỏi, nên những chi tiết không hỏi tới có thể bị sót; mọi con số trong bài đều là con số công cụ trích ra từ trang tương ứng. (3) Tài liệu chính thức không mô tả cấu trúc ITL tới mức từng trường, không nêu lock byte và không nêu thứ tự nội bộ "redo trước, sửa buffer sau"; các phần đó đánh dấu ◇. (4) Trang *Logical Storage Structures* có hai câu về `PCTFREE` đọc qua thì như mâu thuẫn ("bảo đảm ít nhất 20% trống" và ví dụ insert để lại 10% trống); tôi dùng cách hiểu thông dụng: `PCTFREE` là ngưỡng mà dưới đó block **thôi nhận insert mới**, phần trống còn lại dành cho update. (5) Kích thước block mặc định 8 KB là giá trị thường gặp, tài liệu chỉ ghi "tuỳ hệ điều hành, chuẩn là 4 KB hoặc 8 KB". (6) Số PDB tối đa và điều kiện giấy phép Multitenant không được nêu vì tôi không mở được trang tương ứng.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/Oracle/REL-ORA-02-Oracle-Read-Consistency-Va-Undo|REL-ORA-02 Oracle: read consistency và undo]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Lưu trữ và bộ nhớ|Lưu trữ và bộ nhớ]]:** ← [[Database-Mastery/03-Relational/MySQL/REL-MY-19-InnoDB-Luu-Tru-Tablespace-Nen-Thu-Hoi-Dung-Luong|REL-MY-19 Lưu trữ InnoDB: tablespace, quản lý không gian, nén, thu hồi dung lượng]] · [[Database-Mastery/03-Relational/Oracle/REL-ORA-13-Oracle-Luu-Tru-Tablespace-Segment-Extent-Quan-Ly-Khong-Gian|REL-ORA-13 Lưu trữ: tablespace, segment, extent và quản lý không gian]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

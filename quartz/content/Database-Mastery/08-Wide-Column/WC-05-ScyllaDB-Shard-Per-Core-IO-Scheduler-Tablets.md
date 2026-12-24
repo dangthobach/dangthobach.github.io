@@ -420,3 +420,12 @@ docker exec -it scylla cqlsh -e "INSERT INTO lab.t (k, v) VALUES (1, 'a') IF NOT
 - **Y4** — Cassandra 5.0 docs, *Repair*: https://cassandra.apache.org/doc/latest/cassandra/managing/operating/repair.html
 
 > Lưu ý trung thực: (1) Toàn bộ lab **chưa chạy**. (2) Phần lớn nguồn về ScyllaDB là tài liệu và blog **của chính nhà phát triển**; các phát biểu về hiệu năng (mở rộng tuyến tính theo core, nhanh hơn 100 lần cho incremental repair, giảm độ trễ sau khi đổi scheduler) là số của họ, tôi không có phép đo độc lập. (3) **Điểm chưa khớp giữa các trang chính thức:** trang tương thích (2026.4) ghi "vNodes: enabled by default", trong khi bài 2025.1 nói tablets bật mặc định cho keyspace mới và bài 2026.3 nói tablets được khuyên dùng cho mọi cụm mới; trang tablets nói mặc định do `tablets_mode_for_new_keyspaces` quyết định. Hãy kiểm tra giá trị cấu hình này trên bản bạn cài. (4) Trong bản trích của trang tương thích, phần lớn ô trạng thái hỗ trợ bị trống, nên tôi chỉ nêu các dòng có ghi chú rõ; việc trang đó **không liệt kê** UCS, BTI hay Accord là căn cứ cho nhận định "không có", không phải một câu phủ định tường minh. (5) Công thức chính xác của mô hình I/O hỗn hợp không đọc được từ bản lưu của bài 2022, nên bài chỉ mô tả định tính. (6) Trang secondary index mang nhãn 2026.4 nhưng ghi cập nhật lần cuối tháng 9/2024. (7) Tôi không kiểm được liệu đã có bản ScyllaDB mới hơn 2026.3 phát hành hay chưa, ngoài việc nhánh tài liệu ổn định mang nhãn 2026.4.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-04-Wide-Column-LWT-Paxos-Batch-Counter-Accord|WC-04 Lightweight transaction, batch, counter và giao dịch Accord]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/08-Wide-Column/WC-06-Bigtable-Va-HBase-Tablet-Region-Server-HDFS|WC-06 Bigtable và HBase: tablet, region server, tầng file phân tán]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/08-Wide-Column/WC-02-Wide-Column-Duong-Ghi-Doc-SSTable-Tombstone-Compaction|WC-02 Đường ghi, đường đọc, tombstone và compaction]] · [[Database-Mastery/07-Search/SRCH-01-Inverted-Index-Va-Segment-Lucene|SRCH-01 Inverted index và segment của Lucene]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

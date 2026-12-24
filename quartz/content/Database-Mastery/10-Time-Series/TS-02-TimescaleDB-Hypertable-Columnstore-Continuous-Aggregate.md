@@ -162,7 +162,7 @@ Tôi nén bốn chunk giống hệt nhau (432 000 hàng, 50 thiết bị, chu k�
 Ba bài học:
 
 - **Cột thời gian nén tốt hơn 17 lần** khi mỗi lô chỉ chứa một thiết bị (190 kB → 10,8 kB): lô 1000 giá trị cách đều 10 giây chỉ còn **24 byte**. Khi trộn 50 thiết bị trong một lô, dãy thời gian là 50 giá trị lặp rồi nhảy 10 giây, kém đều hơn hẳn.
-- Nhưng **tổng dung lượng gần như không đổi**, vì 68% dung lượng nằm ở cột `temperature`: số thập phân một chữ số lưu bằng `double precision`, tốn 5,7 byte mỗi giá trị dù đã nén. Đây chính là vấn đề "float thập phân" của TS-01, hiện ra ở quy mô thật.
+- Nhưng **tổng dung lượng gần như không đổi**, vì khoảng 67% dung lượng nằm ở cột `temperature`: số thập phân một chữ số lưu bằng `double precision`, tốn 5,7 byte mỗi giá trị dù đã nén. Đây chính là vấn đề "float thập phân" của TS-01, hiện ra ở quy mô thật.
 - Lợi ích lớn của `segmentby` là ở **đường đọc**, không phải dung lượng (mục 3.4).
 
 Mặc định khi bạn không khai báo: `orderby` là cột thời gian giảm dần; `segmentby` được chọn tự động từ thống kê `pg_stats`, nếu chưa có thống kê thì từ index sẵn có; mặc định được tính cho từng chunk lúc chunk được tạo. [T6] Trong lab, bảng vừa tạo chưa có thống kê và chỉ có index thời gian nên `segmentby` rỗng.
@@ -555,3 +555,12 @@ ALTER TABLE cond_native ADD CONSTRAINT nu UNIQUE (device_id);     -- ERROR: ... 
 - **SRC** — Mã nguồn TimescaleDB, tag `2.32.1`: `src/guc.h`, `src/dimension.h`, `src/chunk.h` (đọc trong bản clone dùng để biên dịch)
 
 > Lưu ý trung thực: (1) Lab dùng dữ liệu **tổng hợp** có nhiễu ngẫu nhiên; tỷ lệ nén 7,9–8,1 và 23,7 phản ánh dữ liệu đó, không phải kỳ vọng chung. (2) Tôi không chạy thử sparse index, chunk skipping, `move_to_columnstore()`, `direct_compress`, chính sách refresh tự động hay tiering; các phần đó mô tả theo tài liệu. (3) Trong plan với `now()` (7 chunk, khoảng thời gian chạm 2 chunk), dòng `Chunks excluded during startup` ghi 4 chứ không phải 5; tôi không truy nguyên được chunk còn lại bị loại ở bước nào. (4) Tên bảng `_hyper_N_M_chunk_compressed` và việc catalog `chunk` không còn cột `compressed_chunk_id` là quan sát trên 2.32.1; các bản cũ hơn tổ chức khác, nên script soi catalog viết cho bản cũ sẽ không chạy. (5) Tôi không đo thời gian lập kế hoạch với hàng nghìn chunk; mốc "khoảng 1000 chunk" là của tài liệu. (6) Bản biên dịch từ mã nguồn dùng giấy phép cộng đồng (`timescaledb.license = 'timescale'`); bản chỉ có phần Apache 2 không có columnstore và continuous aggregate ◇.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/10-Time-Series/TS-01-Ban-Chat-Du-Lieu-Time-Series-Va-Nen|TS-01 Bản chất dữ liệu time-series và nén]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/10-Time-Series/TS-03-Prometheus-TSDB-Va-InfluxDB|TS-03 Prometheus TSDB và InfluxDB]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/10-Time-Series/TS-01-Ban-Chat-Du-Lieu-Time-Series-Va-Nen|TS-01 Bản chất dữ liệu time-series và nén]] · [[Database-Mastery/10-Time-Series/TS-03-Prometheus-TSDB-Va-InfluxDB|TS-03 Prometheus TSDB và InfluxDB]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

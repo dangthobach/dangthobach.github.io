@@ -527,3 +527,12 @@ Thay `IndexPQ` bằng `IndexScalarQuantizer(128, faiss.ScalarQuantizer.QT_8bit)`
 - **D2** — DiskANN, toàn văn: https://www.cs.utexas.edu/~rak/papers/neurips19-diskann.pdf
 
 > Lưu ý trung thực: (1) Dữ liệu lab tổng hợp và phân cụm rõ, **thuận lợi bất thường cho IVF** và tương đối dễ cho HNSW; con số tuyệt đối không chuyển sang dữ liệu thật được. (2) Thời gian dựng và độ trễ đo trên máy dùng chung, nhiễu lớn (xem ghi chú ở 2.4); cột "ms" của bảng xoá mềm ở 2.5 đo trong cùng một lần chạy nên so được với nhau, nhưng không so được với bảng khác. (3) Tôi không chạy DiskANN/Vamana; mục 5 là tóm lược bài báo. (4) Các ví dụ số ở mục 6 là tính toán từ công thức, không phải số đo. (5) Thí nghiệm "gỡ và tái dùng chỗ" dùng cơ chế `allow_replace_deleted` của hnswlib 0.8.0; tôi không đọc mã nguồn hnswlib để xác nhận chính xác nó vá láng giềng thế nào, nên mô tả cơ chế ở hình C là mô tả chung của hướng tiếp cận, còn con số là quan sát thực nghiệm. (6) Dòng "0 %" của bảng tombstone lấy recall từ index dựng mới cùng tham số; độ trễ ghi "khoảng" vì không đo trong đúng lượt đó. (7) Tài liệu Qdrant ghi tính năng `indexing_effort` cho v1.21.0 trong khi changelog tôi đọc được dừng ở v1.20.3.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/12-Vector/VEC-01-Nen-Tang-Tim-Kiem-Vector-Do-Do-Va-Recall|VEC-01 Nền tảng tìm kiếm vector: embedding, độ đo, lời nguyền số chiều và recall]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/12-Vector/VEC-03-Pgvector-Va-Engine-Chuyen-Dung-Qdrant-Milvus|VEC-03 pgvector so với engine chuyên dụng: page, MVCC, WAL và segment]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Search, JSON và vector|Search, JSON và vector]]:** ← [[Database-Mastery/12-Vector/VEC-01-Nen-Tang-Tim-Kiem-Vector-Do-Do-Va-Recall|VEC-01 Nền tảng tìm kiếm vector: embedding, độ đo, lời nguyền số chiều và recall]] · [[Database-Mastery/12-Vector/VEC-03-Pgvector-Va-Engine-Chuyen-Dung-Qdrant-Milvus|VEC-03 pgvector so với engine chuyên dụng: page, MVCC, WAL và segment]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

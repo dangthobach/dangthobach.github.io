@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" width="960" height="370" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Vong doi giao dich In-Memory OLTP</title><desc>xu ly, validation, commit</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="370" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="30" font-size="17">Lạc quan: chạy không chờ, kiểm tra lúc commit</text>
+<rect class="blue" x="30" y="80" width="210" height="100" rx="8"/>
+<text class="s c" x="135" y="107.5" font-size="13">1. Xử lý</text>
+<text class="m c" x="135" y="125.6" font-size="13">đọc theo snapshot</text>
+<text class="m c" x="135" y="143.6" font-size="13">ghi phiên bản mới</text>
+<text class="m c" x="135" y="161.6" font-size="13">đụng write-write: 41302</text>
+<rect class="amber" x="280" y="80" width="210" height="100" rx="8"/>
+<text class="s c" x="385" y="107.5" font-size="13">2. Validation</text>
+<text class="m c" x="385" y="125.6" font-size="13">lấy end timestamp</text>
+<text class="m c" x="385" y="143.6" font-size="13">REPEATABLE READ: 41305</text>
+<text class="m c" x="385" y="161.6" font-size="13">SERIALIZABLE: 41325</text>
+<rect class="purple" x="530" y="80" width="190" height="100" rx="8"/>
+<text class="s c" x="625" y="116.5" font-size="13">3. Ghi log</text>
+<text class="m c" x="625" y="134.6" font-size="13">flush xuống đĩa</text>
+<text class="m c" x="625" y="152.6" font-size="13">(SCHEMA_AND_DATA)</text>
+<rect class="green" x="760" y="80" width="170" height="100" rx="8"/>
+<text class="s c" x="845" y="116.5" font-size="13">4. Trả kết quả</text>
+<text class="m c" x="845" y="134.6" font-size="13">báo cho bên</text>
+<text class="m c" x="845" y="152.6" font-size="13">phụ thuộc</text>
+<line x1="242" y1="130" x2="278" y2="130" marker-end="url(#a)"/>
+<line x1="492" y1="130" x2="528" y2="130" marker-end="url(#a)"/>
+<line x1="722" y1="130" x2="758" y2="130" marker-end="url(#a)"/>
+<rect class="gray" x="530" y="250" width="190" height="70" rx="8"/>
+<text class="s c" x="625" y="280.6" font-size="13">Checkpoint file pair</text>
+<text class="m c" x="625" y="298.6" font-size="13">data + delta, ghi nền</text>
+<line x1="625" y1="182" x2="625" y2="248" marker-end="url(#a)"/>
+<text class="m c" x="705" y="215" font-size="11.5">từ log, bất đồng bộ</text>
+<rect class="red" x="100" y="250" width="330" height="70" rx="8"/>
+<text class="s c" x="265" y="280.6" font-size="13">Đọc dữ liệu của T đang validate</text>
+<text class="m c" x="265" y="298.6" font-size="13">→ commit dependency; T hỏng thì 41301</text>
+<line x1="330" y1="248" x2="370" y2="182" marker-end="url(#a)"/>
+<text class="s" x="30" y="352" font-size="13">Lỗi xung đột nghĩa là: huỷ và chạy lại cả transaction.</text>
+</svg>

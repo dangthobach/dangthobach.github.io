@@ -521,3 +521,12 @@ Gốc rễ sâu hơn: giá trị trong một cột nén không định địa ch
 > Changelog 2026 ghi bản **26.11** phát hành ngày 2026-11-24 [C8]; bài blog phát hành đề ngày 2026-12-04 [C7]. Engine nhúng trong chdb 4.6.0 tự báo `v26.12.1.1-stable`; tôi **chưa đọc** ghi chú phát hành của 26.12. Hai điểm khác theo phiên bản đã gặp trong bài: codec mặc định (vấn đề 6) và `query_plan_max_limit_for_lazy_materialization` (bài blog năm 2025 ghi mặc định 10 [C6], bản lab là 10 000).
 
 > Lưu ý trung thực: (1) Lab chạy trên bản **nhúng** chdb, không phải `clickhouse-server`; mặc định của bản server có thể khác, đặc biệt về nén. (2) Thời gian đo một lần trên máy 2 vCPU, cache ấm; chỉ nên đọc theo bậc độ lớn. (3) Cặp số ở lab 5 không cô lập được tác dụng của lazy materialization vì có một tối ưu top-N khác tôi chưa xác định. (4) Phần Parquet và DuckDB chỉ dựa trên hai trang tổng quan; kích thước row group mặc định, encoding cụ thể của Parquet và kích thước vector của DuckDB **không** được nêu vì tôi chưa đối chiếu. (5) Các mục đánh dấu ◇ là kiến thức nền chưa kiểm chứng trong đợt này.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/09-OLAP/OLAP-02-MergeTree-Ben-Trong-Part-Granule-Index|OLAP-02 MergeTree bên trong: part, granule, mark, sparse index và merge]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đường ghi: log-structured và nén|Đường ghi: log-structured và nén]]:** ← [[Database-Mastery/07-Search/SRCH-02-Duong-Ghi-Va-Do-Ben|SRCH-02 Đường ghi và độ bền: buffer, refresh, translog, flush, nhân bản]] · [[Database-Mastery/09-OLAP/OLAP-02-MergeTree-Ben-Trong-Part-Granule-Index|OLAP-02 MergeTree bên trong: part, granule, mark, sparse index và merge]] →
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Phân tích: columnar, warehouse, lakehouse|Phân tích: columnar, warehouse, lakehouse]]:** ← [[Database-Mastery/01-Nen-Tang-Quan-He/F-08-Mo-Hinh-Hoa-Cho-Phan-Tich-Star-SCD-Data-Vault|F-08 Mô hình hoá cho phân tích: star schema, slowly changing dimension, data vault]] · [[Database-Mastery/14-Embedded/EMB-04-DuckDB-Engine-Phan-Tich-Nhung|EMB-04 DuckDB: engine phân tích nhúng]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

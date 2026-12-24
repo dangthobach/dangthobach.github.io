@@ -220,7 +220,7 @@ pg_repack chạy 1,8 s; độ trễ trung bình cả phiên 1,6 ms, lớn nhất
 
 ### 5.6 Rebuild mãi mà bloat quay lại
 
-**Cơ chế.** Viết lại chỉ xoá triệu chứng. Nguồn thường gặp: horizon bị giữ, autovacuum không theo kịp, mất HOT vì index trên cột hay đổi (xem [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-36-Index-Nang-Cao-GIN-GiST-SPGiST-BRIN]]), xoá hàng loạt theo lịch. Bảng update đều cần một lượng chỗ trống để hoạt động; ép nó về 100% đầy thì ngay đợt update sau lại phải cấp trang mới và mất HOT ◇.
+**Cơ chế.** Viết lại chỉ xoá triệu chứng. Nguồn thường gặp: horizon bị giữ, autovacuum không theo kịp, mất HOT vì index trên cột hay đổi (xem [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-36-Index-Nang-Cao-GIN-GiST-SPGiST-BRIN]]), xoá hàng loạt theo lịch. Bảng update đều cần một lượng chỗ trống để hoạt động; ép nó về 100% đầy thì ngay đợt update sau lại phải cấp trang mới và mất HOT, vì HOT cần chỗ trống trên chính trang chứa hàng cũ [S11]. Lab 16.16, cùng bảng 100 000 hàng và `UPDATE` 5 000 hàng rải đều: `fillfactor = 100` cho 0 HOT update, `fillfactor = 80` cho 5 000.
 
 **Xử lý.** Đo tốc độ tăng kích thước theo tuần; `fillfactor` 80–90 cho bảng update nhiều; partition theo thời gian rồi `DROP` thay cho `DELETE`; hàng đợi/log toàn bộ xoá định kỳ thì `TRUNCATE`. [S6]
 
@@ -311,6 +311,7 @@ Kịch bản phụ thuộc thời điểm: snapshot phải được chốt khi p
 | pgstattuple | S8 |
 | pg_squeeze | S9 |
 | Thao tác không MVCC-safe | S10 |
+| Điều kiện HOT và `fillfactor` | S11 |
 | Mọi số đo | Lab ngày 2026-12-23/24 |
 
 - **S1** — https://www.postgresql.org/support/versioning/
@@ -322,6 +323,16 @@ Kịch bản phụ thuộc thời điểm: snapshot phải được chốt khi p
 - **S8** — https://www.postgresql.org/docs/current/pgstattuple.html
 - **S9** — CYBERTEC, *pg_squeeze: Optimizing PostgreSQL storage* (2020, sửa 2024-10): https://www.cybertec-postgresql.com/en/pg_squeeze-optimizing-postgresql-storage/
 - **S10** — https://www.postgresql.org/docs/current/mvcc-caveats.html
+- **S11** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/doc/src/sgml/storage.sgml
 
 > [!warning] Lưu ý trung thực
-> (1) Trang pg_repack và mvcc-caveats không nói thẳng pg_repack không MVCC-safe (mvcc-caveats chỉ liệt kê lệnh trong lõi); kết luận đó đến từ lab trên 1.5.0, chưa thử trên 1.5.3. (2) Giải thích "hàng mang xid của pg_repack" là suy luận từ cơ chế MVCC và khớp kết quả lab. (3) Chưa chạy REPACK của 19 và pg_squeeze. (4) Điểm ◇: hành vi ở bảng rất lớn; hệ quả của việc ép bảng đầy 100%.
+> (1) Trang pg_repack và mvcc-caveats không nói thẳng pg_repack không MVCC-safe (mvcc-caveats chỉ liệt kê lệnh trong lõi); kết luận đó đến từ lab trên 1.5.0, chưa thử trên 1.5.3. (2) Giải thích "hàng mang xid của pg_repack" là suy luận từ cơ chế MVCC và khớp kết quả lab. (3) Chưa chạy REPACK của 19 và pg_squeeze. (4) Điểm ◇: hành vi ở bảng rất lớn (chưa đo).
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-37-Lock-Manager-Va-Tranh-Chap|REL-PG-37 Lock manager và tranh chấp: fast path, LWLock, subtransaction SLRU, multixact]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-39-Duong-IO-Read-Stream-AIO-Va-Do-Luong|REL-PG-39 Đường I/O: asynchronous I/O, read stream, effective_io_concurrency và cách đo]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch, MVCC và khoá|Giao dịch, MVCC và khoá]]:** ← [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-34-Autovacuum-Chuyen-Sau-Freeze-Wraparound|REL-PG-34 Autovacuum chuyên sâu: lập lịch, ngân sách I/O, freeze, XID và multixact wraparound]] · [[Database-Mastery/03-Relational/MySQL/REL-MY-03-InnoDB-Khoa-Gap-Next-Key-Deadlock-MDL|REL-MY-03 Khoá trong InnoDB: record, gap, next-key, deadlock và metadata lock]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

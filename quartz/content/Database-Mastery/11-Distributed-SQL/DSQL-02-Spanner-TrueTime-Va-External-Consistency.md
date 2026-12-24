@@ -314,8 +314,8 @@ Giá trị của interleave theo ngôn ngữ của DSQL-01: giao dịch "một k
 
 ## 10. Tự kiểm tra
 
-> [!question]- Câu 1. ε hiện là 3 ms. Một giao dịch chọn `s` tại thời gian thật `t0`. Sớm nhất khi nào commit wait kết thúc trong trường hợp xấu nhất?
-> `s = latest` có thể bằng `t0 + 2ε` nếu đồng hồ cục bộ đang chạy nhanh hết mức; để `earliest > s` thì trong trường hợp đồng hồ chạy nhanh hết mức, `earliest` gần bằng thời gian thật, nên phải tới khoảng `t0 + 2ε` = `t0 + 6 ms`. Kỳ vọng chung là "ít nhất 2ε".
+> [!question]- Câu 1. ε hiện là 3 ms. Một giao dịch chọn `s` tại thời gian thật `t0`. Commit wait kết thúc khi nào, thông thường và trong trường hợp xấu nhất?
+> Thông thường (độ lệch của đồng hồ cục bộ gần như không đổi trong lúc chờ): chờ khoảng `2ε` = 6 ms, tức kết thúc quanh `t0 + 6 ms`. Xấu nhất: lúc chọn `s` đồng hồ nhanh tối đa (`s = latest ≈ t0 + 2ε`), trong lúc chờ lại chậm tối đa (`earliest ≈ t − 2ε`), nên phải tới `t ≈ t0 + 4ε` = `t0 + 12 ms`.
 
 > [!question]- Câu 2. Split P có một giao dịch prepared với prepare timestamp 500 đã 2 giây chưa có kết quả. Một replica của P nhận lệnh đọc tại `t = 520`. Chuyện gì xảy ra?
 > `t_TM_safe = 499 < 520`, nên `t_safe < t` và lệnh đọc phải chờ tới khi giao dịch kia commit hoặc abort. Đọc tại `t ≤ 499` thì trả ngay.
@@ -389,4 +389,13 @@ Giá trị của interleave theo ngôn ngữ của DSQL-01: giao dịch "một k
 - **S6** — Spanner docs, *Timestamp bounds*: https://docs.cloud.google.com/spanner/docs/timestamp-bounds
 - **S7** — Spanner docs, *Isolation levels*: https://docs.cloud.google.com/spanner/docs/isolation-levels
 
-> Lưu ý trung thực: (1) Không lab nào được chạy. (2) Cơ chế ở mục 2, 4, 5.1 lấy từ bài báo năm 2012; Spanner ngày nay đã thay đổi nhiều chi tiết cài đặt mà Google không công bố đầy đủ. Những con số như ε 1–7 ms, lease 10 giây, MinNextTS 8 giây là **của bài báo**, không phải cam kết của dịch vụ hiện tại. (3) Ví dụ causal reverse ở mục 3 và chứng minh rút gọn ở mục 2.3 do người viết dựng lại theo lập luận của bài báo, không phải trích nguyên văn. (4) Đáp án câu 1 phần tự kiểm tra là lập luận về trường hợp xấu nhất của người viết; bài báo chỉ nêu "kỳ vọng ít nhất 2ε". (5) Tôi không kiểm chứng giá, SLA hay giới hạn hạn mức của Spanner trong đợt này nên bài không nêu. (6) Mô tả wound-wait chi tiết (ai chờ, ai bị huỷ) kết hợp bài báo với trang *Life of reads and writes*; chiều "trẻ chờ già" là phần định nghĩa chuẩn của wound-wait, đánh dấu ◇.
+> Lưu ý trung thực: (1) Không lab nào được chạy. (2) Cơ chế ở mục 2, 4, 5.1 lấy từ bài báo năm 2012; Spanner ngày nay đã thay đổi nhiều chi tiết cài đặt mà Google không công bố đầy đủ. Những con số như ε 1–7 ms, lease 10 giây, MinNextTS 8 giây là **của bài báo**, không phải cam kết của dịch vụ hiện tại. (3) Ví dụ causal reverse ở mục 3 và chứng minh rút gọn ở mục 2.3 do người viết dựng lại theo lập luận của bài báo, không phải trích nguyên văn. (4) Đáp án câu 1 phần tự kiểm tra là phần trường hợp xấu nhất là lập luận của người viết; bài báo chỉ nêu "kỳ vọng ít nhất 2ε". (5) Tôi không kiểm chứng giá, SLA hay giới hạn hạn mức của Spanner trong đợt này nên bài không nêu. (6) Mô tả wound-wait chi tiết (ai chờ, ai bị huỷ) kết hợp bài báo với trang *Life of reads and writes*; chiều "trẻ chờ già" là phần định nghĩa chuẩn của wound-wait, đánh dấu ◇.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-01-Distributed-SQL-Kien-Truc-Chung|DSQL-01 Distributed SQL: kiến trúc chung từ bảng SQL xuống key-value, range và Raft]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/11-Distributed-SQL/DSQL-03-CockroachDB-HLC-Retry-Va-Multi-Region|DSQL-03 CockroachDB: hybrid logical clock, retry và multi-region]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Giao dịch phân tán và đồng thuận|Giao dịch phân tán và đồng thuận]]:** ← [[Database-Mastery/11-Distributed-SQL/DSQL-01-Distributed-SQL-Kien-Truc-Chung|DSQL-01 Distributed SQL: kiến trúc chung từ bảng SQL xuống key-value, range và Raft]] · [[Database-Mastery/11-Distributed-SQL/DSQL-03-CockroachDB-HLC-Retry-Va-Multi-Region|DSQL-03 CockroachDB: hybrid logical clock, retry và multi-region]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

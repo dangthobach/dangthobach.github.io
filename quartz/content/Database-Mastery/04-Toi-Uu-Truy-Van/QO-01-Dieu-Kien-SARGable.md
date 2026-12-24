@@ -514,3 +514,11 @@ Bài tập: với mỗi câu ở mục 2 đến 5, **đoán trước** `Index Co
 - **S18** https://use-the-index-luke.com/sql/where-clause/obfuscation/smart-logic
 
 > Lưu ý trung thực: (1) Lab dùng PostgreSQL 16.16 và MySQL 8.0.46; hành vi 17/18/19 và 8.4/9.x chưa chạy. (2) Trang tài liệu `current`/8.4 được dùng để giải thích hành vi quan sát trên bản cũ hơn. (3) ◇ chưa kiểm chứng: hành vi Connector/J với `setLong` trên cột chuỗi; ý nghĩa chi tiết của ngưỡng `eq_range_index_dive_limit`; `ngram` parser thay cho `LIKE`. (4) Thời gian đo một lần trên 2 vCPU, cache đã ấm một phần.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài tiếp trong nhánh:** [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-02-Composite-Index|QO-02 Composite index: thứ tự cột, bằng và khoảng, sort, skip scan]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Index|Index]]:** ← [[Database-Mastery/06-Document/DOC-05-MongoDB-Index-Va-Aggregation|DOC-05 MongoDB: index và aggregation]] · [[Database-Mastery/04-Toi-Uu-Truy-Van/QO-02-Composite-Index|QO-02 Composite index: thứ tự cột, bằng và khoảng, sort, skip scan]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->

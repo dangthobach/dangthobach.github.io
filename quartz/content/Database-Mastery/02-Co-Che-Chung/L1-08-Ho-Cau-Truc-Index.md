@@ -403,3 +403,12 @@ Hai ghi chú trung thực về lab: (1) Khi có cả B-tree và hash trên `devi
 - Trích theo tên, không mở: Guttman, *R-trees: A Dynamic Index Structure for Spatial Searching*, SIGMOD 1984; Pugh, *Skip Lists: A Probabilistic Alternative to Balanced Trees*, CACM 1990; Lehman & Yao, *Efficient Locking for Concurrent Operations on B-Trees*, TODS 1981; Fan et al., *Cuckoo Filter*, CoNEXT 2014.
 
 > Lưu ý trung thực: (1) Các điểm ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: InnoDB clustered index; công thức f^h; covering và partial index; B-link tree; bitmap scan lúc chạy của PostgreSQL; chi tiết R-tree; tên "zone map"; skiplist và nơi dùng; tính chất Bloom (không xoá được); cuckoo và xor filter; các công trình sau learned index; nhận định về I/O ngẫu nhiên của khoá ngẫu nhiên và mức đầy khi tách trang; UUID v7/ULID; quy tắc thứ tự cột và skip scan. (2) Tôi đọc abstract của bài learned index, không đọc toàn văn. (3) Trang tài liệu B-tree không nhắc Lehman & Yao, fillfactor hay phiên bản đưa deduplication vào, nên bài không nêu các chi tiết đó như sự thật đã kiểm. (4) Trang GIN không ghi giá trị mặc định của `fastupdate` và `gin_pending_list_limit`. (5) Lab ở 9.1 trộn nhiều loại index nên con số 40 lần không tách được đóng góp của từng loại; GIN và GiST gần như chắc chắn chiếm phần lớn nhưng tôi không đo riêng. (6) So sánh thời gian B-tree/BRIN ở mục 7 là một lần chạy, cỡ mili-giây, nên chỉ có ý nghĩa về bậc độ lớn; số trang đọc mới là số đáng tin.
+
+<!-- chain:start -->
+## 🧭 Đọc tiếp trong Database Mastery
+
+- **Bài trước trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-07-Xu-Ly-Truy-Van-Va-Optimizer|L1-07 Xử lý truy vấn và optimizer]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/02-Co-Che-Chung/L1-09-Replication|L1-09 Replication]]
+- **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Index|Index]]:** [[Database-Mastery/06-Document/DOC-05-MongoDB-Index-Va-Aggregation|DOC-05 MongoDB: index và aggregation]] →
+- **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
+<!-- chain:end -->
