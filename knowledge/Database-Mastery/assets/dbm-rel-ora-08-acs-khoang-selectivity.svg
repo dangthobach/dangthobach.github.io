@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Adaptive cursor sharing theo khoảng selectivity</title><desc>Mỗi child cursor bind-aware giữ một khoảng selectivity; giá trị ngoài khoảng gây hard parse; plan trùng thì gộp</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tred{fill:#C2413B}</style>
+<rect width="960" height="450" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Cursor bind-aware chọn child theo khoảng selectivity (số minh hoạ)</text>
+<text class="s" x="24" y="76" font-size="13">(1) Hai child: A dùng index, B dùng full scan</text>
+<line x1="60" y1="120" x2="900" y2="120"/>
+<text class="m c" x="60" y="140" font-size="11.5">0</text>
+<text class="m c" x="900" y="140" font-size="11.5">1,0 (selectivity)</text>
+<rect class="green" x="80" y="92" width="90" height="26" rx="8"/>
+<text class="s c" x="125" y="109.2">child A</text>
+<rect class="amber" x="700" y="92" width="160" height="26" rx="8"/>
+<text class="s c" x="780" y="109.2">child B</text>
+<text class="s" x="24" y="196" font-size="13">(2) Bind mới có selectivity 0,30: ngoài cả hai khoảng → hard parse</text>
+<line x1="60" y1="240" x2="900" y2="240"/>
+<text class="m c" x="60" y="260" font-size="11.5">0</text>
+<text class="m c" x="900" y="260" font-size="11.5">1,0 (selectivity)</text>
+<rect class="green" x="80" y="212" width="90" height="26" rx="8"/>
+<text class="s c" x="125" y="229.2">child A</text>
+<rect class="amber" x="700" y="212" width="160" height="26" rx="8"/>
+<text class="s c" x="780" y="229.2">child B</text>
+<circle class="tred" cx="312" cy="240" r="7"/>
+<text class="s c" x="312" y="220" font-size="11.5">bind mới</text>
+<text class="s" x="24" y="316" font-size="13">(3) Optimizer ra plan index, trùng A → gộp: child mới phủ khoảng rộng hơn</text>
+<line x1="60" y1="360" x2="900" y2="360"/>
+<text class="m c" x="60" y="380" font-size="11.5">0</text>
+<text class="m c" x="900" y="380" font-size="11.5">1,0 (selectivity)</text>
+<rect class="green" x="80" y="332" width="260" height="26" rx="8"/>
+<text class="s c" x="210" y="349.2">child C (A đã nới rộng)</text>
+<rect class="amber" x="700" y="332" width="160" height="26" rx="8"/>
+<text class="s c" x="780" y="349.2">child B</text>
+<text x="80" y="404">Child A cũ: IS_SHAREABLE = N, nằm chờ bị đẩy khỏi library cache.</text>
+<text class="m" x="80" y="428">Khi đã đủ khoảng, bind mới chỉ tốn phép tính selectivity rồi chọn child (vẫn là soft parse).</text>
+</svg>

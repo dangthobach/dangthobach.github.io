@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Ba cach doc</title><desc>locking read committed, RCSI, snapshot</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.red{fill:#FBE4E2;stroke:#C2413B}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="380" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="30" font-size="17">Cùng một lịch, ba hành vi đọc (giá trị ban đầu 48, T2 sửa thành 40)</text>
+<text class="s c" x="250" y="66" font-size="13">T1: đọc lần 1</text>
+<text class="s c" x="480" y="66" font-size="13">T2: UPDATE, chưa commit</text>
+<text class="s c" x="810" y="66" font-size="13">T2 đã COMMIT</text>
+<text class="b" x="20" y="122" font-size="13">READ COMMITTED (khoá)</text>
+<rect class="white" x="200" y="90" width="100" height="52" rx="8"/>
+<text class="s c" x="250" y="120.5" font-size="13">48</text>
+<rect class="red" x="370" y="90" width="220" height="52" rx="8"/>
+<text class="s c" x="480" y="120.5" font-size="13">lần 2 BỊ CHẶN bởi X</text>
+<rect class="red" x="730" y="90" width="160" height="52" rx="8"/>
+<text class="s c" x="810" y="120.5" font-size="13">40</text>
+<line x1="302" y1="116" x2="368" y2="116" marker-end="url(#a)"/>
+<line x1="592" y1="116" x2="728" y2="116" marker-end="url(#a)"/>
+<text class="b" x="20" y="202" font-size="13">RCSI</text>
+<rect class="white" x="200" y="170" width="100" height="52" rx="8"/>
+<text class="s c" x="250" y="200.6" font-size="13">48</text>
+<rect class="green" x="370" y="170" width="220" height="52" rx="8"/>
+<text class="s c" x="480" y="200.6" font-size="13">lần 2 đọc 48, không chờ</text>
+<rect class="green" x="730" y="170" width="160" height="52" rx="8"/>
+<text class="s c" x="810" y="200.6" font-size="13">lần 3: 40</text>
+<line x1="302" y1="196" x2="368" y2="196" marker-end="url(#a)"/>
+<line x1="592" y1="196" x2="728" y2="196" marker-end="url(#a)"/>
+<text class="b" x="20" y="282" font-size="13">SNAPSHOT</text>
+<rect class="white" x="200" y="250" width="100" height="52" rx="8"/>
+<text class="s c" x="250" y="280.6" font-size="13">48</text>
+<rect class="blue" x="370" y="250" width="220" height="52" rx="8"/>
+<text class="s c" x="480" y="280.6" font-size="13">lần 2 đọc 48</text>
+<rect class="blue" x="730" y="250" width="160" height="52" rx="8"/>
+<text class="s c" x="810" y="280.6" font-size="13">lần 3: vẫn 48</text>
+<line x1="302" y1="276" x2="368" y2="276" marker-end="url(#a)"/>
+<line x1="592" y1="276" x2="728" y2="276" marker-end="url(#a)"/>
+<text class="s" x="20" y="338" font-size="13">SNAPSHOT: nếu T1 sau đó UPDATE đúng hàng T2 đã đổi → lỗi 3960, transaction bị huỷ.</text>
+<text class="m" x="20" y="362" font-size="13">RCSI chốt ảnh theo câu lệnh; SNAPSHOT chốt theo transaction.</text>
+</svg>

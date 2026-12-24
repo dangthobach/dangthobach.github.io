@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><title>CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space Grotesk:wght@400;700&amp;family=Inter:ital,wght@0,400;0,600;1,400;1,600&amp;family=JetBrains Mono:wght@400;600&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Dang Tho Bach's Knowledge Base"/><meta property="og:title" content="CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han"/><meta name="twitter:description" content="CLOUD-03 — Serverless và autoscaling: cold start, connection, giới hạn Bài này dành cho ai? Bạn định đặt một ứng dụng Java trên database “serverless” hoặc gọi database từ FaaS, và cần biết phần nào thật sự co giãn, phần nào không."/><meta property="og:description" content="CLOUD-03 — Serverless và autoscaling: cold start, connection, giới hạn Bài này dành cho ai? Bạn định đặt một ứng dụng Java trên database “serverless” hoặc gọi database từ FaaS, và cần biết phần nào thật sự co giãn, phần nào không."/><meta property="og:image:alt" content="CLOUD-03 — Serverless và autoscaling: cold start, connection, giới hạn Bài này dành cho ai? Bạn định đặt một ứng dụng Java trên database “serverless” hoặc gọi database từ FaaS, và cần biết phần nào thật sự co giãn, phần nào không."/><meta property="twitter:domain" content="dangthobach.github.io/knowledge"/><meta property="og:url" content="https://dangthobach.github.io/knowledge/Database-Mastery/15-Cloud/CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han"/><meta property="twitter:url" content="https://dangthobach.github.io/knowledge/Database-Mastery/15-Cloud/CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han"/><link rel="icon" href="../../static/icon.png"/><meta name="description" content="CLOUD-03 — Serverless và autoscaling: cold start, connection, giới hạn Bài này dành cho ai? Bạn định đặt một ứng dụng Java trên database “serverless” hoặc gọi database từ FaaS, và cần biết phần nào thật sự co giãn, phần nào không."/><meta name="generator" content="Quartz"/><link href="../../index.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+  position: absolute;
+  display: flex;
+  float: right;
+  padding: 0.4rem;
+  margin: 0.3rem;
+  right: 0;
+  color: var(--gray);
+  border-color: var(--dark);
+  background-color: var(--light);
+  border: 1px solid;
+  border-radius: 0;
+  opacity: 0;
+  transition: 0.2s;
+}
+.expand-button > svg {
+  fill: var(--light);
+  filter: contrast(0.3);
+}
+.expand-button:hover {
+  cursor: pointer;
+  border-color: var(--secondary);
+}
+.expand-button:focus {
+  outline: 0;
+}
+
+pre:hover > .expand-button {
+  opacity: 1;
+  transition: 0.2s;
+}
+
+#mermaid-container {
+  position: fixed;
+  contain: layout;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+}
+#mermaid-container.active {
+  display: inline-block;
+}
+#mermaid-container > #mermaid-space {
+  border: 1px solid var(--lightgray);
+  background-color: var(--light);
+  border-radius: 0;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 80vh;
+  width: 80vw;
+  overflow: hidden;
+}
+#mermaid-container > #mermaid-space > .mermaid-content {
+  position: relative;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease;
+  overflow: visible;
+  min-height: 200px;
+  min-width: 200px;
+}
+#mermaid-container > #mermaid-space > .mermaid-content pre {
+  margin: 0;
+  border: none;
+}
+#mermaid-container > #mermaid-space > .mermaid-content svg {
+  max-width: none;
+  height: auto;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  border-radius: 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lightgray);
+  background: var(--light);
+  color: var(--dark);
+  border-radius: 0;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--bodyFont);
+  transition: all 0.2s ease;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:hover {
+  background: var(--lightgray);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:active {
+  transform: translateY(1px);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:nth-child(2) {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvZGFuZ3Rob2JhY2guZ2l0aHViLmlvL2Rhbmd0aG9iYWNoLmdpdGh1Yi5pby9xdWFydHovcXVhcnR6L2NvbXBvbmVudHMvc3R5bGVzIiwic291cmNlcyI6WyJtZXJtYWlkLmlubGluZS5zY3NzIl0sIm5hbWVzIjpbXSwibWFwcGluZ3MiOiJBQUFBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFHRjtFQUNFOzs7QUFLRjtFQUNFO0VBQ0E7OztBQUlKO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBOztBQUdGO0VBQ0U7RUFDQTs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7O0FBR0Y7RUFDRTs7QUFJRjtFQUNFO0VBQ0E7RUFDQSIsInNvdXJjZXNDb250ZW50IjpbIi5leHBhbmQtYnV0dG9uIHtcbiAgcG9zaXRpb246IGFic29sdXRlO1xuICBkaXNwbGF5OiBmbGV4O1xuICBmbG9hdDogcmlnaHQ7XG4gIHBhZGRpbmc6IDAuNHJlbTtcbiAgbWFyZ2luOiAwLjNyZW07XG4gIHJpZ2h0OiAwOyAvLyBOT1RFOiByaWdodCB3aWxsIGJlIHNldCBpbiBtZXJtYWlkLmlubGluZS50c1xuICBjb2xvcjogdmFyKC0tZ3JheSk7XG4gIGJvcmRlci1jb2xvcjogdmFyKC0tZGFyayk7XG4gIGJhY2tncm91bmQtY29sb3I6IHZhcigtLWxpZ2h0KTtcbiAgYm9yZGVyOiAxcHggc29saWQ7XG4gIGJvcmRlci1yYWRpdXM6IDA7XG4gIG9wYWNpdHk6IDA7XG4gIHRyYW5zaXRpb246IDAuMnM7XG5cbiAgJiA+IHN2ZyB7XG4gICAgZmlsbDogdmFyKC0tbGlnaHQpO1xuICAgIGZpbHRlcjogY29udHJhc3QoMC4zKTtcbiAgfVxuXG4gICY6aG92ZXIge1xuICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICBib3JkZXItY29sb3I6IHZhcigtLXNlY29uZGFyeSk7XG4gIH1cblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiAwO1xuICB9XG59XG5cbnByZSB7XG4gICY6aG92ZXIgPiAuZXhwYW5kLWJ1dHRvbiB7XG4gICAgb3BhY2l0eTogMTtcbiAgICB0cmFuc2l0aW9uOiAwLjJzO1xuICB9XG59XG5cbiNtZXJtYWlkLWNvbnRhaW5lciB7XG4gIHBvc2l0aW9uOiBmaXhlZDtcbiAgY29udGFpbjogbGF5b3V0O1xuICB6LWluZGV4OiA5OTk7XG4gIGxlZnQ6IDA7XG4gIHRvcDogMDtcbiAgd2lkdGg6IDEwMHZ3O1xuICBoZWlnaHQ6IDEwMHZoO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICBkaXNwbGF5OiBub25lO1xuICBiYWNrZHJvcC1maWx0ZXI6IGJsdXIoNHB4KTtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjUpO1xuXG4gICYuYWN0aXZlIHtcbiAgICBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7XG4gIH1cblxuICAmID4gI21lcm1haWQtc3BhY2Uge1xuICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgYmFja2dyb3VuZC1jb2xvcjogdmFyKC0tbGlnaHQpO1xuICAgIGJvcmRlci1yYWRpdXM6IDA7XG4gICAgcG9zaXRpb246IGZpeGVkO1xuICAgIHRvcDogNTAlO1xuICAgIGxlZnQ6IDUwJTtcbiAgICB0cmFuc2Zvcm06IHRyYW5zbGF0ZSgtNTAlLCAtNTAlKTtcbiAgICBoZWlnaHQ6IDgwdmg7XG4gICAgd2lkdGg6IDgwdnc7XG4gICAgb3ZlcmZsb3c6IGhpZGRlbjtcblxuICAgICYgPiAubWVybWFpZC1jb250ZW50IHtcbiAgICAgIHBvc2l0aW9uOiByZWxhdGl2ZTtcbiAgICAgIHRyYW5zZm9ybS1vcmlnaW46IDAgMDtcbiAgICAgIHRyYW5zaXRpb246IHRyYW5zZm9ybSAwLjFzIGVhc2U7XG4gICAgICBvdmVyZmxvdzogdmlzaWJsZTtcbiAgICAgIG1pbi1oZWlnaHQ6IDIwMHB4O1xuICAgICAgbWluLXdpZHRoOiAyMDBweDtcblxuICAgICAgcHJlIHtcbiAgICAgICAgbWFyZ2luOiAwO1xuICAgICAgICBib3JkZXI6IG5vbmU7XG4gICAgICB9XG5cbiAgICAgIHN2ZyB7XG4gICAgICAgIG1heC13aWR0aDogbm9uZTtcbiAgICAgICAgaGVpZ2h0OiBhdXRvO1xuICAgICAgfVxuICAgIH1cblxuICAgICYgPiAubWVybWFpZC1jb250cm9scyB7XG4gICAgICBwb3NpdGlvbjogYWJzb2x1dGU7XG4gICAgICBib3R0b206IDIwcHg7XG4gICAgICByaWdodDogMjBweDtcbiAgICAgIGRpc3BsYXk6IGZsZXg7XG4gICAgICBnYXA6IDhweDtcbiAgICAgIHBhZGRpbmc6IDhweDtcbiAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICBib3JkZXItcmFkaXVzOiAwO1xuICAgICAgYm94LXNoYWRvdzogMCAycHggNHB4IHJnYmEoMCwgMCwgMCwgMC4xKTtcbiAgICAgIHotaW5kZXg6IDI7XG5cbiAgICAgIC5tZXJtYWlkLWNvbnRyb2wtYnV0dG9uIHtcbiAgICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgICAgYWxpZ24taXRlbXM6IGNlbnRlcjtcbiAgICAgICAganVzdGlmeS1jb250ZW50OiBjZW50ZXI7XG4gICAgICAgIHdpZHRoOiAzMnB4O1xuICAgICAgICBoZWlnaHQ6IDMycHg7XG4gICAgICAgIHBhZGRpbmc6IDA7XG4gICAgICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgICAgIGJhY2tncm91bmQ6IHZhcigtLWxpZ2h0KTtcbiAgICAgICAgY29sb3I6IHZhcigtLWRhcmspO1xuICAgICAgICBib3JkZXItcmFkaXVzOiAwO1xuICAgICAgICBjdXJzb3I6IHBvaW50ZXI7XG4gICAgICAgIGZvbnQtc2l6ZTogMTZweDtcbiAgICAgICAgZm9udC1mYW1pbHk6IHZhcigtLWJvZHlGb250KTtcbiAgICAgICAgdHJhbnNpdGlvbjogYWxsIDAuMnMgZWFzZTtcblxuICAgICAgICAmOmhvdmVyIHtcbiAgICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICB9XG5cbiAgICAgICAgJjphY3RpdmUge1xuICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSgxcHgpO1xuICAgICAgICB9XG5cbiAgICAgICAgLy8gU3R5bGUgdGhlIHJlc2V0IGJ1dHRvbiBkaWZmZXJlbnRseVxuICAgICAgICAmOm50aC1jaGlsZCgyKSB7XG4gICAgICAgICAgd2lkdGg6IGF1dG87XG4gICAgICAgICAgcGFkZGluZzogMCAxMnB4O1xuICAgICAgICAgIGZvbnQtc2l6ZTogMTRweDtcbiAgICAgICAgfVxuICAgICAgfVxuICAgIH1cbiAgfVxufVxuIl19 */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://dangthobach.github.io/knowledge/index.xml"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image" content="https://dangthobach.github.io/knowledge/Database-Mastery/15-Cloud/CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han-og-image.webp"/><meta property="og:image:url" content="https://dangthobach.github.io/knowledge/Database-Mastery/15-Cloud/CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han-og-image.webp"/><meta name="twitter:image" content="https://dangthobach.github.io/knowledge/Database-Mastery/15-Cloud/CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han-og-image.webp"/><meta property="og:image:type" content="image/.webp"/></head><body data-slug="Database-Mastery/15-Cloud/CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><h2 class="page-title"><a href="../.." aria-label="Dang Tho Bach's Knowledge Base"><span class="brand-mark" aria-hidden="true">DB</span><span class="brand-copy"><span class="brand-name">Dang Tho Bach's Knowledge Base</span><span class="brand-subtitle">Engineering research system</span></span></a></h2><nav class="research-nav" aria-label="Research workspace"><div class="research-nav-label"><span class="research-nav-pulse" aria-hidden="true"></span>Research workspace</div><div class="research-nav-items"><a href="../../" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><path d="m4.9 4.9 2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"></path></svg></span><span class="research-nav-copy"><strong>Trang chủ</strong><small>Tất cả bài viết</small></span></a><a href="../../_moc" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 5-3 8 3 5-3v15l-5 3-8-3-5 3Z"></path><path d="M8 3v15M16 6v15"></path></svg></span><span class="research-nav-copy"><strong>Knowledge maps</strong><small>Topics, domains &amp; connections</small></span></a><a href="../../Deep-Research-Articles" class="research-nav-item"><span class="research-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4-9 4Z"></path><path d="M7 9.2V15c3 2.4 7 2.4 10 0V9.2M21 7v6"></path></svg></span><span class="research-nav-copy"><strong>Deep research</strong><small>Phân tích chuyên sâu</small></span></a></div></nav><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search knowledge</p><kbd aria-hidden="true">Ctrl K</kbd></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="false" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>{let priority=[\&quot;_moc\&quot;,\&quot;_inbox\&quot;,\&quot;Deep-Research-Articles\&quot;,\&quot;JVM-Frameworks-2026\&quot;,\&quot;Performance-System-Programming\&quot;,\&quot;Microservices-Patterns\&quot;,\&quot;Database-Patterns\&quot;,\&quot;Rust-Zero-To-Hero\&quot;,\&quot;Go-Zero-To-Hero\&quot;,\&quot;Go-Microservices-Mastery\&quot;,\&quot;concepts\&quot;],aIndex=priority.indexOf(a.slugSegment),bIndex=priority.indexOf(b.slugSegment);return aIndex!==-1||bIndex!==-1?aIndex===-1?1:bIndex===-1?-1:aIndex-bIndex:a.isFolder!==b.isFolder?a.isFolder?-1:1:a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;})}&quot;,&quot;filterFn&quot;:&quot;node=>![\&quot;tags\&quot;,\&quot;.smart-env\&quot;,\&quot;_scripts\&quot;,\&quot;_templates\&quot;,\&quot;_archive\&quot;,\&quot;Notion-Knowledge\&quot;].includes(node.slugSegment)&quot;,&quot;mapFn&quot;:&quot;node=>{let labels={_moc:\&quot;Knowledge Maps\&quot;,_inbox:\&quot;Research Inbox\&quot;,\&quot;Deep-Research-Articles\&quot;:\&quot;Deep Research\&quot;,concepts:\&quot;Core Concepts\&quot;,\&quot;JVM-Frameworks-2026\&quot;:\&quot;JVM Frameworks\&quot;,\&quot;Performance-System-Programming\&quot;:\&quot;Performance &amp; Systems\&quot;,\&quot;Microservices-Patterns\&quot;:\&quot;Microservices Patterns\&quot;,\&quot;Database-Patterns\&quot;:\&quot;Database Patterns\&quot;,\&quot;Go-Microservices-Mastery\&quot;:\&quot;Go Microservices\&quot;,\&quot;Notion-Knowledge\&quot;:\&quot;Reference Library\&quot;};node.displayName=labels[node.slugSegment]??node.displayName.replaceAll(\&quot;-\&quot;,\&quot; \&quot;)}&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-530"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Knowledge library</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-530" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../Database-Mastery/">Database Mastery</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../Database-Mastery/15-Cloud/">15 Cloud</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>CLOUD 03 Serverless Autoscaling Cold Start Connection Gioi Han</a></div></nav><h1 class="article-title">CLOUD-03-Serverless-Autoscaling-Cold-Start-Connection-Gioi-Han</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-24T00:00:00.000Z">Dec 24, 2026</time><span>14 min read</span></p><ul class="tags"><li><a href="../../tags/database" class="internal tag-link">database</a></li><li><a href="../../tags/database-mastery" class="internal tag-link">database-mastery</a></li><li><a href="../../tags/cloud-native" class="internal tag-link">cloud-native</a></li><li><a href="../../tags/serverless" class="internal tag-link">serverless</a></li><li><a href="../../tags/autoscaling" class="internal tag-link">autoscaling</a></li><li><a href="../../tags/cold-start" class="internal tag-link">cold-start</a></li><li><a href="../../tags/connection-pooling" class="internal tag-link">connection-pooling</a></li><li><a href="../../tags/rds-proxy" class="internal tag-link">rds-proxy</a></li></ul></div></div><article class="popover-hint"><h1 id="cloud-03--serverless-và-autoscaling-cold-start-connection-giới-hạn">CLOUD-03 — Serverless và autoscaling: cold start, connection, giới hạn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#cloud-03--serverless-và-autoscaling-cold-start-connection-giới-hạn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h1>
+<blockquote>
+<p><strong>Bài này dành cho ai?</strong> Bạn định đặt một ứng dụng Java trên database “serverless” hoặc gọi database từ FaaS, và cần biết phần nào thật sự co giãn, phần nào không.
+Thuộc series <a href="../../Database-Mastery/00-Hub-Database-Mastery" class="internal" data-slug="Database-Mastery/00-Hub-Database-Mastery">00-Hub-Database-Mastery</a>, họ Cloud-native. Bài trước: <a href="../../Database-Mastery/15-Cloud/CLOUD-01-Tach-Compute-Va-Storage-Aurora-Neon-Log-La-Database" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-01-Tach-Compute-Va-Storage-Aurora-Neon-Log-La-Database">CLOUD-01</a> · <a href="../../Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design">CLOUD-02</a>.</p>
+</blockquote>
+<blockquote class="callout question" data-callout="question">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Đọc xong bạn trả lời được 6 câu này </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ol>
+<li>“Serverless” trong database gồm những cơ chế co giãn nào, khác nhau ở đâu?</li>
+<li>Autoscaling dựa trên tín hiệu gì, và vì sao luôn đi sau tải?</li>
+<li>Cold start gồm những khoản chi phí nào?</li>
+<li>Điều gì âm thầm ngăn compute tắt, làm bạn vẫn trả tiền?</li>
+<li>Vì sao có pooler mà connection vẫn cạn?</li>
+<li>Giới hạn nào không co giãn theo?</li>
+</ol>
+</div>
+</blockquote>
+<blockquote class="callout abstract" data-callout="abstract">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>TL;DR </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ol>
+<li>Có hai kiểu: <strong>co giãn compute của một engine</strong> (Aurora Serverless v2, Neon) và <strong>dịch vụ tính theo request</strong> (DynamoDB on-demand).</li>
+<li>Aurora Serverless v2 đo bằng <strong>ACU</strong> (khoảng 2 GiB RAM kèm CPU và mạng), tăng bước từ 0,5 ACU; có thể xuống 0. [R1]</li>
+<li>Scale-to-zero đổi tiền lấy độ trễ: Neon công bố vài trăm ms [R3]; Aurora khoảng 15 giây, từ 30 giây nếu ngủ quá 24 giờ. [R2]</li>
+<li>Connection là tài nguyên <strong>hữu hạn gắn trạng thái</strong>. Pooler chỉ ghép kênh được khi session không mang trạng thái; nếu không thì <strong>pinning</strong>. [R5]</li>
+<li>Một writer vẫn là một writer. Autoscaling không sửa query xấu, lock, hay hot key.</li>
+</ol>
+</div>
+</blockquote>
+<hr/>
+<h2 id="0-ẩn-dụ-taxi-và-xe-nhà">0. Ẩn dụ: taxi và xe nhà<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#0-ẩn-dụ-taxi-và-xe-nhà" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Xe nhà (provisioned) luôn đậu sẵn, trả tiền cả khi không đi. Taxi (serverless) chỉ trả khi đi, nhưng phải chờ xe tới, xe đến thì cốp trống (cache lạnh), và giờ cao điểm cả thành phố cùng gọi.</p>
+<blockquote class="callout note" data-callout="note">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Ghi chú phiên bản (kiểm tra ngày 2026-12-24) </p></div>
+                  
+                </div>
+<div class="callout-content">
+<ul>
+<li>Aurora Serverless v2: dải capacity cho phép tuỳ engine và platform version (0,5–128, 0,5–256, 0–256 hoặc 0–384 ACU). [R1] Auto-pause cần Aurora PostgreSQL 16.3, 15.7, 14.12, 13.15 trở lên hoặc Aurora MySQL 3.08.0 trở lên. [R2]</li>
+<li>Neon: mặc định suspend sau 5 phút không hoạt động; chỉ compute tới 16 CU được scale-to-zero. [R3][R4]</li>
+<li>Không lab nào được chạy: tôi không có tài khoản cloud.</li>
+</ul>
+</div>
+</blockquote>
+<hr/>
+<h2 id="1-hai-họ-serverless">1. Hai họ “serverless”<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-hai-họ-serverless" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table><thead><tr><th></th><th>Co giãn compute của engine</th><th>Tính theo request</th></tr></thead><tbody><tr><td>Ví dụ</td><td>Aurora Serverless v2, Neon</td><td>DynamoDB on-demand</td></tr><tr><td>Đơn vị co giãn</td><td>Kích thước <strong>một</strong> instance (scale dọc)</td><td>Partition và throughput (scale ngang)</td></tr><tr><td>Kết nối</td><td>TCP session có trạng thái</td><td>HTTP API, không có session</td></tr><tr><td>Cold start</td><td>Có khi scale-to-zero</td><td>Không có khái niệm tắt bảng ◇</td></tr><tr><td>Trần điển hình</td><td>Một writer, max capacity, max_connections</td><td>Trần partition, quota tài khoản (<a href="../../Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design">CLOUD-02</a>)</td></tr></tbody></table></div>
+<p>Điểm cốt lõi: với engine quan hệ, “autoscaling” là <strong>đổi kích thước máy đang chạy</strong>, không phải thêm máy ghi.</p>
+<hr/>
+<h2 id="2-aurora-serverless-v2-co-giãn-tại-chỗ">2. Aurora Serverless v2: co giãn tại chỗ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-aurora-serverless-v2-co-giãn-tại-chỗ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Capacity đo mỗi giây, mỗi writer/reader co giãn độc lập; bước tối thiểu 0,5 ACU, capacity hiện tại càng lớn thì bước càng lớn. [R1]</li>
+<li>Tín hiệu: CPU, bộ nhớ, mạng, cùng các vấn đề hiệu năng mà tăng máy giải quyết được. Không cần chờ lúc rảnh, không làm gián đoạn thao tác đang chạy. [R1]</li>
+<li><strong>Buffer cache</strong> lớn lên khi scale lên và co lại khi scale xuống. [R1]</li>
+<li><strong>Promotion tier 0 và 1:</strong> reader bám theo kích thước writer để sẵn sàng tiếp quản; tier 2–15 co giãn độc lập. [R1]</li>
+<li><code>max_connections</code> được đặt theo <strong>max capacity</strong>, để scale xuống không làm rớt kết nối đang dùng. [R1]</li>
+</ul>
+<p>Hệ quả của điểm buffer cache: scale xuống là <strong>vứt một phần cache</strong>. Đặt min ACU quá thấp thì đợt tải đầu tiên vừa phải tăng máy vừa phải hâm cache.</p>
+<p>Metric cần theo dõi: <code>ServerlessDatabaseCapacity</code> và <code>ACUUtilization</code>. [R1]</p>
+<hr/>
+<h2 id="3-scale-to-zero">3. Scale-to-zero<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-scale-to-zero" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Làm được vì compute không giữ trạng thái bền (<a href="../../Database-Mastery/15-Cloud/CLOUD-01-Tach-Compute-Va-Storage-Aurora-Neon-Log-La-Database" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-01-Tach-Compute-Va-Storage-Aurora-Neon-Log-La-Database">CLOUD-01</a>): Neon nêu đúng lý do đó, compute mới gắn lại vào lịch sử sẵn có. [R9]</p>
+<p><img src="../../Database-Mastery/assets/dbm-cloud-03-cold-start.svg" width="auto" height="auto" alt/></p>
+<h3 id="31-aurora-auto-pause-r2">3.1 Aurora auto-pause [R2]<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#31-aurora-auto-pause-r2" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>Bật bằng min capacity 0 ACU; thời gian idle <code>SecondsUntilAutoPause</code> từ 300 giây (mặc định) tới 86.400 giây.</li>
+<li>Khi pause không tính tiền instance, <strong>vẫn tính tiền storage</strong>.</li>
+<li>Resume thường khoảng 15 giây; ngủ quá 24 giờ thì có thể 30 giây trở lên. Timeout kết nối phía client phải dài hơn.</li>
+<li><strong>Ngăn pause:</strong> bất kỳ kết nối người dùng nào đang mở (kể cả idle); RDS Proxy gắn vào cluster; logical/binlog replication (writer và reader tier 0–1); cluster primary của global database; zero-ETL; Babelfish khi có hoạt động trên cổng T-SQL; patching/upgrade.</li>
+</ul>
+<h3 id="32-neon-r3r4">3.2 Neon [R3][R4]<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#32-neon-r3r4" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>Suspend sau 5 phút (chỉnh được tuỳ gói), đánh thức ở truy vấn kế tiếp, thường <strong>vài trăm ms</strong>; chưa gồm độ trễ mạng và các dịch vụ khác trên đường đi.</li>
+<li>Logical replication <strong>từ</strong> Neon giữ compute thức khi còn subscriber.</li>
+<li>Khuyến nghị: tăng connection timeout và retry với exponential backoff.</li>
+</ul>
+<h3 id="33-chi-phí-ẩn-sau-khi-bật-xong">3.3 Chi phí ẩn: sau khi “bật xong”<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#33-chi-phí-ẩn-sau-khi-bật-xong" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Ba thứ không quay lại cùng compute: <strong>buffer cache</strong> (mọi page phải lấy lại từ storage), <strong>trạng thái session</strong> (prepared statement, temp table, <code>SET</code>) và <strong>plan/catalog cache</strong> ◇. Con số “resume 15 giây” hay “vài trăm ms” chỉ tính tới lúc nhận được kết nối, không tính tới lúc p99 về bình thường.</p>
+<hr/>
+<h2 id="4-connection-thứ-không-tự-co-giãn">4. Connection: thứ không tự co giãn<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-connection-thứ-không-tự-co-giãn" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>PostgreSQL dùng một process mỗi connection; mỗi connection tốn RAM và tranh chấp nội bộ. Trong khi đó FaaS hoặc một đợt scale-out pod tạo ra hàng nghìn client. Bảng của Neon cho thấy <code>max_connections</code> phụ thuộc kích thước compute: 112 ở 0,25 CU, 450 ở 1 CU, chặn trên 4.000 từ 9 CU. [R6] Nếu compute nhỏ lúc tải thấp, ngân sách connection cũng nhỏ.</p>
+<h3 id="41-pooler-ghép-kênh-theo-transaction">4.1 Pooler ghép kênh theo transaction<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#41-pooler-ghép-kênh-theo-transaction" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><img src="../../Database-Mastery/assets/dbm-cloud-03-pooling-pinning.svg" width="auto" height="auto" alt/></p>
+<ul>
+<li><strong>RDS Proxy</strong> mặc định tái dùng backend sau mỗi transaction (<em>multiplexing</em>); khi failover, giữ kết nối idle của ứng dụng, chỉ huỷ kết nối đang giữa transaction/câu lệnh, và xếp hàng request khi chưa có writer. [R7]</li>
+<li><strong>Neon</strong> chạy PgBouncer <code>pool_mode=transaction</code>, <code>max_client_conn=10000</code>, <code>default_pool_size</code> bằng 90% <code>max_connections</code>, <code>max_prepared_statements=1000</code>, <code>query_wait_timeout=120</code>. [R6]</li>
+</ul>
+<p><code>max_client_conn=10000</code> <strong>không</strong> có nghĩa là chạy được 10.000 transaction cùng lúc: số transaction đồng thời vẫn bị chặn bởi pool size; phần dư nằm chờ, quá 120 giây thì lỗi. [R6]</p>
+<h3 id="42-trạng-thái-session-và-pinning">4.2 Trạng thái session và pinning<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#42-trạng-thái-session-và-pinning" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Ghép kênh theo transaction nghĩa là hai transaction liên tiếp của bạn có thể chạy trên hai backend khác nhau.</p>
+<div class="table-container"><table><thead><tr><th>Tính năng</th><th>PgBouncer transaction mode của Neon [R6]</th><th>RDS Proxy với Aurora PostgreSQL [R5]</th></tr></thead><tbody><tr><td><code>SET</code> mức session</td><td>Không hỗ trợ</td><td>Ghim session</td></tr><tr><td><code>SET LOCAL</code> trong transaction</td><td>Dùng được ◇</td><td>Không ghim; nhưng <code>set_config(..., true)</code> thì ghim</td></tr><tr><td><code>PREPARE</code>/<code>EXECUTE</code> bằng SQL</td><td>Không hỗ trợ</td><td>Ghim</td></tr><tr><td>Prepared statement mức protocol</td><td>Hỗ trợ (PgBouncer 1.22+)</td><td>Trang tài liệu không nói rõ</td></tr><tr><td>Temp table</td><td><code>PRESERVE/DELETE ROWS</code> không hỗ trợ</td><td>Ghim</td></tr><tr><td>Advisory lock mức session</td><td>Không hỗ trợ</td><td>Ghim; bản <code>_xact_</code> không ghim</td></tr><tr><td><code>LISTEN</code></td><td>Không hỗ trợ</td><td>Ghim</td></tr><tr><td><code>nextval</code>/<code>setval</code></td><td>Không nêu</td><td>Trang tài liệu liệt kê là gây ghim</td></tr><tr><td>Câu lệnh > 16 KB</td><td>Không nêu</td><td>Ghim</td></tr></tbody></table></div>
+<p>Với Aurora MySQL, prepared statement (cả text lẫn binary protocol), biến user/system, temp table, <code>GET_LOCK</code>, <code>LOCK TABLES</code> đều ghim. [R5]</p>
+<p><strong>Pinned</strong> nghĩa là backend bị gắn chặt với client đến hết session: pooler vẫn đứng đó nhưng không ghép kênh được nữa.</p>
+<hr/>
+<h3 id="43-tính-ngân-sách-connection-trước-khi-triển-khai">4.3 Tính ngân sách connection trước khi triển khai<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#43-tính-ngân-sách-connection-trước-khi-triển-khai" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Ví dụ giả định: dịch vụ đơn hàng chạy tối đa 40 pod, mỗi pod HikariCP <code>maximumPoolSize=10</code>, database Neon ở 1 CU.</p>
+<div class="table-container"><table><thead><tr><th>Đại lượng</th><th>Giá trị</th><th>Nhận xét</th></tr></thead><tbody><tr><td>Client tối đa</td><td>40 x 10 = 400</td><td></td></tr><tr><td><code>max_connections</code> của compute</td><td>450 [R6]</td><td>Kết nối trực tiếp: gần kịch trần</td></tr><tr><td><code>default_pool_size</code> sau pooler</td><td>90% của 450 = 405 [R6]</td><td>Là số backend cho mỗi cặp user/database theo cách PgBouncer tính pool ◇</td></tr><tr><td>Nếu compute tối thiểu là 0,25 CU</td><td>112 [R6]</td><td>400 client trực tiếp không vào được</td></tr></tbody></table></div>
+<p>Cách tính số backend <strong>cần thiết</strong> đi từ tải chứ không từ số pod (định luật Little): số transaction đồng thời ≈ thông lượng x thời gian giữ connection. 800 transaction mỗi giây, mỗi cái giữ 15 ms, cần trung bình 12 backend. Nếu một đoạn mã giữ transaction mở trong lúc gọi một API ngoài 500 ms, con số thành 400. Với pooler theo transaction, <strong>độ dài transaction</strong> là biến quyết định, không phải số client.</p>
+<p>Hai quy tắc kéo theo:</p>
+<ul>
+<li>Không gọi HTTP, không chờ message, không chờ người dùng bên trong <code>@Transactional</code>.</li>
+<li>Đặt <code>idle_in_transaction_session_timeout</code> để một transaction bị bỏ quên không chiếm backend vô hạn ◇.</li>
+</ul>
+<hr/>
+<h2 id="5-những-vấn-đề-hóc-búa">5. Những vấn đề hóc búa<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-những-vấn-đề-hóc-búa" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="51-autoscaling-đi-sau-tải">5.1 Autoscaling đi sau tải<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#51-autoscaling-đi-sau-tải" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Hiện tượng.</strong> Đợt tăng đột ngột gây vài chục giây đến vài phút độ trễ cao dù max còn xa.</p>
+<p><strong>Cơ chế.</strong> Vòng điều khiển phản ứng theo tín hiệu đã xảy ra; bước scale lớn dần theo kích thước hiện tại, nên từ rất nhỏ leo lên chậm hơn [R1]; cache phải hâm. Đồng thời hàng đợi connection dài ra, client timeout rồi retry, làm tải thật tăng thêm.</p>
+<p><strong>Giới hạn.</strong> Không có bộ điều khiển phản ứng nào đoán được cú nhảy.</p>
+<p><strong>Đo.</strong> Vẽ chồng capacity, p99, số connection chờ, tỷ lệ retry theo giây.</p>
+<p><strong>Xử lý.</strong> Đặt min capacity theo <strong>working set</strong> chứ không theo tải rảnh; nâng min trước sự kiện đã biết; giới hạn đồng thời ở ứng dụng; retry có jitter và ngân sách.</p>
+<h3 id="52-cold-start-xếp-tầng">5.2 Cold start xếp tầng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#52-cold-start-xếp-tầng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Hiện tượng.</strong> Request đầu buổi sáng mất hàng chục giây hoặc lỗi timeout.</p>
+<p><strong>Cơ chế.</strong> JVM/FaaS khởi động, tạo pool, TLS và xác thực, database resume, cache lạnh: các khoản <strong>cộng nối tiếp</strong>. HikariCP với <code>minimumIdle</code> lớn còn mở nhiều kết nối cùng lúc vào một compute vừa dậy ◇.</p>
+<p><strong>Xử lý.</strong> Timeout kết nối dài hơn thời gian resume công bố [R2][R3]; pool nhỏ trong FaaS; thao tác nền cho đường không nhạy độ trễ. Với Java trên Lambda, <strong>SnapStart</strong> chụp snapshot môi trường đã khởi tạo để giảm cold start, nhưng tài liệu cảnh báo trạng thái kết nối lập lúc init <strong>không được bảo đảm</strong> sau restore, phải kiểm và nối lại; dữ liệu cần duy nhất (ID, seed ngẫu nhiên) phải sinh sau init. [R8]</p>
+<p><strong>Đo.</strong> Ghi riêng thời gian lấy connection và thời gian chạy câu lệnh.</p>
+<h3 id="53-compute-không-bao-giờ-ngủ">5.3 Compute không bao giờ ngủ<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#53-compute-không-bao-giờ-ngủ" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Hiện tượng.</strong> Hoá đơn môi trường dev không giảm dù “không ai dùng”.</p>
+<p><strong>Cơ chế.</strong> Health check của pool, cron, công cụ giám sát, IDE mở kết nối, RDS Proxy hoặc replication giữ compute thức. [R2][R4]</p>
+<p><strong>Phát hiện.</strong> Metric capacity phẳng khác 0; liệt kê <code>pg_stat_activity</code> lúc nửa đêm theo <code>application_name</code>.</p>
+<p><strong>Xử lý.</strong> Pool trong môi trường thưa tải đặt <code>minimumIdle=0</code> và idle timeout ngắn ◇; readiness probe không chạm database; bỏ proxy ở dev. Lưu ý: đặt proxy để cứu connection và muốn auto-pause là hai mục tiêu <strong>xung đột</strong> trên Aurora. [R2]</p>
+<h3 id="54-pool-cạn-vì-pinning">5.4 Pool cạn vì pinning<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#54-pool-cạn-vì-pinning" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Hiện tượng.</strong> Đặt proxy rồi, connection database vẫn tăng tuyến tính theo số instance.</p>
+<p><strong>Cơ chế.</strong> Driver, ORM hoặc thư viện đa tenant phát <code>SET</code> khi mở session hoặc mỗi request; RLS dựa trên <code>set_config</code> cũng vậy. [R5]</p>
+<p><strong>Phát hiện.</strong> Metric <code>DatabaseConnectionsCurrentlySessionPinned</code>; bật log của proxy để thấy lý do ghim ◇.</p>
+<p><strong>Xử lý.</strong> Chuyển cấu hình session vào role/database default; trong transaction dùng <code>SET LOCAL</code> (không phải <code>set_config</code>) với RDS Proxy [R5]; thay advisory lock session bằng <code>pg_advisory_xact_lock</code>; không chạy <code>DISCARD ALL</code> làm reset query.</p>
+<h3 id="55-retry-storm-khi-writer-biến-mất">5.5 Retry storm khi writer biến mất<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#55-retry-storm-khi-writer-biến-mất" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Hiện tượng.</strong> Một lần failover hay scale gây sự cố dài hơn nhiều lần bản thân nó.</p>
+<p><strong>Cơ chế.</strong> Mọi client timeout cùng lúc rồi nối lại cùng lúc; backend mới dùng CPU cho TLS và xác thực thay vì truy vấn.</p>
+<p><strong>Xử lý.</strong> Exponential backoff có jitter, circuit breaker, giới hạn tốc độ mở connection. Một số dịch vụ có trần rõ ràng: Aurora DSQL giới hạn 100 kết nối mới mỗi giây, burst 1.000, tối đa 10.000 kết nối mỗi cluster, mỗi kết nối sống tối đa 60 phút. [R10] Với hệ như vậy <code>maxLifetime</code> của pool phải thấp hơn giới hạn đó.</p>
+<p><strong>Lỗi mơ hồ.</strong> Mất kết nối đúng lúc <code>COMMIT</code> không cho biết transaction đã commit hay chưa; retry cần khoá idempotency.</p>
+<h3 id="56-chi-phí-không-tuyến-tính-theo-tải">5.6 Chi phí không tuyến tính theo tải<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#56-chi-phí-không-tuyến-tính-theo-tải" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Hiện tượng.</strong> Tải tăng 2 lần, hoá đơn tăng 5 lần; hoặc serverless đắt hơn provisioned.</p>
+<p><strong>Cơ chế.</strong> Capacity theo đỉnh RAM/CPU, không theo số request; một query quét bảng đẩy ACU lên cao; tải đều 24/7 không hưởng lợi từ việc co xuống.</p>
+<p><strong>Đo.</strong> Tích phân ACU-giờ theo ngày, đối chiếu với top query.</p>
+<p><strong>Xử lý.</strong> Sửa query trước, đặt <strong>max capacity</strong> như van chi phí (đổi lấy việc chậm thay vì đắt), so sánh định kỳ với provisioned.</p>
+<hr/>
+<h2 id="6-khi-nào-nên-khi-nào-không">6. Khi nào nên, khi nào không<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-khi-nào-nên-khi-nào-không" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table><thead><tr><th>Tình huống</th><th>Nhận định (khuyến nghị của tác giả)</th></tr></thead><tbody><tr><td>Môi trường dev/test, demo, tải theo giờ hành chính</td><td>Scale-to-zero rất hợp</td></tr><tr><td>Nhiều database nhỏ theo tenant, phần lớn rảnh</td><td>Hợp, nếu chấp nhận request đầu chậm</td></tr><tr><td>API có SLO p99 chặt, tải không đều</td><td>Autoscaling với min đủ lớn, <strong>không</strong> pause</td></tr><tr><td>Tải phẳng, cao</td><td>Provisioned thường rẻ và dễ đoán hơn</td></tr><tr><td>Job cần session dài, <code>LISTEN</code>, temp table</td><td>Kết nối trực tiếp, không qua transaction pooler</td></tr></tbody></table></div>
+<hr/>
+<h2 id="7-lab-tự-chạy-tại-máy">7. Lab tự chạy (tại máy)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-lab-tự-chạy-tại-máy" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Chưa chạy </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>Tôi <strong>chưa chạy</strong> lab này; kết quả dưới là kỳ vọng.</p>
+</div>
+</blockquote>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="bash" data-theme="github-light github-dark"><code data-language="bash" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">docker</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -d</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> --name</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> pg</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -e</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> POSTGRES_PASSWORD=</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&lt;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;">mat-khau-th</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">u</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">></span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> 5432:5432</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> postgres:18</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;"># dat PgBouncer pool_mode=transaction, default_pool_size=2 phia truoc, roi:</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">psql</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;host=localhost port=6432 dbname=postgres&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -c</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;SET statement_timeout='1s'&quot;</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">psql</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;host=localhost port=6432 dbname=postgres&quot;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;"> -c</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF;"> &quot;SHOW statement_timeout&quot;</span></span></code></pre></figure>
+<p>Kỳ vọng: giá trị của <code>SHOW</code> phụ thuộc backend nào được cấp, có thể là <code>1s</code> dù là client khác: trạng thái rò sang người sau. Thử thêm: 20 client cùng <code>SELECT pg_sleep(5)</code> với pool size 2, đo thời gian chờ.</p>
+<hr/>
+<h2 id="8-hiểu-lầm-thường-gặp">8. Hiểu lầm thường gặp<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-hiểu-lầm-thường-gặp" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>&quot;Serverless nghĩa là không có giới hạn&quot; </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Có max capacity, max_connections, trần một writer và quota. [R1][R6][R10]</p>
+</div>
+</blockquote>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>&quot;Có proxy thì không cần pool ở ứng dụng&quot; </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Pool nhỏ ở ứng dụng vẫn tránh chi phí TCP/TLS tới proxy; nhưng tổng pool của mọi instance phải được tính.</p>
+</div>
+</blockquote>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>&quot;Pause thì không tốn gì&quot; </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Storage vẫn tính tiền. [R2]</p>
+</div>
+</blockquote>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>&quot;Scale xuống không ảnh hưởng hiệu năng&quot; </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Buffer cache co theo capacity. [R1]</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="9-tự-kiểm-tra">9. Tự kiểm tra<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-tự-kiểm-tra" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Câu 1. Aurora Serverless v2 min 0 ACU có RDS Proxy. Có pause không? </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Không: proxy giữ kết nối tới từng instance. [R2]</p>
+</div>
+</blockquote>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Câu 2. Vì sao reader tier 1 của cluster Serverless không xuống nhỏ khi writer lớn? </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Tier 0–1 lấy min bằng capacity writer để failover được ngay. [R1]</p>
+</div>
+</blockquote>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Câu 3. Ứng dụng dùng <code>pg_advisory_lock</code> để chạy job đơn lẻ sau RDS Proxy. Vấn đề?</p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Ghim session; chuyển sang <code>pg_advisory_xact_lock</code> hoặc kết nối trực tiếp. [R5]</p>
+</div>
+</blockquote>
+<blockquote class="callout question is-collapsible is-collapsed" data-callout="question" data-callout-fold>
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Câu 4. Client timeout 5 giây, database có auto-pause. Điều gì xảy ra ở request đầu? </p></div>
+                  <div class="fold-callout-icon"></div>
+                </div>
+<div class="callout-content">
+<p>Timeout, vì resume khoảng 15 giây. [R2]</p>
+</div>
+</blockquote>
+<hr/>
+<h2 id="10-checklist">10. Checklist<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-checklist" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" disabled/> Biết thời gian resume và đã đặt timeout, retry phù hợp.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Liệt kê mọi thứ giữ kết nối mở, nếu kỳ vọng pause.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Theo dõi pinning và thời gian chờ connection.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Tổng <code>maxPoolSize</code> x số instance tối đa nằm trong ngân sách connection.</li>
+<li class="task-list-item"><input type="checkbox" disabled/> Min capacity đủ chứa working set; max capacity có chủ đích.</li>
+</ul>
+<hr/>
+<h2 id="chuỗi-tri-thức">Chuỗi tri thức<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#chuỗi-tri-thức" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="../../Database-Mastery/00-Hub-Database-Mastery" class="internal" data-slug="Database-Mastery/00-Hub-Database-Mastery">00-Hub-Database-Mastery</a> · <a href="../../Database-Mastery/15-Cloud/CLOUD-01-Tach-Compute-Va-Storage-Aurora-Neon-Log-La-Database" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-01-Tach-Compute-Va-Storage-Aurora-Neon-Log-La-Database">CLOUD-01</a> · <a href="../../Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design">CLOUD-02</a></p>
+<hr/>
+<h2 id="tài-liệu-dẫn-chứng">Tài liệu dẫn chứng<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tài-liệu-dẫn-chứng" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>R1</strong> — How Aurora Serverless v2 works: <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html" class="external">https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R2</strong> — Scaling to zero with automatic pause and resume: <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html" class="external">https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R3</strong> — Neon, Connection latency and timeouts: <a href="https://neon.com/docs/connect/connection-latency" class="external">https://neon.com/docs/connect/connection-latency<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R4</strong> — Neon, Scale to Zero: <a href="https://neon.com/docs/introduction/scale-to-zero" class="external">https://neon.com/docs/introduction/scale-to-zero<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R5</strong> — Avoiding pinning an RDS Proxy: <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy-pinning.html" class="external">https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy-pinning.html<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R6</strong> — Neon, Connection pooling: <a href="https://neon.com/docs/connect/connection-pooling" class="external">https://neon.com/docs/connect/connection-pooling<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R7</strong> — RDS Proxy concepts: <a href="https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy.howitworks.html" class="external">https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy.howitworks.html<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R8</strong> — AWS Lambda SnapStart: <a href="https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html" class="external">https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R9</strong> — Neon architecture overview: <a href="https://neon.com/docs/introduction/architecture-overview" class="external">https://neon.com/docs/introduction/architecture-overview<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><strong>R10</strong> — Aurora DSQL quotas: <a href="https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html" class="external">https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+</ul>
+<blockquote class="callout note" data-callout="note">
+<div class="callout-title">
+                  <div class="callout-icon"></div>
+                  <div class="callout-title-inner"><p>Lưu ý trung thực </p></div>
+                  
+                </div>
+<div class="callout-content">
+<p>(1) ◇ chưa đối chiếu: DynamoDB không có cold start cấp bảng, plan/catalog cache sau resume, <code>SET LOCAL</code> qua PgBouncer, hành vi HikariCP, log lý do ghim của proxy, cấu hình pool gợi ý, cách PgBouncer chia pool theo cặp user/database, <code>idle_in_transaction_session_timeout</code>. Ví dụ ở mục 4.3 là số giả định. (2) Các con số độ trễ là vendor công bố, không phải đo đạc của tôi. (3) Mục “cách xử lý”, “đo” và bảng mục 6 là khuyến nghị của tác giả. (4) Trang web được đọc qua công cụ trả bản tóm lược. (5) Lab chưa chạy.</p>
+</div>
+</blockquote>
+
+<h2 id="-đọc-tiếp-trong-database-mastery">🧭 Đọc tiếp trong Database Mastery<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#-đọc-tiếp-trong-database-mastery" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Bài trước trong nhánh:</strong> <a href="../../Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design">LSI, single-table design</a></li>
+<li><strong>Bài tiếp trong nhánh:</strong> <a href="../../Database-Mastery/15-Cloud/CLOUD-04-Multi-Region-Va-Global-Database" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-04-Multi-Region-Va-Global-Database">CLOUD-04 Multi-region và global database</a></li>
+<li><strong>Mạch <a href="../../Database-Mastery/04-Chuoi-Tri-Thuc#cloud-serverless-và-vận-hành-hạ-tầng" class="internal alias" data-slug="Database-Mastery/04-Chuoi-Tri-Thuc">Cloud, serverless và vận hành hạ tầng</a>:</strong> ← <a href="../../Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design">LSI, single-table design</a> · <a href="../../Database-Mastery/15-Cloud/CLOUD-04-Multi-Region-Va-Global-Database" class="internal alias" data-slug="Database-Mastery/15-Cloud/CLOUD-04-Multi-Region-Va-Global-Database">CLOUD-04 Multi-region và global database</a> →</li>
+<li><strong>Bản đồ:</strong> <a href="../../Database-Mastery/04-Chuoi-Tri-Thuc" class="internal alias" data-slug="Database-Mastery/04-Chuoi-Tri-Thuc">Chuỗi tri thức</a> · <a href="../../Database-Mastery/00-Hub-Database-Mastery" class="internal alias" data-slug="Database-Mastery/00-Hub-Database-Mastery">Hub</a></li>
+</ul>
+</article><hr/><div class="page-footer"></div></div><div class="right sidebar"><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-228" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#cloud-03--serverless-và-autoscaling-cold-start-connection-giới-hạn" data-for="cloud-03--serverless-và-autoscaling-cold-start-connection-giới-hạn">CLOUD-03 — Serverless và autoscaling: cold start, connection, giới hạn</a></li><li class="depth-1"><a href="#0-ẩn-dụ-taxi-và-xe-nhà" data-for="0-ẩn-dụ-taxi-và-xe-nhà">0. Ẩn dụ: taxi và xe nhà</a></li><li class="depth-1"><a href="#1-hai-họ-serverless" data-for="1-hai-họ-serverless">1. Hai họ “serverless”</a></li><li class="depth-1"><a href="#2-aurora-serverless-v2-co-giãn-tại-chỗ" data-for="2-aurora-serverless-v2-co-giãn-tại-chỗ">2. Aurora Serverless v2: co giãn tại chỗ</a></li><li class="depth-1"><a href="#3-scale-to-zero" data-for="3-scale-to-zero">3. Scale-to-zero</a></li><li class="depth-2"><a href="#31-aurora-auto-pause-r2" data-for="31-aurora-auto-pause-r2">3.1 Aurora auto-pause [R2]</a></li><li class="depth-2"><a href="#32-neon-r3r4" data-for="32-neon-r3r4">3.2 Neon [R3][R4]</a></li><li class="depth-2"><a href="#33-chi-phí-ẩn-sau-khi-bật-xong" data-for="33-chi-phí-ẩn-sau-khi-bật-xong">3.3 Chi phí ẩn: sau khi “bật xong”</a></li><li class="depth-1"><a href="#4-connection-thứ-không-tự-co-giãn" data-for="4-connection-thứ-không-tự-co-giãn">4. Connection: thứ không tự co giãn</a></li><li class="depth-2"><a href="#41-pooler-ghép-kênh-theo-transaction" data-for="41-pooler-ghép-kênh-theo-transaction">4.1 Pooler ghép kênh theo transaction</a></li><li class="depth-2"><a href="#42-trạng-thái-session-và-pinning" data-for="42-trạng-thái-session-và-pinning">4.2 Trạng thái session và pinning</a></li><li class="depth-2"><a href="#43-tính-ngân-sách-connection-trước-khi-triển-khai" data-for="43-tính-ngân-sách-connection-trước-khi-triển-khai">4.3 Tính ngân sách connection trước khi triển khai</a></li><li class="depth-1"><a href="#5-những-vấn-đề-hóc-búa" data-for="5-những-vấn-đề-hóc-búa">5. Những vấn đề hóc búa</a></li><li class="depth-2"><a href="#51-autoscaling-đi-sau-tải" data-for="51-autoscaling-đi-sau-tải">5.1 Autoscaling đi sau tải</a></li><li class="depth-2"><a href="#52-cold-start-xếp-tầng" data-for="52-cold-start-xếp-tầng">5.2 Cold start xếp tầng</a></li><li class="depth-2"><a href="#53-compute-không-bao-giờ-ngủ" data-for="53-compute-không-bao-giờ-ngủ">5.3 Compute không bao giờ ngủ</a></li><li class="depth-2"><a href="#54-pool-cạn-vì-pinning" data-for="54-pool-cạn-vì-pinning">5.4 Pool cạn vì pinning</a></li><li class="depth-2"><a href="#55-retry-storm-khi-writer-biến-mất" data-for="55-retry-storm-khi-writer-biến-mất">5.5 Retry storm khi writer biến mất</a></li><li class="depth-2"><a href="#56-chi-phí-không-tuyến-tính-theo-tải" data-for="56-chi-phí-không-tuyến-tính-theo-tải">5.6 Chi phí không tuyến tính theo tải</a></li><li class="depth-1"><a href="#6-khi-nào-nên-khi-nào-không" data-for="6-khi-nào-nên-khi-nào-không">6. Khi nào nên, khi nào không</a></li><li class="depth-1"><a href="#7-lab-tự-chạy-tại-máy" data-for="7-lab-tự-chạy-tại-máy">7. Lab tự chạy (tại máy)</a></li><li class="depth-1"><a href="#8-hiểu-lầm-thường-gặp" data-for="8-hiểu-lầm-thường-gặp">8. Hiểu lầm thường gặp</a></li><li class="depth-1"><a href="#9-tự-kiểm-tra" data-for="9-tự-kiểm-tra">9. Tự kiểm tra</a></li><li class="depth-1"><a href="#10-checklist" data-for="10-checklist">10. Checklist</a></li><li class="depth-1"><a href="#chuỗi-tri-thức" data-for="chuỗi-tri-thức">Chuỗi tri thức</a></li><li class="depth-1"><a href="#tài-liệu-dẫn-chứng" data-for="tài-liệu-dẫn-chứng">Tài liệu dẫn chứng</a></li><li class="depth-1"><a href="#-đọc-tiếp-trong-database-mastery" data-for="-đọc-tiếp-trong-database-mastery">🧭 Đọc tiếp trong Database Mastery</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../../Database-Mastery/00-Hub-Database-Mastery" class="internal">00-Hub-Database-Mastery</a></li><li><a href="../../Database-Mastery/04-Chuoi-Tri-Thuc" class="internal">04-Chuoi-Tri-Thuc</a></li><li><a href="../../Database-Mastery/15-Cloud/CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design" class="internal">CLOUD-02-DynamoDB-Partition-Capacity-Index-Single-Table-Design</a></li><li><a href="../../Database-Mastery/15-Cloud/CLOUD-04-Multi-Region-Va-Global-Database" class="internal">CLOUD-04-Multi-Region-Va-Global-Database</a></li><li class="overflow-end"></li></ul></div><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:false,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+                s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
+                c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
+                C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
+                c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91
+                v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4
+                s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665
+                C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2
+                S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4
+                s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2
+                s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"></path></svg></button></div><div class="global-graph-outer"><div class="global-graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:-1,&quot;scale&quot;:0.9,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.2,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:true}"></div></div></div></div><footer class><p>Created with <a href="https://quartz.jzhao.xyz/">Quartz v4.5.2</a> © 2026</p><ul><li><a href="https://dangthobach.github.io/">Back to Portfolio</a></li><li><a href="https://github.com/dangthobach">GitHub</a></li></ul></footer></div></div></body><script type="application/javascript" data-persist="true">function n(){let t=this.parentElement;t.classList.toggle("is-collapsed");let e=t.getElementsByClassName("callout-content")[0];if(!e)return;let l=t.classList.contains("is-collapsed");e.style.gridTemplateRows=l?"0fr":"1fr"}function c(){let t=document.getElementsByClassName("callout is-collapsible");for(let e of t){let l=e.getElementsByClassName("callout-title")[0],s=e.getElementsByClassName("callout-content")[0];if(!l||!s)continue;l.addEventListener("click",n),window.addCleanup(()=>l.removeEventListener("click",n));let o=e.classList.contains("is-collapsed");s.style.gridTemplateRows=o?"0fr":"1fr"}}document.addEventListener("nav",c);
+</script><script type="module" data-persist="true">function E(a,e){if(!a)return;function t(o){o.target===this&&(o.preventDefault(),o.stopPropagation(),e())}function n(o){o.key.startsWith("Esc")&&(o.preventDefault(),e())}a?.addEventListener("click",t),window.addCleanup(()=>a?.removeEventListener("click",t)),document.addEventListener("keydown",n),window.addCleanup(()=>document.removeEventListener("keydown",n))}function f(a){for(;a.firstChild;)a.removeChild(a.firstChild)}var m=class{constructor(e,t){this.container=e;this.content=t;this.setupEventListeners(),this.setupNavigationControls(),this.resetTransform()}isDragging=!1;startPan={x:0,y:0};currentPan={x:0,y:0};scale=1;MIN_SCALE=.5;MAX_SCALE=3;cleanups=[];setupEventListeners(){let e=this.onMouseDown.bind(this),t=this.onMouseMove.bind(this),n=this.onMouseUp.bind(this),o=this.onTouchStart.bind(this),r=this.onTouchMove.bind(this),i=this.onTouchEnd.bind(this),s=this.resetTransform.bind(this);this.container.addEventListener("mousedown",e),document.addEventListener("mousemove",t),document.addEventListener("mouseup",n),this.container.addEventListener("touchstart",o,{passive:!1}),document.addEventListener("touchmove",r,{passive:!1}),document.addEventListener("touchend",i),window.addEventListener("resize",s),this.cleanups.push(()=>this.container.removeEventListener("mousedown",e),()=>document.removeEventListener("mousemove",t),()=>document.removeEventListener("mouseup",n),()=>this.container.removeEventListener("touchstart",o),()=>document.removeEventListener("touchmove",r),()=>document.removeEventListener("touchend",i),()=>window.removeEventListener("resize",s))}cleanup(){for(let e of this.cleanups)e()}setupNavigationControls(){let e=document.createElement("div");e.className="mermaid-controls";let t=this.createButton("+",()=>this.zoom(.1)),n=this.createButton("-",()=>this.zoom(-.1)),o=this.createButton("Reset",()=>this.resetTransform());e.appendChild(n),e.appendChild(o),e.appendChild(t),this.container.appendChild(e)}createButton(e,t){let n=document.createElement("button");return n.textContent=e,n.className="mermaid-control-button",n.addEventListener("click",t),window.addCleanup(()=>n.removeEventListener("click",t)),n}onMouseDown(e){e.button===0&&(this.isDragging=!0,this.startPan={x:e.clientX-this.currentPan.x,y:e.clientY-this.currentPan.y},this.container.style.cursor="grabbing")}onMouseMove(e){this.isDragging&&(e.preventDefault(),this.currentPan={x:e.clientX-this.startPan.x,y:e.clientY-this.startPan.y},this.updateTransform())}onMouseUp(){this.isDragging=!1,this.container.style.cursor="grab"}onTouchStart(e){if(e.touches.length!==1)return;this.isDragging=!0;let t=e.touches[0];this.startPan={x:t.clientX-this.currentPan.x,y:t.clientY-this.currentPan.y}}onTouchMove(e){if(!this.isDragging||e.touches.length!==1)return;e.preventDefault();let t=e.touches[0];this.currentPan={x:t.clientX-this.startPan.x,y:t.clientY-this.startPan.y},this.updateTransform()}onTouchEnd(){this.isDragging=!1}zoom(e){let t=Math.min(Math.max(this.scale+e,this.MIN_SCALE),this.MAX_SCALE),n=this.content.getBoundingClientRect(),o=n.width/2,r=n.height/2,i=t-this.scale;this.currentPan.x-=o*i,this.currentPan.y-=r*i,this.scale=t,this.updateTransform()}updateTransform(){this.content.style.transform=`translate(${this.currentPan.x}px, ${this.currentPan.y}px) scale(${this.scale})`}resetTransform(){let t=this.content.querySelector("svg").getBoundingClientRect(),n=t.width/this.scale,o=t.height/this.scale;this.scale=1,this.currentPan={x:(this.container.clientWidth-n)/2,y:(this.container.clientHeight-o)/2},this.updateTransform()}},T=["--secondary","--tertiary","--gray","--light","--lightgray","--highlight","--dark","--darkgray","--codeFont"],y;document.addEventListener("nav",async()=>{let e=document.querySelector(".center").querySelectorAll("code.mermaid");if(e.length===0)return;y||=await import("https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs");let t=y.default,n=new WeakMap;for(let r of e)n.set(r,r.innerText);async function o(){for(let s of e){s.removeAttribute("data-processed");let c=n.get(s);c&&(s.innerHTML=c)}let r=T.reduce((s,c)=>(s[c]=window.getComputedStyle(document.documentElement).getPropertyValue(c),s),{}),i=document.documentElement.getAttribute("saved-theme")==="dark";t.initialize({startOnLoad:!1,securityLevel:"loose",theme:i?"dark":"base",themeVariables:{fontFamily:r["--codeFont"],primaryColor:r["--light"],primaryTextColor:r["--darkgray"],primaryBorderColor:r["--tertiary"],lineColor:r["--darkgray"],secondaryColor:r["--secondary"],tertiaryColor:r["--tertiary"],clusterBkg:r["--light"],edgeLabelBackground:r["--highlight"]}}),await t.run({nodes:e})}await o(),document.addEventListener("themechange",o),window.addCleanup(()=>document.removeEventListener("themechange",o));for(let r=0;r<e.length;r++){let v=function(){let g=l.querySelector("#mermaid-space"),h=l.querySelector(".mermaid-content");if(!h)return;f(h);let w=i.querySelector("svg").cloneNode(!0);h.appendChild(w),l.classList.add("active"),g.style.cursor="grab",u=new m(g,h)},M=function(){l.classList.remove("active"),u?.cleanup(),u=null},i=e[r],s=i.parentElement,c=s.querySelector(".clipboard-button"),d=s.querySelector(".expand-button"),p=window.getComputedStyle(c),L=c.offsetWidth+parseFloat(p.marginLeft||"0")+parseFloat(p.marginRight||"0");d.style.right=`calc(${L}px + 0.3rem)`,s.prepend(d);let l=s.querySelector("#mermaid-container");if(!l)return;let u=null;d.addEventListener("click",v),E(l,M),window.addCleanup(()=>{u?.cleanup(),d.removeEventListener("click",v)})}});
+</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="../../postscript.js" type="module" data-persist="true"></script></html>

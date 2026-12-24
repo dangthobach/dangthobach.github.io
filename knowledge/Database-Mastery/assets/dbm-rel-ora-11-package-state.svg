@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12.5" stroke-width="1.5">
+<title>Package state và connection pool</title><desc>State nằm theo session; biên dịch lại package body làm lần gọi kế tiếp của session báo ORA-04068</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker></defs>
+<rect width="960" height="330" fill="#FAFAF7"/>
+<text class="b" x="24" y="30" font-size="17">Package state sống theo session, không theo request</text>
+<rect class="blue" x="24" y="52" width="200" height="60" rx="8"/><text class="s c" x="124" y="78">Request A (tenant 1)</text><text class="m c" x="124" y="95">mượn session S</text>
+<rect class="amber" x="260" y="52" width="200" height="60" rx="8"/><text class="s c" x="360" y="78">Request B (tenant 2)</text><text class="m c" x="360" y="95">mượn lại session S</text>
+<rect class="red" x="496" y="52" width="200" height="60" rx="8"/><text class="s c" x="596" y="78">Deploy</text><text class="m c" x="596" y="95">REPLACE PACKAGE BODY</text>
+<rect class="purple" x="732" y="52" width="204" height="60" rx="8"/><text class="s c" x="834" y="78">Request C</text><text class="m c" x="834" y="95">mượn lại session S</text>
+<line x1="224" y1="82" x2="259" y2="82" marker-end="url(#a)"/><line x1="460" y1="82" x2="495" y2="82" marker-end="url(#a)"/><line x1="696" y1="82" x2="731" y2="82" marker-end="url(#a)"/>
+<text class="b" x="24" y="150" font-size="13">Session S (PGA/UGA)</text>
+<rect class="green" x="24" y="162" width="200" height="64" rx="8"/><text class="s c" x="124" y="190">pkg.g_tenant = 1</text><text class="m c" x="124" y="207">được khởi tạo</text>
+<rect class="amber" x="260" y="162" width="200" height="64" rx="8"/><text class="s c" x="360" y="190">vẫn là 1 nếu B</text><text class="m c" x="360" y="207">không gán lại</text>
+<rect class="red" x="496" y="162" width="200" height="64" rx="8"/><text class="s c" x="596" y="190">state của S</text><text class="m c" x="596" y="207">trở thành lỗi thời</text>
+<rect class="purple" x="732" y="162" width="204" height="64" rx="8"/><text class="s c" x="834" y="190" font-size="12">lần gọi đầu: ORA-04068</text><text class="m c" x="834" y="207" font-size="12">lần sau: state mới, rỗng</text>
+<line x1="124" y1="114" x2="124" y2="160" marker-end="url(#a)"/><line x1="360" y1="114" x2="360" y2="160" marker-end="url(#a)"/><line x1="596" y1="114" x2="596" y2="160" marker-end="url(#a)"/><line x1="834" y1="114" x2="834" y2="160" marker-end="url(#a)"/>
+<rect class="white" x="24" y="250" width="912" height="60" rx="8"/><text class="s c" x="480" y="276">Hệ quả</text><text class="m c" x="480" y="293">Connection pool không tự xoá state: biến package, temp table theo session và context phải được đặt lại khi mượn.</text>
+</svg>

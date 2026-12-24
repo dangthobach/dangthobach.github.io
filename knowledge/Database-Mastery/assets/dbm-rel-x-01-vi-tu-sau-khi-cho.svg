@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>S5: DELETE chờ sau UPDATE trên bốn engine</title>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.purple{fill:#ECE6FA;stroke:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#52606D"/></marker></defs>
+<rect width="960" height="500" fill="#FAFAF7"/>
+<text class="b" x="24" y="30" font-size="15">S5: web = {(1, 9), (2, 10)}; A: UPDATE hits = hits+1; B: DELETE WHERE hits = 10</text>
+<rect class="blue" x="24" y="50" width="200" height="44" rx="8"/><text class="b c" x="124" y="68">A: UPDATE, chưa commit</text><text class="m c" x="124" y="85">(1→10, 2→11)</text>
+<rect class="amber" x="260" y="50" width="200" height="44" rx="8"/><text class="b c" x="360" y="68">B: DELETE WHERE hits=10</text><text class="m c" x="360" y="85">bị chặn ở hàng A đang giữ</text>
+<rect class="blue" x="496" y="50" width="160" height="44" rx="8"/><text class="b c" x="576" y="76">A: COMMIT</text>
+<line x1="224" y1="72" x2="258" y2="72" marker-end="url(#a)"/><line x1="460" y1="72" x2="494" y2="72" marker-end="url(#a)"/>
+<text class="b" x="30" y="120">Engine</text><text class="b" x="180" y="120">Nguồn</text><text class="b" x="262" y="120">B làm gì sau khi A commit</text><text class="b c" x="860" y="120">Kết quả</text>
+<rect class="green" x="24" y="130" width="912" height="58" rx="8"/><text class="b" x="34" y="164" font-size="13">PostgreSQL RC</text><text class="m" x="180" y="164">đo</text><text x="262" y="164">Chỉ xét lại hàng nó đã chờ (id 2): hits = 11, không khớp</text><text class="b c" x="860" y="164">DELETE 0</text>
+<rect class="amber" x="24" y="198" width="912" height="58" rx="8"/><text class="b" x="34" y="232" font-size="13">MySQL RC / RR</text><text class="m" x="180" y="232">đo</text><text x="262" y="232">Đọc bản mới nhất từng hàng: id 1 nay là 10, khớp</text><text class="b c" x="860" y="232">DELETE 1 (id 1)</text>
+<rect class="purple" x="24" y="266" width="912" height="58" rx="8"/><text class="b" x="34" y="300" font-size="13">Oracle RC</text><text class="m" x="180" y="300">suy ra</text><text x="262" y="300">Cột trong WHERE đã đổi: restart cả câu với snapshot mới</text><text class="b c" x="860" y="300">DELETE 1 (id 1)</text>
+<rect class="gray" x="24" y="334" width="912" height="58" rx="8"/><text class="b" x="34" y="368" font-size="13">SQL Server RC khoá</text><text class="m" x="180" y="368">suy ra</text><text x="262" y="368">Quét chặn bằng U lock, đọc giá trị hiện tại sau khi chờ</text><text class="b c" x="860" y="368">DELETE 1 (id 1)</text>
+<text x="24" y="424">PostgreSQL ở REPEATABLE READ / SERIALIZABLE: lỗi 40001, không xoá gì (đo).</text>
+<text x="24" y="446">SQL Server SNAPSHOT: update conflict 3960 (tài liệu). RCSI + optimized locking: xem mục 7.3.</text>
+<text x="24" y="468">Oracle SERIALIZABLE: ORA-08177 (tài liệu).</text>
+</svg>
