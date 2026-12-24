@@ -12,20 +12,10 @@ const knowledgeExplorer = () =>
       !["tags", ".smart-env", "_scripts", "_templates", "_archive", "Notion-Knowledge"].includes(
         node.slugSegment,
       ),
+    // Tên folder lấy từ title của index.md trong Vault ("Tên ngắn — diễn giải");
+    // sidebar chỉ hiện phần tên ngắn.
     mapFn: (node) => {
-      const labels: Record<string, string> = {
-        _moc: "Knowledge Maps",
-        _inbox: "Research Inbox",
-        "Deep-Research-Articles": "Deep Research",
-        concepts: "Core Concepts",
-        "JVM-Frameworks-2026": "JVM Frameworks",
-        "Performance-System-Programming": "Performance & Systems",
-        "Microservices-Patterns": "Microservices Patterns",
-        "Database-Patterns": "Database Patterns",
-        "Go-Microservices-Mastery": "Go Microservices",
-        "Notion-Knowledge": "Reference Library",
-      }
-      node.displayName = labels[node.slugSegment] ?? node.displayName.replaceAll("-", " ")
+      node.displayName = node.displayName.split(" — ")[0].replaceAll("-", " ")
     },
     sortFn: (a, b) => {
       const priority = [
@@ -49,7 +39,8 @@ const knowledgeExplorer = () =>
         return aIndex - bIndex
       }
       if (a.isFolder !== b.isFolder) return a.isFolder ? -1 : 1
-      return a.displayName.localeCompare(b.displayName, undefined, {
+      // Sắp theo tên gốc (slug) để thứ tự 00, 01, 02… không phụ thuộc title hiển thị.
+      return a.slugSegment.localeCompare(b.slugSegment, undefined, {
         numeric: true,
         sensitivity: "base",
       })
@@ -138,5 +129,13 @@ export const defaultListPageLayout: PageLayout = {
     }),
     knowledgeExplorer(),
   ],
-  right: [Component.RecentNotes({ title: "Recently updated", limit: 5, showTags: false })],
+  right: [
+    Component.RecentNotes({
+      title: "Recently updated",
+      limit: 5,
+      showTags: false,
+      // trang giới thiệu folder (index.md) không phải bài viết
+      filter: (f) => !/(^|\/)index$/.test(f.slug ?? ""),
+    }),
+  ],
 }
