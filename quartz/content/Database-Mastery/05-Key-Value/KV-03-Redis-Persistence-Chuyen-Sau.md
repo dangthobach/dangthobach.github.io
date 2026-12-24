@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, redis, valkey, key-value, in-memory, persistence, rdb, aof, fork, copy-on-write, fsync, durability, learning]
@@ -50,7 +50,8 @@ Một thủ kho ghi nhớ toàn bộ tồn kho trong đầu (RAM). Để không 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - Lab chạy trên **Redis 7.0.15**; hằng số định dạng lấy từ mã nguồn nhánh 7.0 (`RDB_VERSION 10`). [P3]
 > - Tài liệu persistence hiện hành mô tả AOF nhiều phần từ 7.0, và có thêm nhóm lệnh `BACKUP` từ **8.10** để tạo bản sao lưu trực tuyến; tôi chưa thử nhóm lệnh này. [P1]
-> - Bản GA mới nhất của Redis Open Source trong bảng phiên bản là 8.12; Valkey là 9.1.3. [P5][P6] Cơ chế fork, RDB, AOF trong bài là phần chung của hai nhánh; chi tiết log và tên trường `INFO` có thể khác ở bản mới.
+> - Bản GA mới nhất của Redis Open Source trong bảng phiên bản là 8.12; Valkey đã có 9.2 (9.2.2 ngày 09/12/2026). [P5][P6] Cơ chế fork, RDB, AOF trong bài là phần chung của hai nhánh; chi tiết log và tên trường `INFO` có thể khác ở bản mới.
+> - **Rà soát 2026-12-24:** đã đối chiếu thêm với mã nguồn chính thức và chạy lại một phần lab trên bản dựng từ mã nguồn 7.0.15, 8.8.6, 8.12.2 ([M1]).
 
 ---
 
@@ -184,7 +185,7 @@ Ba chính sách `appendfsync` khác nhau ở bước 3 [P1][P2]:
 | Chính sách | Hành vi | Mất tối đa khi mất điện |
 |---|---|---|
 | `always` | `fsync` sau mỗi lô lệnh, **trước khi** trả lời client; các lệnh cùng một vòng event loop gộp chung một `fsync` | Không mất lệnh đã trả `OK`; rất chậm trên đĩa chậm |
-| `everysec` (mặc định) | Luồng nền `fsync` mỗi giây | Khoảng 1 giây, xấu nhất khoảng 2 giây (mục 6.3) |
+| `everysec` (mặc định) | Luồng nền `fsync` mỗi giây | Khoảng 1 giây khi đĩa theo kịp; không có cận cứng khi `fsync` bị treo (mục 6.3) |
 | `no` | Không gọi `fsync`; kernel tự xả, trên Linux thường khoảng 30 giây | Tới hàng chục giây |
 
 So với PostgreSQL: `always` tương ứng `synchronous_commit = on` (trả lời sau khi WAL đã xuống đĩa), `everysec` gần với `synchronous_commit = off` (WAL writer xả định kỳ, chấp nhận mất một cửa sổ nhỏ nhưng không hỏng dữ liệu). Khác biệt lớn: WAL của PostgreSQL ghi thay đổi ở mức trang và có checkpoint; AOF ghi lệnh logic và "checkpoint" của nó là rewrite.
@@ -241,7 +242,7 @@ Thời gian nạp cũng là một phần của tính sẵn sàng: lab nạp 4,2 
 |---|---|---|---|
 | 1 | Chỉ RDB, tiến trình chết (`kill -9`, OOM killer) | Mọi thứ từ lần chụp cuối | Giữa hai lần chụp không có gì trên đĩa. Lab: `SET important 1`, `kill -9`, khởi động lại → key không còn |
 | 2 | AOF `everysec`, **tiến trình** chết | Gần như không | `write(2)` đã đưa dữ liệu vào page cache; kernel còn sống sẽ xả. Lab: `kill -9` ngay sau `SET` → key còn |
-| 3 | AOF `everysec`, **mất điện** hoặc kernel panic | Khoảng 1–2 giây | Page cache chưa `fsync` mất theo RAM |
+| 3 | AOF `everysec`, **mất điện** hoặc kernel panic | Khoảng 1–2 giây; nhiều hơn nếu `fsync` đang treo | Page cache chưa `fsync` mất theo RAM |
 | 4 | AOF `always`, mất điện | Không mất lệnh đã `OK`, nếu thiết bị thật sự tôn trọng `fsync` | ◇ Ổ đĩa/bộ điều khiển có cache ghi không được bảo vệ nguồn có thể báo xong khi chưa ghi; đây là kiến thức nền về lưu trữ, không phải từ tài liệu Redis |
 | 5 | Bật AOF bằng cách sửa cấu hình rồi restart | **Toàn bộ** | Mục 4, dòng 3 |
 | 6 | Thư mục AOF cũ còn sót | Mọi thứ sau thời điểm AOF cũ | Mục 4, dòng 4 |
@@ -283,7 +284,7 @@ Thời gian nạp cũng là một phần của tính sẵn sàng: lab nạp 4,2 
 
 **Nguyên nhân.** `write(2)` và `fsync` trên cùng một file không độc lập: khi `fsync` đang chạy, `write` vào file đó có thể bị kernel chặn. Redis biết điều này: nếu tới lúc cần `write` mà `fsync` nền trước đó **chưa xong**, luồng chính **hoãn `write`** và để dữ liệu trong bộ đệm. Nhưng chỉ hoãn tối đa **hai giây**; quá mốc đó nó ghi bất chấp, và lần `write` ấy có thể chặn luồng chính. [P2]
 
-**Hệ quả độ bền.** "Mất tối đa một giây" là trường hợp đĩa khoẻ. Khi `write` bị hoãn, dữ liệu còn nằm trong bộ đệm của tiến trình, nên cửa sổ mất dữ liệu khi sập có thể tới khoảng hai giây, và khi đó **kể cả `kill -9` cũng làm mất** phần chưa `write`.
+**Hệ quả độ bền.** "Mất tối đa một giây" là trường hợp đĩa khoẻ. Trong lúc `write` bị hoãn (tối đa hai giây), dữ liệu còn nằm trong bộ đệm của tiến trình, nên **kể cả `kill -9` cũng làm mất** phần chưa `write`. Sau mốc hai giây Redis vẫn `write` nhưng không gọi thêm `fsync` khi lần trước chưa xong, nên nếu `fsync` treo lâu thì phần mất khi mất điện cũng dài theo, không dừng ở hai giây (`flushAppendOnlyFile` trong `aof.c`). [M1]
 
 **Phát hiện.** `aof_delayed_fsync` trong `INFO persistence` đếm số lần phải hoãn; `aof_pending_bio_fsync`; `strace -T -e trace=fdatasync,write` trên tiến trình để thấy lời gọi nào chậm. [P2]
 
@@ -306,6 +307,8 @@ Thời gian nạp cũng là một phần của tính sẵn sàng: lab nạp 4,2 
 **Nguyên nhân và cách hệ thống xử lý.**
 - (a) Lệnh cuối bị ghi dở. Mặc định `aof-load-truncated yes`: server cắt bỏ phần dở và chạy tiếp. Lab: cắt 7 byte cuối file incr → log `!!! Truncating the AOF appendonly.aof.1.incr.aof at offset 155 !!!`, server trả `PONG`, key cuối cùng mất, các key trước còn. [P1][P4]
 - (b) Byte sai ở **giữa** file. Server dừng với `Bad file format reading the append only file … make a backup of your AOF file, then use ./redis-check-aof --fix <filename.manifest>`. Lab: sửa một byte ở lệnh thứ hai → server không lên; `redis-check-aof` báo `ok_up_to=23 … diff=132`.
+
+Bản 8.x còn có `aof-load-corrupt-tail-max-size`: cho phép server tự cắt phần đuôi hỏng nếu nó không dài quá mức cấu hình; thông báo lỗi trên 8.8.6 và 8.12.2 gợi ý giá trị cần đặt. [M1]
 
 **Giới hạn.** `--fix` cắt bỏ **mọi thứ từ điểm hỏng tới hết file**. Hỏng ở đầu file nghĩa là mất gần hết. Tài liệu khuyên chạy không có `--fix` trước, xem offset, và sửa tay nếu được vì định dạng là văn bản. [P1] Phần base ở định dạng RDB có CRC64 riêng; phần incr không có checksum từng lệnh.
 
@@ -399,7 +402,7 @@ Tôi **không** chạy thí nghiệm mất điện thật (không cắt nguồn 
 > Không: nó chép bảng trang (48 MB cho 24 GB). Nhưng "không bao giờ tốn thêm RAM" cũng sai: lab đo khoảng 67% dung lượng dataset bị chép khi ghi đè rải rác. [P2]
 
 > [!question]- "`everysec` mất tối đa đúng một giây"
-> Đó là khi đĩa theo kịp. Khi `fsync` chậm, `write` bị hoãn tới hai giây. [P2]
+> Đó là khi đĩa theo kịp. Khi `fsync` chậm, `write` bị hoãn tới hai giây, và `fsync` treo lâu thì cửa sổ mất dữ liệu còn dài hơn. [P2][M1]
 
 > [!question]- "Có AOF thì `kill -9` vẫn mất dữ liệu trong một giây cuối"
 > Thường là không: dữ liệu đã `write` nằm trong page cache và kernel vẫn xả. Thứ mất là phần còn trong bộ đệm của tiến trình (hiếm, trừ lúc `write` đang bị hoãn). Mất điện mới làm mất page cache.
@@ -474,7 +477,8 @@ Tôi **không** chạy thí nghiệm mất điện thật (không cắt nguồn 
 | Mặc định `save 3600 1 300 100 60 10000`, `stop-writes-on-bgsave-error yes`, `rdbcompression yes`, `rdbchecksum yes`, `appendfsync everysec`, `auto-aof-rewrite-percentage 100`, `auto-aof-rewrite-min-size 64mb`, `aof-load-truncated yes`, `aof-use-rdb-preamble yes`, `no-appendfsync-on-rewrite no`, `disable-thp yes` | P4 |
 | Phiên bản hiện hành của Redis và Valkey | P5, P6 |
 | Nội dung file RDB và AOF, log rewrite, tên các trường `INFO persistence`, số đo copy-on-write và `fork`, thời gian nạp, bảng hành vi khởi động (mục 4), kết quả `kill -9`, AOF cụt và hỏng | Tôi chạy trực tiếp trên Redis 7.0.15 ngày 2026-12-23 |
-| ◇ Thiết bị lưu trữ có thể không tôn trọng `fsync`; chi tiết bước 1–2 ở mục 3.2 (bộ đệm AOF được `write` trước khi quay lại vòng sự kiện); `CONFIG SET appendonly yes` kích hoạt rewrite ngay | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** (riêng ý cuối có ngụ ý trong quy trình của P1) |
+| Bộ đệm AOF được `write` trong `beforeSleep`; `CONFIG SET appendonly yes` gọi `startAppendOnly` và kích hoạt rewrite; quy tắc hoãn và `fsync` của `everysec`; bảng hành vi khởi động, AOF cụt và hỏng trên 8.x | M1 và lab 2026-12-24 |
+| ◇ Thiết bị lưu trữ có thể không tôn trọng `fsync` | Kiến thức nền, **chưa mở nguồn đối chiếu** |
 
 ### Danh mục nguồn
 
@@ -482,10 +486,11 @@ Tôi **không** chạy thí nghiệm mất điện thật (không cắt nguồn 
 - **P2** — Redis docs, *Diagnosing latency issues*: https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency/
 - **P3** — Redis 7.0 `src/rdb.h`: https://raw.githubusercontent.com/redis/redis/7.0/src/rdb.h
 - **P4** — `redis.conf` nhánh 7.0: https://raw.githubusercontent.com/redis/redis/7.0/redis.conf
+- **M1** — Mã nguồn Redis theo tag (`aof.c`, `server.c`, `config.c`): https://codeload.github.com/redis/redis/tar.gz/refs/tags/7.0.15 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.8.6 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.12.2
 - **P5** — Redis docs, *Redis Open Source version management*: https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/
 - **P6** — Valkey releases: https://github.com/valkey-io/valkey/releases
 
-> Lưu ý trung thực: (1) **Mâu thuẫn bề ngoài giữa tài liệu và thực nghiệm**: tài liệu nói khi cả RDB và AOF tồn tại thì nạp AOF "vì đầy đủ hơn"; lab cho thấy trên 7.0.15 quyết định theo `appendonly`, và với `appendonly yes` mà chưa có AOF thì `dump.rdb` bị bỏ qua hoàn toàn. Điều này khớp với cảnh báo mất dữ liệu ở phần chuyển RDB sang AOF của chính tài liệu đó, nhưng tôi **chưa kiểm** trên Redis 8.x hay Valkey; hãy tự chạy Lab 4 trên bản bạn dùng. (2) Tôi không đọc `rdb.c`, `aof.c`: mô tả đường ghi AOF ở mục 3.2 ghép từ tài liệu latency và tên các trường `INFO`. (3) Ý nghĩa từng trường `AUX` và chi tiết `RESIZEDB` là tôi suy từ nội dung file lab và tên opcode, không phải từ một bản đặc tả. (4) Số đo `fork` và copy-on-write lấy trên máy ảo nhỏ; trên máy thật con số tuyệt đối sẽ khác. (5) Chưa thử mất điện thật và chưa thử `appendfsync always`.
+> Lưu ý trung thực: (1) **Mâu thuẫn bề ngoài giữa tài liệu và thực nghiệm**: tài liệu nói khi cả RDB và AOF tồn tại thì nạp AOF "vì đầy đủ hơn"; lab cho thấy trên 7.0.15 quyết định theo `appendonly`, và với `appendonly yes` mà chưa có AOF thì `dump.rdb` bị bỏ qua hoàn toàn. Điều này khớp với cảnh báo mất dữ liệu ở phần chuyển RDB sang AOF của chính tài liệu đó, và đợt rà 2026-12-24 thấy hành vi đó giống nhau trên 7.0.15, 8.8.6, 8.12.2; chưa kiểm trên Valkey. (2) Đường ghi AOF ở mục 3.2 đã đối chiếu với `aof.c`, `server.c`; định dạng RDB thì chưa đọc `rdb.c` chi tiết. (3) Ý nghĩa từng trường `AUX` và chi tiết `RESIZEDB` là tôi suy từ nội dung file lab và tên opcode, không phải từ một bản đặc tả. (4) Số đo `fork` và copy-on-write lấy trên máy ảo nhỏ; trên máy thật con số tuyệt đối sẽ khác. (5) Chưa thử mất điện thật và chưa thử `appendfsync always`.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

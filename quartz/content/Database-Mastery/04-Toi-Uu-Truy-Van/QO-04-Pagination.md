@@ -62,7 +62,7 @@ CREATE INDEX p_cid ON p (created_at DESC, id DESC);
 | 10 000 | 224 · 1,2 | **table scan + sort**, 437 |
 | 500 000 | 11 010 · 60 | table scan + sort, 534 |
 
-Dòng MySQL ở 10 000 là một bất ngờ: optimizer bỏ index để quét 1 triệu hàng rồi sort. Ép `FORCE INDEX (p_cid)` thì còn **19 ms**; nhưng ở `OFFSET 500000` ép index lại **tệ hơn** (1 269 ms so với 534 ms), vì mỗi entry là một lần tra clustered index. Cùng một câu, plan tối ưu đổi theo độ sâu, và optimizer không phải lúc nào cũng đổi đúng chỗ.
+Dòng MySQL ở 10 000 là một bất ngờ: optimizer bỏ index để quét 1 triệu hàng rồi sort. Ép `FORCE INDEX (p_cid)` thì còn **19 ms**; nhưng ở `OFFSET 500000` ép index lại **tệ hơn** (1 269 ms so với 534 ms), vì mỗi entry là một lần tra clustered index (lần chạy lại khi rà soát, trên bảng rút gọn, ra 416 ms ép index so với 465 ms: chiều hơn kém ở độ sâu này phụ thuộc dữ liệu và bộ đệm). Cùng một câu, plan tối ưu đổi theo độ sâu, và optimizer không phải lúc nào cũng đổi đúng chỗ.
 
 ### 2.1 Deferred join: bớt đau, không hết bệnh
 
@@ -161,7 +161,7 @@ FROM page JOIN order_items i ON i.order_id = page.id
 ORDER BY page.created_at DESC, page.id DESC, i.id;
 ```
 
-Với ORM, kết hợp fetch join một collection và phân trang có thể khiến thư viện nạp toàn bộ rồi cắt trong bộ nhớ ◇; kiểm SQL sinh ra ([[Database-Patterns/Hibernate-Performance-Deep-Dive]]).
+Với ORM, kết hợp fetch join một collection và phân trang khiến Hibernate 6.6 cảnh báo HHH90003004 và phân trang trong bộ nhớ ([QueryLogging](https://raw.githubusercontent.com/hibernate/hibernate-orm/6.6/hibernate-core/src/main/java/org/hibernate/query/QueryLogging.java)); kiểm SQL sinh ra ([[Database-Patterns/Hibernate-Performance-Deep-Dive]]).
 
 **UNION** (cách viết lại `OR` ở QO-01). Đẩy điều kiện con trỏ, `ORDER BY` và `LIMIT` xuống **từng nhánh**, rồi sắp và `LIMIT` lần nữa ở ngoài:
 
@@ -221,7 +221,7 @@ Trần chỉ rẻ khi hàng khớp **dễ gặp**; điều kiện hiếm không 
 
 **Nguyên nhân.** Mục 2.
 
-**Cách hệ thống xử lý và giới hạn.** PostgreSQL dừng sớm sau `n+20` hàng nếu có index đúng thứ tự; không có thì top-N sort với `N = n+20`. Không engine nào "nhảy" qua `n` entry vì B-tree thông thường không lưu số entry của mỗi nhánh ◇.
+**Cách hệ thống xử lý và giới hạn.** PostgreSQL dừng sớm sau `n+20` hàng nếu có index đúng thứ tự; không có thì top-N sort với `N = n+20`. Không engine nào "nhảy" qua `n` entry vì trang trong của B-tree chỉ giữ khoá phân cách và con trỏ trang con, không lưu số entry của mỗi nhánh ([nbtree README](https://raw.githubusercontent.com/postgres/postgres/REL_17_0/src/backend/access/nbtree/README), [InnoDB btr0btr](https://raw.githubusercontent.com/mysql/mysql-server/mysql-8.4.0/storage/innobase/btr/btr0btr.cc)).
 
 **Phát hiện.** Log tham số `page`; `actual rows` của node dưới `Limit` lớn hơn `LIMIT` nhiều.
 
@@ -364,7 +364,7 @@ Bảng lab gốc có thêm `customer_id`, `status`, `total`, nên số buffer c�
 - **S8** https://docs.spring.io/spring-data/data-commons/reference/repositories/scrolling.html
 - **S9** https://raw.githubusercontent.com/spring-projects/spring-data-jpa/main/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/query/KeysetScrollDelegate.java
 
-> Lưu ý trung thực: (1) Chỉ chạy 16.16 và 8.0.46; MySQL 8.4/9.x có thể xử lý row value hoặc chọn plan khác. (2) ◇ B-tree không lưu số entry theo nhánh: kiến thức nền. (3) Ảnh hưởng tới Spring Data là suy luận từ mã nguồn cộng SQL tương đương, chưa chạy qua Hibernate. (4) Con số 17 501 giá trị và các phép đo gắn với bộ dữ liệu này.
+> Lưu ý trung thực: (1) Chỉ chạy 16.16 và 8.0.46; MySQL 8.4/9.x có thể xử lý row value hoặc chọn plan khác. (2) Ý về cấu trúc trang B-tree đối chiếu từ source. (3) Ảnh hưởng tới Spring Data là suy luận từ mã nguồn cộng SQL tương đương, chưa chạy qua Hibernate. (4) Con số 17 501 giá trị và các phép đo gắn với bộ dữ liệu này.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

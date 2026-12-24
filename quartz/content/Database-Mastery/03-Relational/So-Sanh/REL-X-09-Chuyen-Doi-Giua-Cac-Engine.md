@@ -276,6 +276,7 @@ Theo thứ tự ở mục 4: tạo bảng nguồn có bẫy, xuất bằng `INTO
 ## 🧭 Đọc tiếp trong Database Mastery
 
 - **Bài trước trong nhánh:** [[Database-Mastery/03-Relational/So-Sanh/REL-X-08-Backup-Va-PITR-Tren-Bon-Engine|REL-X-08 Backup và PITR: cùng một sự cố trên bốn engine]]
+- **Bài tiếp trong nhánh:** [[Database-Mastery/03-Relational/So-Sanh/REL-X-10-Index-Toan-Tap-Co-Che-Cac-Loai-Index-Va-Thiet-Ke-Theo-Bai-Toan|REL-X-10 Index toàn tập: cơ chế, các loại index trên bốn engine và thiết kế theo bài toán]]
 - **Mạch [[Database-Mastery/04-Chuoi-Tri-Thuc#Đổi schema, nâng cấp và chuyển đổi|Đổi schema, nâng cấp và chuyển đổi]]:** ← [[Database-Mastery/03-Relational/So-Sanh/REL-X-04-Doi-Schema-Khong-Dung-Tren-Bon-Engine|REL-X-04 Đổi schema không dừng trên bốn engine]] · [[Database-Mastery/18-Ung-Dung-Van-Hanh/L3-10-Thay-Doi-Schema-Khong-Dung-Expand-Contract|L3-10 Thay đổi schema không dừng: expand/contract, backfill, khoá DDL]] →
 - **Bản đồ:** [[Database-Mastery/04-Chuoi-Tri-Thuc|Chuỗi tri thức]] · [[Database-Mastery/00-Hub-Database-Mastery|Hub]]
 <!-- chain:end -->

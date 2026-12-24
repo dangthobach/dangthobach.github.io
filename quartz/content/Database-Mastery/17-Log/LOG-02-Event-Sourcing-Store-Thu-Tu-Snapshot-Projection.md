@@ -72,7 +72,7 @@ Append-only nên được cưỡng chế bằng quyền (`REVOKE UPDATE, DELETE`
 
 ### 1.1 Database chuyên dụng làm gì tương tự
 
-KurrentDB (tên mới của EventStoreDB ◇) cho append kèm trạng thái mong đợi của stream: `any`, `noStream`, `streamExists`, hoặc một revision cụ thể; không khớp thì lỗi. Nó cũng chống trùng theo `eventId` khi append lặp trong thời gian ngắn ([KurrentDB Java client](https://docs.kurrent.io/clients/java/v1.2/appending-events)). Lưu ý chữ "trong thời gian ngắn": đừng coi đó là bảo đảm idempotency vĩnh viễn.
+KurrentDB (tên mới của EventStoreDB, [README](https://raw.githubusercontent.com/kurrent-io/KurrentDB/master/README.md)) cho append kèm trạng thái mong đợi của stream: `any`, `noStream`, `streamExists`, hoặc một revision cụ thể; không khớp thì lỗi. Nó cũng chống trùng theo `eventId` khi append lặp trong thời gian ngắn ([KurrentDB Java client](https://docs.kurrent.io/clients/java/v1.2/appending-events)). Lưu ý chữ "trong thời gian ngắn": đừng coi đó là bảo đảm idempotency vĩnh viễn.
 
 ---
 
@@ -157,7 +157,7 @@ Chết giữa chừng thì cả hai rollback, lô được đọc lại (lab 8 c
 
 Nếu read model ở database khác (search engine, cache), không có transaction chung. Khi đó mỗi phép áp phải idempotent: lưu version cuối trên từng document và bỏ qua sự kiện có version ≤ giá trị đó. Đây cũng là lưới an toàn cho bẫy thứ tự ở 7.3.
 
-Đẩy sự kiện sang broker cho service khác là bài toán [[Microservices-Patterns/Transactional-Outbox|outbox]]/[[Microservices-Patterns/Debezium-CDC-Deep-Dive|CDC]]; bảng sự kiện chính là outbox sẵn có, nhưng người đọc bằng polling gặp **đúng cái lỗ** ở mục 3. CDC đọc WAL phát theo thứ tự commit (◇ cho logical decoding, xem [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-26-Logical-Decoding-Va-CDC]]) nên tránh được.
+Đẩy sự kiện sang broker cho service khác là bài toán [[Microservices-Patterns/Transactional-Outbox|outbox]]/[[Microservices-Patterns/Debezium-CDC-Deep-Dive|CDC]]; bảng sự kiện chính là outbox sẵn có, nhưng người đọc bằng polling gặp **đúng cái lỗ** ở mục 3. CDC đọc WAL phát theo thứ tự commit (logical decoding giải mã các transaction đồng thời theo thứ tự commit, [logicaldecoding.sgml](https://raw.githubusercontent.com/postgres/postgres/REL_18_1/doc/src/sgml/logicaldecoding.sgml); xem [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-26-Logical-Decoding-Va-CDC]]) nên tránh được.
 
 ---
 
@@ -201,10 +201,10 @@ Cột `state_schema` là điểm hay bị thiếu: đổi logic `fold` mà vẫn
 
 **Hiện tượng:** projector nhận `version 2` trước `version 1`. **Cơ chế:** XID được cấp ở **lần ghi đầu tiên** của transaction ([functions-info](https://www.postgresql.org/docs/18/functions-info.html)), không phải lúc append. T1 ghi bảng khác trước (nhận XID nhỏ), T2 sau đó ghi stream C version 1 và commit, rồi T1 append version 2. Sắp theo `(tx_id, global_seq)` đặt v2 trước v1. Tôi tái hiện được đúng như vậy trên 16.16.
 
-**Xử lý:** (a) với transaction chỉ append **một** stream, để `insert` vào `events` là lệnh ghi đầu tiên: khi đó XID được cấp sau khi writer đã thấy version trước commit; (b) transaction append nhiều stream thì lập luận (a) không còn đủ, nên projector phải kiểm version và đọc bù từ stream khi thấy nhảy cóc. **Đo:** đếm lần projector gặp `version != last_version + 1`.
+**Xử lý:** (a) với transaction chỉ append **một** stream, để `insert` vào `events` là lệnh ghi đầu tiên: khi đó XID được cấp sau khi writer đã thấy version trước commit (`SELECT ... FOR UPDATE` cũng cấp XID, nên trước đó không được khoá hàng nào; đã kiểm trên 16.16); (b) transaction append nhiều stream thì lập luận (a) không còn đủ, nên projector phải kiểm version và đọc bù từ stream khi thấy nhảy cóc. **Đo:** đếm lần projector gặp `version != last_version + 1`.
 
 ### 7.4 Một transaction dài làm đứng mọi projector
-**Hiện tượng:** projection trễ hàng phút dù ghi vẫn chạy. **Cơ chế:** `xmin` bị giữ bởi transaction ghi cũ nhất, **kể cả transaction không liên quan**. Trong lab, một transaction ghi mở ở **database khác** cùng cluster đã làm truy vấn trả về 0 dòng; nó rollback thì đọc được 1. **Đo:** tuổi của `backend_xid` cũ nhất trong `pg_stat_activity`; lag = now − thời điểm sự kiện cuối đã xử lý. **Xử lý:** đặt `transaction_timeout`/`idle_in_transaction_session_timeout` (◇ `transaction_timeout` từ PostgreSQL 17), không đặt event store chung cluster với batch ghi dài. Cùng họ vấn đề với xmin horizon của vacuum ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-34-Autovacuum-Chuyen-Sau-Freeze-Wraparound]]).
+**Hiện tượng:** projection trễ hàng phút dù ghi vẫn chạy. **Cơ chế:** `xmin` bị giữ bởi transaction ghi cũ nhất, **kể cả transaction không liên quan**. Trong lab, một transaction ghi mở ở **database khác** cùng cluster đã làm truy vấn trả về 0 dòng; nó rollback thì đọc được 1. **Đo:** tuổi của `backend_xid` cũ nhất trong `pg_stat_activity`; lag = now − thời điểm sự kiện cuối đã xử lý. **Xử lý:** đặt `transaction_timeout`/`idle_in_transaction_session_timeout` (`transaction_timeout` có từ PostgreSQL 17, [release notes](https://raw.githubusercontent.com/postgres/postgres/REL_17_0/doc/src/sgml/release-17.sgml)), không đặt event store chung cluster với batch ghi dài. Cùng họ vấn đề với xmin horizon của vacuum ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-34-Autovacuum-Chuyen-Sau-Freeze-Wraparound]]).
 
 ### 7.5 Sự kiện năm ngoái, code năm nay
 **Hiện tượng:** replay ném lỗi deserialize, hoặc tệ hơn, hiểu sai nghĩa. **Cơ chế:** schema nằm trong code, dữ liệu bất biến. **Xử lý** theo thứ tự ưu tiên: đọc khoan dung; version trong envelope; **upcasting** (biến đổi lúc đọc, giữ nguyên bản lưu); chuyển đổi tại chỗ là phương án cuối vì phá tính bất biến ([Azure](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)). **Phát hiện:** test CI replay một tập sự kiện mẫu của mọi phiên bản.
@@ -270,7 +270,7 @@ Kết quả đã quan sát:
 > Cùng bệnh, thêm trùng giá trị và lệch đồng hồ.
 
 > [!question]- "Event sourcing bắt buộc phải có Kafka"
-> Không. ◇ Producer API của Kafka không có điều kiện "expected version" theo key, nên chỗ kiểm tra điều kiện ghi vẫn cần thiết. Xem [[Database-Mastery/17-Log/LOG-01-Log-Bat-Bien-Nhin-Kafka-Duoi-Goc-Luu-Tru|LOG-01]].
+> Không. `ProducerRecord` của Kafka chỉ mang topic, partition, timestamp, key, value và header, không có trường "expected version" ([source](https://raw.githubusercontent.com/apache/kafka/4.4.0/clients/src/main/java/org/apache/kafka/clients/producer/ProducerRecord.java)), nên chỗ kiểm tra điều kiện ghi vẫn cần thiết. Xem [[Database-Mastery/17-Log/LOG-01-Log-Bat-Bien-Nhin-Kafka-Duoi-Goc-Luu-Tru|LOG-01]].
 
 > [!question]- "Snapshot là backup"
 > Snapshot dựng từ sự kiện, không dựng ngược lại được.
@@ -334,7 +334,7 @@ Kết quả đã quan sát:
 - **S5** https://docs.kurrent.io/clients/java/v1.2/appending-events
 
 > [!warning] Lưu ý trung thực
-> - ◇ Chưa đối chiếu: KurrentDB là tên mới của EventStoreDB; logical decoding phát theo thứ tự commit (đối chiếu ở bài REL-PG-26); `transaction_timeout` từ PostgreSQL 17; `idle_in_transaction_session_timeout`.
+> - Rà soát 2026-12-24 đã đối chiếu tên KurrentDB, thứ tự commit của logical decoding, `transaction_timeout` từ PostgreSQL 17 (link đặt ngay trong bài) và chạy lại lab mục 8 (trừ dòng projector chết giữa chừng và số TPS).
 > - Lập luận "insert sự kiện là lệnh ghi đầu tiên thì không đảo thứ tự trong stream" là suy luận của tôi, chỉ cho transaction append một stream; chưa kiểm chứng vét cạn.
 > - TPS phụ thuộc máy 2 vCPU và `pg_sleep` giả lập; đừng dùng làm số capacity.
 > - Trang Marten chỉ được đọc một phần.

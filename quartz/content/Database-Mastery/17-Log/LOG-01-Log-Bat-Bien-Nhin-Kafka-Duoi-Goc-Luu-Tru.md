@@ -156,7 +156,7 @@ Ghi được coi là **committed** khi mọi replica trong ISR đã có; consume
 
 ## 6. Tiered storage
 
-Segment đã đóng có thể chuyển ra kho ngoài (object storage); broker giữ phần nóng theo `local.retention.ms`. Bật theo topic bằng `remote.storage.enable=true` (mặc định `false`); Kafka không kèm sẵn `RemoteStorageManager` cho môi trường thật, và **không hỗ trợ compacted topic** ([tiered storage](https://kafka.apache.org/43/operations/tiered-storage/)). Vậy "giữ lịch sử vô hạn rẻ" áp dụng cho topic `delete`, không cho topic `compact`.
+Segment đã đóng có thể chuyển ra kho ngoài (object storage); broker giữ phần nóng theo `local.retention.ms`. Broker phải bật `remote.log.storage.system.enable=true`, rồi bật theo topic bằng `remote.storage.enable=true` (mặc định `false`); Kafka không kèm sẵn `RemoteStorageManager` cho môi trường thật, và **không hỗ trợ compacted topic** ([tiered storage](https://kafka.apache.org/43/operations/tiered-storage/)). Vậy "giữ lịch sử vô hạn rẻ" áp dụng cho topic `delete`, không cho topic `compact`.
 
 ---
 
@@ -210,9 +210,9 @@ Segment đã đóng có thể chuyển ra kho ngoài (object storage); broker gi
 
 **Hiện tượng.** Consumer `read_committed` đứng yên dù producer khác vẫn ghi; topic compact phình ra.
 
-**Cơ chế.** `read_committed` chỉ trả bản ghi của transaction đã commit và bản ghi không transaction; mặc định `read_uncommitted` trả cả bản ghi abort ([design](https://kafka.apache.org/43/design/design/)). Broker giới hạn ở **last stable offset** (◇ định nghĩa: ngay trước transaction còn mở sớm nhất), và cleaner cũng không vượt LSO ([LogCleanerManager](https://raw.githubusercontent.com/apache/kafka/4.4/storage/src/main/java/org/apache/kafka/storage/internals/log/LogCleanerManager.java)).
+**Cơ chế.** `read_committed` chỉ trả bản ghi của transaction đã commit và bản ghi không transaction; mặc định `read_uncommitted` trả cả bản ghi abort ([design](https://kafka.apache.org/43/design/design/)). Giới hạn đó là **last stable offset** (LSO): offset của bản ghi đầu tiên thuộc transaction còn mở sớm nhất, hoặc bằng high watermark khi không còn transaction mở ([KafkaConsumer](https://raw.githubusercontent.com/apache/kafka/4.4.0/clients/src/main/java/org/apache/kafka/clients/consumer/KafkaConsumer.java)); cleaner cũng không vượt LSO ([LogCleanerManager](https://raw.githubusercontent.com/apache/kafka/4.4/storage/src/main/java/org/apache/kafka/storage/internals/log/LogCleanerManager.java)).
 
-**Đo, xử lý.** So LSO với high watermark (lag của consumer `read_committed` tăng trong khi log end vẫn tiến); tìm producer treo, để transaction timeout abort nó. Giữ transaction ngắn. Công cụ `kafka-transactions.sh` để tìm transaction treo: ◇ chưa đối chiếu tài liệu trong đợt này.
+**Đo, xử lý.** So LSO với high watermark (lag của consumer `read_committed` tăng trong khi log end vẫn tiến); tìm producer treo, để transaction timeout abort nó. Giữ transaction ngắn. `kafka-transactions.sh` có `find-hanging`, `describe-producers` và `abort` để tìm và huỷ transaction treo ([TransactionsCommand](https://raw.githubusercontent.com/apache/kafka/4.4.0/tools/src/main/java/org/apache/kafka/tools/TransactionsCommand.java); chưa chạy).
 
 ### 7.6 Log làm "nguồn sự thật" thiếu gì
 
@@ -281,14 +281,14 @@ bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic orders-st
   --config min.cleanable.dirty.ratio=0.01
 
 bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders-state \
-  --property parse.key=true --property key.separator=:
+  --reader-property parse.key=true --reader-property key.separator=:
 
 bin/kafka-dump-log.sh --files /tmp/kraft-combined-logs/orders-state-0/00000000000000000000.log \
   --print-data-log
 bin/kafka-dump-log.sh --files /tmp/kraft-combined-logs/orders-state-0/00000000000000000000.index
 ```
 
-Tuỳ chọn `--files`, `--print-data-log`, `--verify-index-only`, `--index-sanity-check` có trong [DumpLogSegments](https://raw.githubusercontent.com/apache/kafka/4.4/tools/src/main/java/org/apache/kafka/tools/DumpLogSegments.java). Đường dẫn log dir và cú pháp console producer phụ thuộc bản cài (◇). Kỳ vọng: sau khi segment cũ đóng và cleaner chạy, dump thấy offset bị hổng nhưng tăng dần.
+Tuỳ chọn `--files`, `--print-data-log`, `--verify-index-only`, `--index-sanity-check` có trong [DumpLogSegments](https://raw.githubusercontent.com/apache/kafka/4.4/tools/src/main/java/org/apache/kafka/tools/DumpLogSegments.java). `/tmp/kraft-combined-logs` là `log.dirs` trong [server.properties](https://raw.githubusercontent.com/apache/kafka/4.4.0/config/server.properties) của 4.4. Ở 4.4, `--property` của console producer đã deprecated, thay bằng `--reader-property` ([ConsoleProducer](https://raw.githubusercontent.com/apache/kafka/4.4.0/tools/src/main/java/org/apache/kafka/tools/ConsoleProducer.java)); bản cũ hơn có thể chỉ có `--property`. Kỳ vọng: sau khi segment cũ đóng (cần gửi thêm bản ghi sau `segment.ms` để cuộn) và cleaner chạy, dump thấy offset bị hổng nhưng tăng dần.
 
 ---
 
@@ -317,7 +317,7 @@ Tuỳ chọn `--files`, `--print-data-log`, `--verify-index-only`, `--index-sani
 > Phần quét tuần tự bị chặn bởi khoảng cách giữa hai entry (khoảng 4 KiB cộng một batch) và đọc tuần tự từ page cache rất rẻ.
 
 > [!question]- Câu 2. Topic có `retention.ms` 1 ngày, lưu lượng 1 bản ghi mỗi giờ, `segment.ms` mặc định. Bản ghi cũ nhất có thể sống bao lâu?
-> Cỡ 8 ngày: segment mở tới 7 ngày, rồi còn đợi 1 ngày sau bản ghi cuối (cộng jitter và chu kỳ kiểm tra).
+> Cỡ 8 ngày: segment mở tới 7 ngày, rồi còn đợi 1 ngày sau bản ghi cuối (cộng chu kỳ kiểm tra; `segment.jitter.ms`, nếu đặt, chỉ làm segment đóng sớm hơn).
 
 > [!question]- Câu 3. Vì sao cleaner không clean quá LSO?
 > Chưa biết transaction mở sẽ commit hay abort, nên chưa biết bản ghi nào là "mới nhất hợp lệ" của key.
@@ -397,7 +397,7 @@ Tuỳ chọn `--files`, `--print-data-log`, `--verify-index-only`, `--index-sani
 
 > [!warning] Lưu ý trung thực
 > - **Chưa chạy trên Kafka thật.** Mục 8.1 là mô phỏng; mục 8.2 chưa chạy.
-> - ◇ Chưa đối chiếu: định nghĩa chính xác của last stable offset; công cụ `kafka-transactions.sh`; đường dẫn log dir mặc định và cú pháp console producer ở lab 8.2; control record chiếm offset; so sánh với term của Raft và timeline của PostgreSQL là kiến thức nền.
+> - Rà soát 2026-12-24 đã đối chiếu: LSO và việc control record chiếm offset ([KafkaConsumer](https://raw.githubusercontent.com/apache/kafka/4.4.0/clients/src/main/java/org/apache/kafka/clients/consumer/KafkaConsumer.java)); Raft định danh entry bằng (index, term) ([Raft](https://raft.github.io/raft.pdf)); PostgreSQL tạo timeline mới sau khi recovery ([backup.sgml](https://raw.githubusercontent.com/postgres/postgres/REL_18_1/doc/src/sgml/backup.sgml)). Hai so sánh ở mục 7.2 là phép tương tự của tác giả.
 > - Các trang tài liệu `/43/` được đọc qua công cụ tóm tắt; mặc định quan trọng đã đối chiếu thêm với source 4.4 khi có hằng số tương ứng.
 
 <!-- chain:start -->

@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐⭐
 estimated-read: 45 min
 tags: [database, database-mastery, redis, valkey, key-value, replication, psync, sentinel, cluster, failover, split-brain, consistency, learning]
@@ -31,7 +31,7 @@ aliases: [Redis replication internals, Redis PSYNC backlog, Redis Sentinel failo
 > 4. Nhân bản **bất đồng bộ**: master trả `OK` trước khi replica nhận. `WAIT`/`WAITAOF` thu hẹp chứ không đóng được cửa sổ mất ghi.
 > 5. **Sentinel**: `quorum` Sentinel đồng ý thì master bị coi là chết (`ODOWN`); nhưng phải có **đa số** Sentinel bỏ phiếu mới được failover.
 > 6. **Cluster**: các node tự gossip; master bị đa số master khác báo lỗi thì thành `FAIL`; replica xin phiếu của các master; cấu hình có `configEpoch` cao hơn thắng.
-> 7. Di chuyển slot là từng key một: trong lúc đó client gặp `-ASK`, lệnh nhiều key có thể gặp `-TRYAGAIN`.
+> 7. Di chuyển slot kiểu cổ điển là từng key một (8.4+ có thêm `CLUSTER MIGRATION` nguyên tử): trong lúc đó client gặp `-ASK`, lệnh nhiều key có thể gặp `-TRYAGAIN`.
 > 8. Cả Sentinel lẫn Cluster đều là hệ **nhất quán cuối cùng, failover cuối cùng thắng**: ghi ở phía thua bị xoá.
 
 ---
@@ -52,7 +52,9 @@ Một phòng công chứng có một **sổ gốc** và vài thư ký ngồi ch�
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - Lab chạy trên **Redis 7.0.15**. Mặc định lấy từ `redis.conf` nhánh 7.0: `repl-diskless-sync yes`, `repl-backlog-size 1mb`, `cluster-node-timeout 15000`. [N4]
 > - `WAITAOF` có từ **7.2**; trên 7.0.15 lệnh này báo `unknown command`. [N5]
-> - Bản GA mới nhất của Redis Open Source trong bảng phiên bản là 8.12; Valkey là 9.1.3. [N6][N7] Các cơ chế trong bài (PSYNC, Sentinel, cluster bus, epoch) là phần chung; tôi không kiểm tra các thay đổi về di chuyển slot ở bản mới hơn.
+> - Bản GA mới nhất của Redis Open Source trong bảng phiên bản là 8.12; Valkey đã có 9.2. [N6][N7] Các cơ chế trong bài (PSYNC, Sentinel, cluster bus, epoch) là phần chung ở mức khái niệm.
+> - **Redis 8.x đổi hai điểm:** full resync dùng kênh RDB riêng (`repl-rdb-channel`, mặc định bật; mục 1.3) và từ 8.4 có di chuyển slot nguyên tử (`CLUSTER MIGRATION`; mục 4.5). [M1]
+> - **Rà soát 2026-12-24:** đã đối chiếu thêm với mã nguồn chính thức và chạy lại một phần lab trên bản dựng từ mã nguồn 7.0.15, 8.8.6, 8.12.2 ([M1]).
 
 ---
 
@@ -111,6 +113,8 @@ INFO stats: sync_full:2  sync_partial_ok:1  sync_partial_err:1
 4. Replica **xoá dataset cũ** rồi nạp RDB (log lab: `MASTER <-> REPLICA sync: Flushing old data`).
 5. Master gửi phần đệm, sau đó là luồng lệnh bình thường. [N1]
 
+**Từ 8.0 (kênh RDB riêng).** Replica mở hai kết nối: một nhận RDB, một nhận luồng lệnh mới, và phần đệm ở bước 2 nằm **ở replica** (`replica-full-sync-buffer-limit`, mặc định theo `client-output-buffer-limit replica`) thay vì dồn trên master. Lab 8.8.6 và 8.12.2 ghi log `Full sync will continue with dedicated rdb channel`. Các bước đánh số ở trên mô tả 7.0. [M1]
+
 **Diskless.** Thay vì ghi RDB ra đĩa rồi đọc lại, tiến trình con gửi RDB **thẳng vào socket** của replica. Mặc định 7.0 là `repl-diskless-sync yes`; master chờ `repl-diskless-sync-delay` (5 giây) để gom các replica tới cùng lúc vào chung một lần truyền. [N1][N4] Log lab: `Streamed RDB transfer with replica … succeeded (socket)`. Phía replica mặc định vẫn ghi RDB xuống đĩa rồi mới nạp (`repl-diskless-load disabled`). [N4]
 
 Full resync đắt ở cả hai đầu: master trả chi phí `fork` và copy-on-write (bài KV-03), replica ngừng phục vụ dữ liệu mới trong lúc nạp.
@@ -151,7 +155,7 @@ Ba quan sát từ lab:
 - `min-replicas-max-lag 3`: sau khi replica đứng hình, master vẫn nhận ghi ở giây 1, 2, 3 (cột `lag` trong `INFO` tăng dần), tới giây thứ 4 mới trả `NOREPLICAS Not enough good replicas to write.` Ba giây ghi đó là cửa sổ không được bảo vệ.
 - `SET lost yes` → `WAIT` trả `0` → master chết → replica lên thay: `GET lost` rỗng. Lệnh đã trả `OK`.
 
-So với PostgreSQL: `WAIT 1` gần với `synchronous_commit = remote_write` ở chỗ chờ replica nhận, nhưng khác ở điểm cốt lõi: PostgreSQL chờ **trước khi** báo commit thành công và không bao giờ thăng cấp một standby thiếu WAL đã xác nhận đồng bộ; Redis đã áp dụng lệnh và các client khác đã thấy kết quả trước khi `WAIT` trả về.
+So với PostgreSQL: `WAIT 1` gần với `synchronous_commit = remote_write` ở chỗ chờ replica nhận, nhưng khác ở điểm cốt lõi: PostgreSQL chờ standby đồng bộ **trước khi** báo commit và trước khi phiên khác thấy commit đó; Redis đã áp dụng lệnh và các client khác đã thấy kết quả trước khi `WAIT` trả về. Ở cả hai, việc chọn **đúng** standby/replica để thăng cấp là của công cụ HA hoặc người vận hành: PostgreSQL không tự ngăn bạn promote một standby đang tụt lại.
 
 ---
 
@@ -266,7 +270,7 @@ Slot được chuyển **từng key một** [N3]:
 2. Lặp: `CLUSTER GETKEYSINSLOT` rồi `MIGRATE` từng lô key.
 3. `CLUSTER SETSLOT <slot> NODE <đích>` trên các node.
 
-Trong khoảng giữa, slot ở trạng thái lai. Lab trên slot 1649, sau khi chuyển một trong hai key:
+Đây là cách di chuyển cổ điển (7.0; từ 8.4 có thêm `CLUSTER MIGRATION`, xem 5.6). Trong khoảng giữa, slot ở trạng thái lai. Lab trên slot 1649, sau khi chuyển một trong hai key:
 
 | Truy vấn | Trả lời |
 |---|---|
@@ -321,6 +325,8 @@ Các lỗi còn lại mà client phải hiểu, cũng lấy từ lab: `MOVED 636
 
 **Phát hiện.** `sync_full` tăng đều, `sync_partial_err` tăng; log master lặp `Starting BGSAVE for SYNC`; `client_recent_max_output_buffer` lớn.
 
+Trên 8.x, giới hạn (2) dịch sang phía replica nhờ kênh RDB riêng (mục 1.3) nên ít gặp hơn. [M1]
+
 **Xử lý.** Tính `repl-backlog-size` theo công thức ở mục 1.2 với thời gian đứt kết nối muốn chịu được (hàng chục tới hàng trăm MB là bình thường với tải ghi cao). Nâng giới hạn output buffer cho lớp `replica` tương xứng với lượng ghi trong thời gian một lần full sync. Thêm replica mới vào lúc tải thấp.
 
 ### 5.4 Master không persistence tự khởi động lại xoá sạch replica
@@ -345,7 +351,9 @@ Sentinel còn một cơ chế tự bảo vệ ít người biết: **TILT**. N�
 
 **Hiện tượng.** Trong lúc rebalance: lỗi `TRYAGAIN` rải rác trên lệnh nhiều key, độ trễ tăng, và một `MIGRATE` trên key rất lớn làm cả node nguồn khựng.
 
-**Nguyên nhân.** Slot chuyển từng key (mục 4.5), nên có khoảng thời gian các key của cùng slot nằm ở hai node. ◇ `MIGRATE` tuần tự hoá key, gửi đi, chờ đích xác nhận rồi xoá ở nguồn, tất cả trên luồng chính của nguồn; đây là kiến thức nền, tôi chưa mở trang lệnh `MIGRATE` trong đợt này.
+**Nguyên nhân.** Slot chuyển từng key (mục 4.5), nên có khoảng thời gian các key của cùng slot nằm ở hai node. `MIGRATE` là thao tác nguyên tử và **chặn cả hai instance** trong thời gian chuyển key [N8].
+
+**Từ 8.4.** `CLUSTER MIGRATION IMPORT` chuyển cả dải slot: nguồn gửi snapshot rồi luồng thay đổi, tạm dừng ghi khi đích gần đuổi kịp, rồi đổi quyền sở hữu; client không đi qua giai đoạn `ASK` từng key như mục 4.5 (`cluster_asm.c`) [M1]. Tôi chưa chạy lab cho cơ chế này.
 
 **Hệ thống xử lý tới đâu.** Lệnh một key luôn có câu trả lời đúng nhờ `-ASK`. Lệnh nhiều key mà các key đều còn ở một phía vẫn chạy; bị chia đôi thì `-TRYAGAIN`. [N3]
 
@@ -413,6 +421,8 @@ sentinel parallel-syncs mymaster 1
 Khởi động bằng `redis-server <file> --sentinel`, giết master, đọc log Sentinel (kết quả ở mục 3.3 và 3.4). `SENTINEL get-master-addr-by-name mymaster` đổi từ `6412` sang `6414`.
 
 ### Lab 4 — Cluster 3 master + 1 replica
+
+Trên **8.12.2**, node không khởi động nếu cluster bus không có TLS; trong máy thử phải thêm `--cluster-bus-port-protected-mode no`, còn production thì bật `tls-cluster` hoặc chặn cổng bằng tường lửa trước khi tắt bảo vệ này. [M1]
 
 ```bash
 for i in 0 1 2 3; do p=$((6412+i)); redis-server --port $p --cluster-enabled yes \
@@ -517,7 +527,8 @@ Giết master 6412: kết quả ở mục 4.3. Sau failover `CLUSTER NODES` cho 
 | `WAITAOF`: từ 7.2, cú pháp, phạm vi theo kết nối, không làm Redis nhất quán mạnh | N5 |
 | Phiên bản hiện hành | N6, N7 |
 | Mọi đoạn log, mốc thời gian, giá trị `INFO`, thông báo lỗi và bảng hành vi ở mục 4.5 | Tôi chạy trực tiếp trên Redis 7.0.15 ngày 2026-12-23 |
-| ◇ Cơ chế bên trong của `MIGRATE`; lý do Sentinel mất khoảng 10 giây mới hạ cấp master cũ quay lại; chi tiết "ID phụ trong phạm vi offset hợp lệ" ở mức mã nguồn | Kiến thức nền hoặc quan sát chưa có nguồn giải thích, **chưa mở nguồn đối chiếu trong đợt này** |
+| `MIGRATE` nguyên tử và chặn hai instance | N8 |
+| Sentinel chờ `4 × 2 giây = 8 giây` trước khi gửi `REPLICAOF` cho instance tự nhận lại vai master (nên quan sát khoảng 10 giây); ID phụ chỉ nhận offset tới `second_replid_offset`; kênh RDB, `CLUSTER MIGRATION`, bảo vệ cổng cluster bus | M1 (`sentinel.c`, `replication.c`, `cluster_asm.c`, `redis.conf`) |
 
 ### Danh mục nguồn
 
@@ -528,6 +539,8 @@ Giết master 6412: kết quả ở mục 4.3. Sau failover `CLUSTER NODES` cho 
 - **N5** — Redis docs, `WAITAOF`: https://redis.io/docs/latest/commands/waitaof/
 - **N6** — Redis docs, *Redis Open Source version management*: https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/
 - **N7** — Valkey releases: https://github.com/valkey-io/valkey/releases
+- **N8** — Redis docs, `MIGRATE`: https://redis.io/docs/latest/commands/migrate/
+- **M1** — Mã nguồn Redis theo tag: https://codeload.github.com/redis/redis/tar.gz/refs/tags/7.0.15 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.8.6 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.12.2
 
 > Lưu ý trung thực: (1) Mọi lab chạy trên một máy, không có độ trễ hay phân vùng mạng thật; các mốc thời gian failover là cận dưới so với môi trường thật. (2) Kịch bản split-brain được dựng bằng cách khởi động lại master cũ chứ không phải cắt mạng, nên tôi **không** tự kiểm chứng được câu "master thiểu số của Cluster ngừng nhận ghi sau `NODE_TIMEOUT`"; câu đó theo đặc tả [N3]. (3) Trang đặc tả Cluster dài hơn giới hạn công cụ đọc (thiếu khoảng 4 000 ký tự cuối). (4) Tôi không mở trang lệnh `WAIT`, `MIGRATE`, `PSYNC` riêng; phần `WAIT` dựa trên trang Replication và lab. (5) Không có mâu thuẫn nào giữa tài liệu và lab trong bài này; điểm dễ gây nhầm duy nhất là `WAIT` tính theo kết nối, lab cho thấy gọi từ kết nối khác trả kết quả "đẹp" một cách vô nghĩa. (6) So sánh với `synchronous_commit` của PostgreSQL là diễn giải của tôi, không trích từ tài liệu Redis.
 

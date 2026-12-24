@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, redis, valkey, key-value, in-memory, data-structures, sds, listpack, quicklist, intset, skiplist, hash-table, rehash, radix-tree, learning]
@@ -25,11 +25,11 @@ aliases: [Redis data structures internals, Redis SDS, Redis listpack, Redis skip
 > 6. Hashtable mới của Valkey 8.1 bỏ đi cấu trúc nào của dict cũ, và tiết kiệm được gì?
 
 > [!summary] TL;DR (8 dòng)
-> 1. Mọi value là một `robj` 16 byte (kiểu, encoding, 24 bit LRU/LFU, refcount, con trỏ) trỏ tới cấu trúc thật.
+> 1. Mọi value là một `robj` 16 byte (kiểu, encoding, 24 bit LRU/LFU, refcount, con trỏ) trỏ tới cấu trúc thật; từ 8.2 object trong keyspace nhúng luôn tên key.
 > 2. **SDS** là chuỗi có header biến độ dài (1, 3, 5, 9 hoặc 17 byte) ghi `len` và `alloc`; nối chuỗi thì cấp phát dư gấp đôi (tới 1 MB) để lần sau khỏi `realloc`.
 > 3. **Listpack** là một mảng byte liền: header 6 byte, các entry `encoding | data | backlen`, kết thúc bằng `0xFF`. `backlen` là độ dài của chính entry nên không còn cascading update như ziplist.
 > 4. **Quicklist** = danh sách liên kết đôi của các listpack (mặc định mỗi nút tối đa 8 KB); **intset** = mảng số nguyên đã sắp, độ rộng 16/32/64 bit, chỉ nâng cấp chứ không hạ cấp.
-> 5. **Sorted set** đầy đủ = skiplist (P = 0.25, tối đa 32 tầng, có `span` để tính rank) + hash table (member → score).
+> 5. **Sorted set** đầy đủ tới 8.10 = skiplist (P = 0.25, tối đa 32 tầng, có `span` để tính rank) + hash table (member → score); **8.12 thay bằng B+ tree** (`btree`).
 > 6. **Hash table (dict)** luôn có kích thước là luỹ thừa của 2, giải quyết va chạm bằng xích, và **rehash tăng dần**: hai bảng cùng tồn tại, mỗi thao tác chuyển một bucket.
 > 7. **Stream** = radix tree mà khoá là ID 128 bit big-endian, mỗi lá là một listpack chứa tối đa 100 entry / 4096 byte.
 > 8. **Valkey 8.1** thay dict bằng bảng bucket 64 byte (7 phần tử mỗi bucket), bỏ `dictEntry`, tiết kiệm khoảng 20 byte mỗi key.
@@ -50,8 +50,10 @@ Toàn bộ nghệ thuật cấu trúc dữ liệu của Redis là quyết địn
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - Mã nguồn trích trong bài là nhánh **Redis 7.0** (cùng dòng với bản 7.0.15 tôi chạy lab). [S2]–[S9]
 > - Bảng phiên bản của Redis Open Source hiện liệt kê bản GA mới nhất là **8.12**; 7.2 và 7.4 là bản Extended còn hỗ trợ tới 2029. [S13]
-> - Valkey: bản ổn định mới nhất tôi thấy trên trang release là **9.1.3** (26/10/2026), đã có 9.2.0-rc1. [S14] Hashtable mới thuộc về Valkey **8.1** trở lên. [S11]
-> - Các định dạng listpack, intset, skiplist, quicklist, rax là phần chung của cả hai nhánh. Bảng băm cấp cao nhất là chỗ hai nhánh đã rẽ: bài mô tả `dict` cổ điển (mục 6) và hashtable của Valkey (mục 8) riêng.
+> - Valkey: đã có **9.2** (9.2.0 GA ngày 18/11/2026, 9.2.2 ngày 09/12/2026). [S14] Hashtable mới thuộc về Valkey **8.1** trở lên. [S11]
+> - Các định dạng listpack, intset, quicklist, rax có ở cả hai nhánh. Bảng băm cấp cao nhất là chỗ hai nhánh đã rẽ: bài mô tả `dict` cổ điển (mục 6) và hashtable của Valkey (mục 8) riêng.
+> - Phần mô tả `robj`, `dict`, skiplist là của **7.0**. Redis 8.x đã đổi: từ 8.2 tên key và TTL nhúng vào object (`kvobj`), từ 8.12 sorted set lớn dùng B+ tree. [M1]
+> - **Rà soát 2026-12-24:** đã đối chiếu thêm với mã nguồn chính thức và chạy lại một phần lab trên bản dựng từ mã nguồn 7.0.15, 8.8.6, 8.12.2 ([M1]).
 
 ---
 
@@ -69,11 +71,11 @@ typedef struct redisObject {
 } robj;
 ```
 
-4 + 4 + 24 bit = 4 byte, `refcount` 4 byte, `ptr` 8 byte: tổng **16 byte** trên máy 64 bit (tự cộng từ định nghĩa struct). Ba hệ quả:
+4 + 4 + 24 bit = 4 byte, `refcount` 4 byte, `ptr` 8 byte: tổng **16 byte** trên máy 64 bit (tự cộng từ định nghĩa struct). Từ 8.2 struct này có thêm cờ `iskvobj` và `metabits`, `refcount` thu còn 23 bit (8.8.6, vẫn 16 byte), và với key trong keyspace thì tên key nằm ngay sau struct trong cùng một khối. [M1] Ba hệ quả:
 
 - **`type` tách khỏi `encoding`**: cùng là hash, hôm nay là listpack, mai là hashtable, API không đổi. Danh sách encoding còn dùng trong 7.0: `raw`, `int`, `embstr`, `hashtable`, `intset`, `skiplist`, `quicklist`, `stream`, `listpack`; `ziplist`, `zipmap`, `linkedlist` vẫn còn hằng số nhưng được ghi chú là không còn dùng. [S4]
 - **24 bit `lru`** là toàn bộ thông tin mà eviction có về một key. Đó là lý do LRU/LFU của Redis chỉ là xấp xỉ.
-- **Số nguyên nhỏ dùng chung**: Redis tạo sẵn các object cho số từ 0 tới 9999 (`OBJ_SHARED_INTEGERS 10000`). [S4] Trong lab, `OBJECT REFCOUNT` của key chứa `9999` trả `2147483647` (object dùng chung), còn `10000` trả `1`.
+- **Số nguyên nhỏ dùng chung**: Redis tạo sẵn các object cho số từ 0 tới 9999 (`OBJ_SHARED_INTEGERS 10000`). [S4] Trong lab 7.0.15, `OBJECT REFCOUNT` của key chứa `9999` trả `2147483647` (object dùng chung), còn `10000` trả `1`; trên 8.8.6 và 8.12.2 cả hai key đều trả `1`, vì value trong keyspace không dùng chung object nữa. [M1]
 
 ---
 
@@ -109,6 +111,8 @@ Ba tính chất mà chuỗi C không có: `STRLEN` là O(1) (đọc `len`), chu�
 ### 2.2 Vì sao `embstr` dừng ở 44 byte
 
 Với chuỗi ngắn, Redis cấp **một khối duy nhất** chứa cả `robj` lẫn SDS (encoding `embstr`), thay vì hai khối rời (`raw`). Một khối 64 byte của allocator chứa được: 16 byte `robj` + 3 byte `sdshdr8` + N byte dữ liệu + 1 byte `\0`. Giải ra N = 64 − 16 − 3 − 1 = **44**. Đây là phép tính từ hai struct ở [S2][S4]; lab xác nhận ranh giới: chuỗi 44 byte báo `embstr`, 45 byte báo `raw`.
+
+**Từ 8.2** phép tính trên chỉ đúng cho object không gắn key. Value nằm trong keyspace dùng chung khối 64 byte với tên key, nên còn ít chỗ hơn: lab 8.8.6 và 8.12.2 đo ngưỡng `embstr` là 38, 31, 21 byte với tên key dài 3, 10, 20 ký tự. [M1]
 
 `embstr` là **bất biến**: mọi lệnh sửa (`APPEND`, `SETRANGE`) chuyển nó thành `raw` trước. Trong lab, `APPEND` 1 byte vào chuỗi 44 byte cho ra `raw` dài 45 với 47 byte dư.
 
@@ -198,7 +202,7 @@ Lab cho thấy đúng như vậy. `DUMP` của set `{1,2,3}`: `02 00 00 00 | 03 
 
 ### 5.1 Hai cấu trúc cho một kiểu
 
-Sorted set đầy đủ giữ **hai** chỉ mục trên cùng dữ liệu [S4][S5]:
+Sorted set đầy đủ giữ **hai** chỉ mục trên cùng dữ liệu. Mục 5 mô tả cài đặt **skiplist** (tới 8.10); 8.12 thay bằng một B+ tree kèm bảng băm gọn, `OBJECT ENCODING` in `btree`, và skiplist chỉ còn dùng làm cấu trúc tạm cho `ZUNION`/`ZINTER`/`ZDIFF`. [M1] Phần dưới theo [S4][S5]:
 
 ```c
 typedef struct zset { dict *dict; zskiplist *zsl; } zset;
@@ -256,9 +260,9 @@ Mỗi `dict` có chỗ cho **hai** bảng. Bình thường chỉ `ht[0]` đượ
 Logic nằm trong `_dictExpandIfNeeded` [S3]:
 
 - Chế độ bình thường (`DICT_RESIZE_ENABLE`): mở rộng khi số phần tử **bằng** số bucket (load factor 1), kích thước mới là luỹ thừa của 2 nhỏ nhất chứa được `used + 1`, tức là gấp đôi.
-- Chế độ tránh resize (`DICT_RESIZE_AVOID`): chỉ mở rộng khi `used / size > dict_force_resize_ratio` với `dict_force_resize_ratio = 5`. Biểu thức này là phép chia số nguyên, nên trên thực tế bảng chỉ bị ép mở rộng khi số phần tử đạt **6 lần** số bucket. [S3]
+- Chế độ tránh resize (`DICT_RESIZE_AVOID`): chỉ mở rộng khi `used / size > dict_force_resize_ratio` với `dict_force_resize_ratio = 5`. Biểu thức này là phép chia số nguyên, nên trên 7.0 bảng chỉ bị ép mở rộng khi số phần tử đạt **6 lần** số bucket. [S3] Trên 8.8.6 hằng số là 4 và điều kiện là `used >= 4 × size`. [M1]
 
-◇ Server bật chế độ tránh resize khi đang có **tiến trình con** (chụp RDB hoặc viết lại AOF), để không làm bẩn thêm trang nhớ dùng chung. Phần "khi nào bật" nằm ở `server.c`, tôi chưa mở trong đợt này; `dict.c` chỉ cho thấy các chế độ và ngưỡng 5.
+Server bật chế độ tránh resize khi đang có **tiến trình con** (chụp RDB hoặc viết lại AOF), để không làm bẩn thêm trang nhớ dùng chung; bên trong chính tiến trình con thì resize bị cấm hẳn (`updateDictResizePolicy` trong `server.c`). [M1]
 
 Đây là điểm giao giữa cấu trúc dữ liệu và persistence: rehash đụng vào toàn bộ bảng, mà mỗi trang bị đụng trong lúc tiến trình con còn sống là một trang bị copy-on-write.
 
@@ -295,9 +299,9 @@ Bảo đảm thu được: phần tử có mặt suốt quá trình quét đư�
 - Giá trị ở mỗi khoá không phải một entry mà là **một listpack** chứa nhiều entry liên tiếp. Nút đầy khi đạt `stream-node-max-entries` (100) hoặc `stream-node-max-bytes` (4096), khi đó `XADD` mở listpack mới. [S10]
 - Consumer group là một `rax` khác (tên group → `streamCG`). Mỗi group và mỗi consumer giữ một **PEL** (pending entries list), cũng là `rax`, ánh xạ ID → `streamNACK` gồm thời điểm giao gần nhất, số lần giao, và consumer đang giữ. [S9]
 
-Trong lab, 1 000 entry `sensor 7 temp 21.5` chiếm **10 khoá** radix tree, 22 nút, tổng 25 880 byte: khoảng 26 byte mỗi entry. Cùng dữ liệu đó để thành 1 000 hash riêng tốn 80 byte mỗi key (chưa tính tên key khác nhau). ◇ Listpack của stream còn nén tên field lặp lại bằng một "master entry" ở đầu mỗi nút; đây là kiến thức nền từ `t_stream.c` mà tôi chưa mở trong đợt này, con số 26 byte chỉ là quan sát phù hợp với điều đó.
+Trong lab, 1 000 entry `sensor 7 temp 21.5` chiếm **10 khoá** radix tree, 22 nút, tổng 25 880 byte: khoảng 26 byte mỗi entry. Cùng dữ liệu đó để thành 1 000 hash riêng tốn 80 byte mỗi key (chưa tính tên key khác nhau). Listpack của stream còn nén tên field lặp lại bằng một "master entry" ở đầu mỗi nút (`t_stream.c`) [M1]; con số 26 byte là quan sát trên 7.0.15, 8.8.6 và 8.12.2 đo được khoảng 17 byte.
 
-Hệ quả vận hành: `XRANGE` theo khoảng ID là O(log N) để tới nút rồi duyệt tuần tự; `XDEL` chỉ **đánh dấu** entry trong listpack là đã xoá (◇ cùng nguồn nền), nên xoá rải rác không trả lại RAM cho tới khi cả nút trống.
+Hệ quả vận hành: `XRANGE` theo khoảng ID là O(log N) để tới nút rồi duyệt tuần tự; `XDEL` chỉ **đánh dấu** entry trong listpack là đã xoá (`t_stream.c`, 7.0.15) [M1], nên xoá rải rác không trả lại RAM cho tới khi cả nút trống.
 
 ---
 
@@ -317,19 +321,19 @@ Valkey 8.1 thay bằng thiết kế hướng cache line [S11]:
 
 Kết quả công bố: giảm khoảng **20 byte** overhead mỗi cặp key-value, khoảng 30 byte nếu key có TTL; hash, set, sorted set lớn cũng dùng bảng mới và giảm 10–20 byte mỗi phần tử. [S11] Blog không nêu load factor hay ngưỡng resize, nên bài này không đưa con số đó.
 
-Điểm cần nhớ khi so hai nhánh: mọi phép tính "một key tốn bao nhiêu byte" từ tài liệu Redis ≤ 7.x **không còn đúng** cho Valkey ≥ 8.1. Phía Redis 8.x, tôi không tìm thấy mục tương đương trong release notes 8.2 [S15], và không kiểm tra các bản sau; hãy đo bằng `MEMORY USAGE` trên đúng bản bạn chạy.
+Điểm cần nhớ khi so hai nhánh: mọi phép tính "một key tốn bao nhiêu byte" từ tài liệu Redis ≤ 7.x **không còn đúng** cho Valkey ≥ 8.1. Phía Redis, từ 8.2 keyspace cũng bỏ lớp `dictEntry` riêng cho value: tên key và TTL nhúng vào object (`kvobj`), `dict` của keyspace lưu chính object đó [M1]; thiết kế bảng khác với Valkey. Hãy đo bằng `MEMORY USAGE` trên đúng bản bạn chạy.
 
 ---
 
 ## 9. Những vấn đề hóc búa
 
-### 9.1 Ngưỡng encoding là một vách đá bộ nhớ, và chỉ đi một chiều
+### 9.1 Ngưỡng encoding là một vách đá bộ nhớ, và thường chỉ đi một chiều
 
 **Hiện tượng.** Lab: hash 512 field ngắn = 6 192 byte. Thêm field thứ 513 → **28 816 byte** (gấp 4,65 lần). Xoá 512 field, chỉ còn 1: encoding vẫn là `hashtable`, ngay sau khi xoá vẫn chiếm 9 360 byte (bảng 1 024 bucket chưa co), một lúc sau còn 1 168 byte với bảng 128 bucket.
 
-**Nguyên nhân.** Chuyển encoding xảy ra đúng lúc một thao tác ghi làm vi phạm ngưỡng, và không có đường quay lại: kiểm tra chỉ chạy theo hướng gọn → đầy đủ. Dạng đầy đủ trả giá cho mỗi phần tử một `dictEntry`, hai SDS rời (mỗi cái một lần cấp phát, làm tròn lên size class của allocator), cộng mảng bucket.
+**Nguyên nhân.** Chuyển encoding xảy ra đúng lúc một thao tác ghi làm vi phạm ngưỡng, và với hash trong lab này không có đường quay lại khi xoá field. Dạng đầy đủ trả giá cho mỗi phần tử một `dictEntry`, hai SDS rời (mỗi cái một lần cấp phát, làm tròn lên size class của allocator), cộng mảng bucket.
 
-**Giới hạn còn lại.** Object chỉ trở lại dạng gọn khi được **tạo lại** (ví dụ nạp từ RDB, hoặc ứng dụng tự xoá rồi ghi lại). ◇ Việc nạp RDB chọn lại encoding theo ngưỡng hiện tại là kiến thức nền, tôi chưa kiểm bằng lab.
+**Giới hạn còn lại.** Hash, set, sorted set chỉ trở lại dạng gọn khi được **tạo lại**: nạp từ RDB (encoding được chọn lại theo ngưỡng hiện tại; lab `DEBUG RELOAD` trên 7.0.15, 8.8.6, 8.12.2: hash còn 1 field từ `hashtable` về `listpack`), hoặc ứng dụng xoá rồi ghi lại. List là ngoại lệ: từ 7.2 nó tự co về `listpack`. [M1]
 
 **Phát hiện.** `OBJECT ENCODING key`, `MEMORY USAGE key`; quét mẫu bằng `SCAN` + `OBJECT ENCODING` để đếm tỷ lệ key đã vượt ngưỡng.
 
@@ -341,7 +345,7 @@ Kết quả công bố: giảm khoảng **20 byte** overhead mỗi cặp key-val
 
 **Nguyên nhân.** Rehash là tăng dần, nhưng **cấp phát `ht[1]` thì không**: đó là một lần xin `8 byte × số bucket mới`. Ở 2^27 bucket (134 triệu) là 1 GB xin một lần, và cho tới khi rehash xong RAM phải chứa cả hai mảng bucket.
 
-**Hệ thống xử lý tới đâu.** Việc chuyển entry được chia nhỏ (mục 6.3). Nhưng nếu `maxmemory` đang sát, cú nhảy này có thể kích hoạt eviction hàng loạt. ◇ Redis có một kiểm tra từ chối mở rộng bảng khi việc đó vượt `maxmemory` quá xa (`dictTypeExpandAllowed` được gọi trong [S3]; chi tiết ngưỡng tôi chưa đọc).
+**Hệ thống xử lý tới đâu.** Việc chuyển entry được chia nhỏ (mục 6.3). Nhưng nếu `maxmemory` đang sát, cú nhảy này có thể kích hoạt eviction hàng loạt. Với keyspace trên 7.0.15, `dictExpandAllowed` hoãn việc mở rộng nếu cấp phát bảng mới sẽ vượt `maxmemory` và load factor còn chưa quá 1,618; quá mức đó thì vẫn mở rộng. [M1]
 
 **Phát hiện.** Đồ thị `used_memory` hình bậc thang tại các mốc số key là luỹ thừa của 2; `DEBUG HTSTATS <db>` (cần bật `enable-debug-command`) cho thấy "rehashing target".
 
@@ -351,7 +355,7 @@ Kết quả công bố: giảm khoảng **20 byte** overhead mỗi cặp key-val
 
 **Hiện tượng.** Trong lúc `BGSAVE`, bảng băm không lớn lên dù đã đầy; xích va chạm dài ra, lệnh chậm dần; chụp xong thì một đợt rehash dồn lại bắt đầu.
 
-**Nguyên nhân.** Redis cố ý đặt chế độ "tránh resize" khi có tiến trình con, chỉ mở rộng khi load factor vượt 5. [S3] Lý do: rehash ghi vào hầu hết các trang của bảng, mỗi trang đó sẽ bị nhân bản bởi copy-on-write.
+**Nguyên nhân.** Redis cố ý đặt chế độ "tránh resize" khi có tiến trình con, chỉ mở rộng khi load factor vượt ngưỡng (7.0: hơn 5; 8.8.6: từ 4). [S3][M1] Lý do: rehash ghi vào hầu hết các trang của bảng, mỗi trang đó sẽ bị nhân bản bởi copy-on-write.
 
 **Giới hạn còn lại.** Load factor 5 nghĩa là xích trung bình 5 entry: tra cứu chậm hơn vài lần nhưng vẫn O(1). Nếu ghi rất dày trong lúc chụp, ngưỡng 5 bị vượt và rehash vẫn xảy ra, đúng lúc tệ nhất về bộ nhớ.
 
@@ -461,7 +465,7 @@ $R MEMORY USAGE st      # 25880
 > Chỉ ở encoding `hashtable`. Ở `listpack` là O(N) với N tối đa bằng ngưỡng (mặc định 512), nhỏ nên nhanh nhưng không phải O(1).
 
 > [!question]- "Xoá bớt phần tử thì object tự về dạng gọn?"
-> Không. Lab cho thấy hash còn 1 field vẫn là `hashtable`, intset đã nâng cấp không hạ cấp. [S7]
+> Với hash, set, sorted set thì không: lab cho thấy hash còn 1 field vẫn là `hashtable`, intset đã nâng cấp không hạ cấp. [S7] List từ 7.2 thì có. [M1]
 
 > [!question]- "Skiplist chậm hơn cây cân bằng vì là cấu trúc xác suất?"
 > Kỳ vọng vẫn là O(log N). Lý do chọn là bộ nhớ chỉnh được, duyệt khoảng tốt và mã đơn giản. [S12]
@@ -473,7 +477,7 @@ $R MEMORY USAGE st      # 25880
 > Bảo đảm là không sót phần tử tồn tại suốt quá trình; trùng lặp có thể xảy ra khi bảng đổi kích thước. [S3]
 
 > [!question]- "Sorted set chỉ là một skiplist?"
-> Là skiplist **và** hash table trên cùng các member. `OBJECT ENCODING` chỉ in `skiplist`. [S4]
+> Tới 8.10 là skiplist **và** hash table trên cùng các member, `OBJECT ENCODING` in `skiplist` [S4]; 8.12 là B+ tree và bảng băm, in `btree`. [M1]
 
 ---
 
@@ -489,7 +493,7 @@ $R MEMORY USAGE st      # 25880
 > Skiplist xếp theo (score, member); cùng score thì thứ tự là thứ tự byte của member, nên truy vấn theo khoảng từ điển vẫn là O(log N) + số kết quả. Giá là mỗi phép so sánh là so chuỗi.
 
 > [!question]- Câu 4. Bảng 2^20 bucket đang có 2^20 key, server ở chế độ tránh resize suốt 60 giây và nhận thêm 3 triệu key. Bảng có lớn lên không?
-> Không. Tổng khoảng 4 triệu key, `used / size` (chia nguyên) bằng 3, chưa lớn hơn 5. Xích trung bình khoảng 4 entry, tra cứu chậm hơn nhưng vẫn chạy. Bảng chỉ bị ép mở rộng khi số key đạt 6 × 2^20 ≈ 6,3 triệu; còn không thì chờ tới khi chế độ tránh resize kết thúc.
+> Trên 7.0: không. Tổng khoảng 4 triệu key, `used / size` (chia nguyên) bằng 3, chưa lớn hơn 5. Xích trung bình khoảng 4 entry, tra cứu chậm hơn nhưng vẫn chạy. Bảng chỉ bị ép mở rộng khi số key đạt 6 × 2^20 ≈ 6,3 triệu; còn không thì chờ tới khi chế độ tránh resize kết thúc. (Trên 8.8.6 ngưỡng ép là 4 × 2^20, nên bảng **có** lớn lên khi chạm khoảng 4,2 triệu.)
 
 > [!question]- Câu 5. Vì sao stream dùng radix tree thay vì skiplist cho ID?
 > ID tăng đơn điệu và có tiền tố chung dài, radix tree nén tiền tố đó; và vì mỗi khoá trỏ tới một listpack khoảng 100 entry, cây chỉ cần cỡ N/100 khoá.
@@ -540,7 +544,7 @@ $R MEMORY USAGE st      # 25880
 | Phiên bản Redis GA mới nhất 8.12; bản Valkey mới nhất | S13, S14 |
 | `embstr` 44 byte = 64 − 16 − 3 − 1; kích thước header SDS; 1,33 tầng mỗi nút | Tự tính từ S2, S4; ranh giới 44/45 kiểm bằng lab |
 | Mọi con số ở mục 9 và 10 | Tôi chạy trực tiếp trên Redis 7.0.15 ngày 2026-12-23 |
-| ◇ `sdshdr5` thực tế dùng cho chuỗi nào; "master entry" và xoá đánh dấu trong listpack của stream; RDB chọn lại encoding khi nạp; ngưỡng của `dictTypeExpandAllowed` | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| `sds.c`: `sdshdr5` được chọn cho chuỗi dưới 32 byte khi tạo (chuỗi rỗng và chuỗi bị nối thêm chuyển sang `sdshdr8`); "master entry" và xoá đánh dấu của stream; RDB chọn lại encoding khi nạp; `dictExpandAllowed`; chế độ resize theo tiến trình con; `kvobj` từ 8.2; B+ tree ở 8.12 | M1 và lab 2026-12-24 |
 
 ### Danh mục nguồn
 
@@ -558,10 +562,11 @@ $R MEMORY USAGE st      # 25880
 - **S12** — Bình luận của antirez về skiplist trên Hacker News: https://news.ycombinator.com/item?id=1171423
 - **S13** — Redis docs, *Redis Open Source version management*: https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/
 - **S14** — Valkey releases: https://github.com/valkey-io/valkey/releases
+- **M1** — Mã nguồn Redis theo tag (`sds.c`, `server.c`, `object.c`, `t_stream.c`, `rdb.c`, `dict.c`, `t_zset.c`, `zset_btree.c`): https://codeload.github.com/redis/redis/tar.gz/refs/tags/7.0.15 · https://raw.githubusercontent.com/redis/redis/8.2.0/src/object.c · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.8.6 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.12.2
 - **S15** — Redis Open Source 8.2 release notes: https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/release-notes/redisce/redisos-8.2-release-notes/
 - Sách/paper trích theo tên: William Pugh, *Skip Lists: A Probabilistic Alternative to Balanced Trees* (Communications of the ACM, 1990).
 
-> Lưu ý trung thực: (1) Mã nguồn tôi đọc là nhánh 7.0; `server.h` và `t_zset.c` dài nên công cụ chỉ đọc được 100 000 ký tự đầu, đủ cho các định nghĩa đã trích. (2) Tôi **không** đọc `dict.h`, `ziplist.c`, `t_stream.c`, `listpack.c`, `sds.c`: bố cục `dictEntry` trong hình là theo mô tả của blog Valkey [S11], quy tắc cấp phát gấp đôi của SDS là quan sát từ lab cộng hằng số 1 MB trong [S2]. (3) Mô tả cascading update của ziplist dựa trên phần so sánh trong đặc tả listpack, không phải từ mã ziplist. (4) Lab chạy trên 7.0.15; trên bản mới hơn list nhỏ và set nhỏ có thể báo `listpack`, và các con số byte sẽ khác. (5) Tôi không xác minh được Redis 8.x đã thay đổi `dict` cấp cao nhất ra sao; mục 8 chỉ nói về Valkey. (6) Bài báo của Pugh được trích theo tên, tôi không mở bản PDF trong đợt này.
+> Lưu ý trung thực: (1) Mã nguồn tôi đọc là nhánh 7.0; `server.h` và `t_zset.c` dài nên công cụ chỉ đọc được 100 000 ký tự đầu, đủ cho các định nghĩa đã trích. (2) Tôi **không** đọc `dict.h`, `ziplist.c`, `t_stream.c`, `listpack.c`, `sds.c`: bố cục `dictEntry` trong hình là theo mô tả của blog Valkey [S11], quy tắc cấp phát gấp đôi của SDS là quan sát từ lab cộng hằng số 1 MB trong [S2]. (3) Mô tả cascading update của ziplist dựa trên phần so sánh trong đặc tả listpack, không phải từ mã ziplist. (4) Lab chạy trên 7.0.15; trên bản mới hơn list nhỏ và set nhỏ có thể báo `listpack`, và các con số byte sẽ khác. (5) Thay đổi của Redis 8.x (`kvobj`, B+ tree) mới được nêu ở mức tóm tắt; chưa mô tả chi tiết cấu trúc. (6) Bài báo của Pugh được trích theo tên, tôi không mở bản PDF trong đợt này.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

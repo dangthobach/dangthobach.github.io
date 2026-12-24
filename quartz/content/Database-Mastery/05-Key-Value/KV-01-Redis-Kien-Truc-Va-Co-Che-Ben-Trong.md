@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐
 estimated-read: 35 min
 tags: [database, database-mastery, redis, valkey, key-value, in-memory, event-loop, persistence, replication, cluster, learning]
@@ -28,7 +28,7 @@ aliases: [Redis internals, Redis kiến trúc, Redis single thread, Redis encodi
 > 1. Redis là một **hash table khổng lồ trong RAM**: key → object có kiểu (string, list, hash, set, sorted set, stream…).
 > 2. **Mọi lệnh được thực thi tuần tự trên một luồng chính.** Không có lock giữa các lệnh, nên mỗi lệnh là nguyên tử, nhưng một lệnh chậm chặn tất cả.
 > 3. `io-threads` chỉ song song hoá **đọc socket, parse và ghi trả lời**; việc thực thi lệnh vẫn ở luồng chính.
-> 4. Mỗi kiểu dữ liệu có **hai encoding**: dạng gọn (listpack, intset) khi nhỏ và dạng đầy đủ (hashtable, skiplist, quicklist) khi vượt ngưỡng. Chuyển đổi là tự động và một chiều.
+> 4. Mỗi kiểu dữ liệu có **hai encoding**: dạng gọn (listpack, intset) khi nhỏ và dạng đầy đủ (hashtable, skiplist, quicklist) khi vượt ngưỡng. Chuyển đổi là tự động và thường một chiều (list từ 7.2 co về được).
 > 5. Độ bền là **tuỳ chọn**: RDB (ảnh chụp bằng `fork` + copy-on-write) và AOF (nhật ký lệnh, `fsync` mặc định mỗi giây).
 > 6. Nhân bản mặc định **bất đồng bộ**: ghi đã xác nhận vẫn có thể mất khi failover.
 > 7. Cluster chia keyspace thành **16384 hash slot**; lệnh nhiều key chỉ chạy khi các key cùng slot.
@@ -55,9 +55,10 @@ Hình dung một quầy giao dịch chỉ có **một giao dịch viên** rất 
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - **Redis 8.0** GA tháng 5/2025: thêm lựa chọn giấy phép **AGPLv3** bên cạnh RSALv2 và SSPLv1; gộp các module JSON, time series, probabilistic và query engine vào bản Redis Open Source; thêm kiểu dữ liệu *vector set*. [R10]
-> - Bảng phiên bản được hỗ trợ của Redis Open Source liệt kê 8.2 (loại Extended, EOL 2030-09-01), 8.4, 8.6, 8.8 ở trạng thái GA; 8.0 hết hỗ trợ ngày 2026-12-01. [R11] Release notes có 8.10 GA (tháng 7/2026) và 8.12-RC1 (tháng 10/2026). [R12]
+> - Bảng phiên bản của Redis Open Source ghi trạng thái GA từ 7.4 tới 8.12, nhưng phải đọc cùng cột EOL: 8.4 (2026-08-10), 8.6 (2026-11-25) và 8.0 (2026-12-01) đã qua hạn hỗ trợ; 8.2 là bản Extended tới 2030-09-01. [R11] Release notes ghi 8.10 GA tháng 7/2026 và 8.12.0 GA tháng 11/2026. [R12]
 > - **Valkey** là nhánh do Linux Foundation bảo trợ. Valkey 8.0 làm lại I/O threading theo hướng bất đồng bộ; 8.1 thay hash table chính bằng một cài đặt mới tiết kiệm bộ nhớ hơn; đã có 9.1. [V1][V2][V3]
-> - Các cơ chế trong bài (event loop, encoding, RDB/AOF, replication, cluster) là phần **chung** của cả hai. Chỗ nào khác nhau theo phiên bản sẽ ghi rõ.
+> - Các cơ chế trong bài (event loop, encoding, RDB/AOF, replication, cluster) là phần **chung** của cả hai ở mức khái niệm. Chỗ nào khác nhau theo phiên bản sẽ ghi rõ.
+> - **Rà soát 2026-12-24:** đã đối chiếu thêm với mã nguồn chính thức và chạy lại một phần lab trên bản dựng từ mã nguồn 7.0.15, 8.8.6, 8.12.2 ([M1]).
 
 ---
 
@@ -88,7 +89,7 @@ Redis có I/O threads từ bản 6.0. Redis 8.0 thay bằng một cài đặt m�
 | Việc | Ai làm | Ghi chú |
 |---|---|---|
 | Ghi RDB, viết lại AOF | **Tiến trình con** tạo bằng `fork()` | Dùng copy-on-write, xem mục 5 [R3] |
-| `fsync` file AOF, giải phóng object lớn (`UNLINK`) | Luồng nền | ◇ theo mã nguồn `bio.c`, chưa đối chiếu trang docs trong đợt này |
+| `fsync` file AOF, đóng file, giải phóng object lớn (`UNLINK`) | Luồng nền | `bio.c`, `bio.h` [M1] |
 | Đọc/ghi socket, parse | I/O threads (nếu bật) | [R9] |
 | Thực thi lệnh, hết hạn key, eviction | **Luồng chính** | Vì vậy các việc này phải chia nhỏ |
 
@@ -108,17 +109,18 @@ Dạng đầy đủ (hash table, skiplist) nhanh khi dữ liệu lớn nhưng t�
 
 | Kiểu | Dạng gọn | Chuyển sang dạng đầy đủ khi (mặc định) | Dạng đầy đủ | Nguồn |
 |---|---|---|---|---|
-| String | `int` (số nguyên 64-bit), `embstr` (chuỗi tới 44 byte, cấp phát chung một khối với object) | Dài hơn 44 byte | `raw` | [R1] |
+| String | `int` (số nguyên 64-bit), `embstr` (chuỗi ngắn, cấp phát chung một khối với object) | Dài hơn 44 byte; từ 8.2 ngưỡng của value trong keyspace thấp hơn và phụ thuộc độ dài tên key (bên dưới) | `raw` | [R1][M1] |
 | List | `listpack` | Vượt `list-max-listpack-size` | `quicklist` (danh sách liên kết của các listpack) | [R1] |
 | Hash | `listpack` | Hơn `hash-max-listpack-entries` = 512 field, hoặc có giá trị dài hơn `hash-max-listpack-value` = 64 byte | `hashtable` | [R1][R2] |
 | Set | `intset` (toàn số nguyên, tới `set-max-intset-entries` = 512); `listpack` (tới 128 phần tử, từ 7.2) | Vượt ngưỡng, hoặc thêm phần tử không phải số vào intset | `hashtable` | [R1][R2] |
-| Sorted set | `listpack` | Hơn `zset-max-listpack-entries` = 128 phần tử, hoặc giá trị dài hơn 64 byte | `skiplist` | [R1][R2] |
+| Sorted set | `listpack` | Hơn `zset-max-listpack-entries` = 128 phần tử, hoặc giá trị dài hơn 64 byte | `skiplist` (tới 8.10); `btree` (8.12) | [R1][R2][M1] |
 | Stream | (một dạng) | — | Radix tree, mỗi nút lá là một listpack | [R1] |
 
 Hai chi tiết cần nhớ:
 
-- **Chuyển đổi một chiều.** Khi một thao tác làm dạng gọn không còn giữ được, object được chuyển sang dạng đầy đủ [R1]; xoá bớt phần tử không tự đưa nó về dạng gọn.
-- Sorted set ở dạng đầy đủ thật ra là **skiplist kèm một hash table**: skiplist cho thứ tự theo score, hash table cho tra `member → score` trong O(1). ◇ Đây là cấu trúc `zset` trong mã nguồn; `OBJECT ENCODING` chỉ in `skiplist`. Skiplist tự dựng từ đầu: [[Performance-System-Programming/01-Database-Internals/05-Memtable-SkipList]].
+- **Xoá bớt phần tử thường không đưa object về dạng gọn, trừ list.** Khi một thao tác làm dạng gọn không còn giữ được, object được chuyển sang dạng đầy đủ [R1]. Hash, set, sorted set ở lại dạng đầy đủ khi bạn xoá phần tử bằng `HDEL`/`ZREM`; riêng list từ 7.2 tự chuyển `quicklist` về `listpack` khi co đủ nhỏ (lab: `LTRIM` trên 8.8.6 và 8.12.2 cho `listpack`, 7.0.15 vẫn `quicklist`). Nạp lại từ RDB thì encoding được chọn lại theo ngưỡng hiện tại. [M1]
+- **Từ 8.2, tên key được nhúng chung khối với object**, nên ranh giới `embstr`/`raw` của một value trong keyspace không còn cố định 44 byte: lab trên 8.8.6 và 8.12.2 đo được tối đa 38, 31 và 21 byte cho tên key dài 3, 10 và 20 ký tự. [M1]
+- Sorted set ở dạng đầy đủ gồm **hai chỉ mục**: một cấu trúc có thứ tự theo score (skiplist tới 8.10, B+ tree ở 8.12) và một bảng băm để tra `member → score`. [M1] `OBJECT ENCODING` in `skiplist` hoặc `btree`. Skiplist tự dựng từ đầu: [[Performance-System-Programming/01-Database-Internals/05-Memtable-SkipList]].
 
 > [!tip] Hệ quả thiết kế
 > Một triệu hash nhỏ (mỗi hash dưới 512 field ngắn) tốn ít RAM hơn nhiều so với cùng dữ liệu để thành hàng trăm triệu key string riêng lẻ, vì mỗi key cấp cao nhất phải trả chi phí một entry trong bảng key cộng một object header. Tài liệu tối ưu bộ nhớ của Redis khuyên chính kỹ thuật gom nhóm này. [R2]
@@ -170,7 +172,7 @@ Mỗi lệnh ghi được nối vào file AOF; khởi động lại thì phát l
 | Giá trị | Khi nào `fsync` | Mất tối đa khi máy sập |
 |---|---|---|
 | `always` | Sau mỗi lô lệnh, trước khi trả lời | Gần như không; chậm nhất |
-| `everysec` (mặc định) | Mỗi giây | Khoảng 1 giây |
+| `everysec` (mặc định) | Mỗi giây | Khoảng 1 giây khi đĩa theo kịp; `fsync` bị treo lâu thì cửa sổ dài theo (KV-03, mục 6.3) |
 | `no` | Hệ điều hành tự quyết | Tới hàng chục giây |
 
 Từ **Redis 7.0**, AOF gồm nhiều file trong một thư mục: một file **base** (ảnh chụp từ lần rewrite gần nhất, mặc định ở định dạng RDB vì `aof-use-rdb-preamble yes`), các file **incr** (lệnh từ sau base), và một **manifest** liệt kê chúng. Khi rewrite, tiến trình con viết base mới, tiến trình cha mở incr mới, rồi manifest được đổi một cách nguyên tử. [R3][R8]
@@ -185,7 +187,7 @@ So với WAL của PostgreSQL ([[Database-Patterns/PostgreSQL/01-ACID-Internals]
 
 ## 6. Replication: bất đồng bộ theo mặc định
 
-- Master **không chờ** replica khi xử lý lệnh ghi. Replica định kỳ báo lại nó đã nhận tới đâu. [R4]
+- Master **không chờ** replica khi xử lý lệnh ghi. (Từ 8.0, khi full resync, lệnh ghi mới được đệm ở phía replica qua một kênh riêng, xem KV-04.) Replica định kỳ báo lại nó đã nhận tới đâu. [R4]
 - Mỗi master có một **replication ID** và một **offset** tăng theo từng byte của luồng nhân bản; cặp (ID, offset) xác định chính xác một phiên bản dataset. [R4]
 - Replica mất kết nối rồi nối lại sẽ thử **partial resync** (`PSYNC`): master gửi phần còn thiếu từ **backlog**. Nếu backlog không còn đủ (mặc định `repl-backlog-size` chỉ 1 MB), phải **full resync**: master tạo RDB, đệm lệnh mới trong lúc đó, gửi RDB rồi gửi phần đệm. [R4][R8]
 - `WAIT` cho phép client chờ N replica xác nhận, nhưng tài liệu nói rõ nó **không biến Redis thành hệ CP**: ghi đã được xác nhận vẫn có thể mất khi failover, chỉ là xác suất thấp hơn nhiều. [R4]
@@ -255,8 +257,9 @@ redis-cli XADD st '*' k v             && redis-cli OBJECT ENCODING st     # stre
 Kết quả tôi quan sát được, theo thứ tự: `int`, `embstr`, `raw`, `listpack`, `hashtable`, `listpack`, `hashtable`, `intset`, `hashtable`, `listpack`, `skiplist`, `quicklist`, `stream`.
 
 > [!note] Khác biệt theo phiên bản
-> - **Set:** từ 7.2 có thêm encoding `listpack` cho set nhỏ [R1], nên `SADD si abc` trên bản mới sẽ ra `listpack` thay vì `hashtable`. Tôi chưa chạy lại trên 7.2+.
-> - **List:** trên 7.0.15 list 3 phần tử vẫn báo `quicklist`. Trang `OBJECT ENCODING` ghi `listpack` cho list nhỏ ở "Redis >= 7.0" [R1]; kết quả thực tế của tôi trên 7.0.15 **không khớp** dòng đó, nên hãy tự kiểm trên bản bạn dùng.
+> - **Set:** từ 7.2 có thêm encoding `listpack` cho set nhỏ [R1]; lab trên 8.8.6 và 8.12.2: `SADD si abc` ra `listpack` thay vì `hashtable`.
+> - **String và sorted set:** trên 8.8.6 và 8.12.2, `s44` ra `raw` (vì tên key được nhúng chung, mục 3.2); trên 8.12.2, `z2` ra `btree`. [M1]
+> - **List:** trên 7.0.15 list 3 phần tử vẫn báo `quicklist`, không khớp dòng "Redis >= 7.0" của trang `OBJECT ENCODING` [R1]; trên 8.8.6 và 8.12.2 báo `listpack`. [M1]
 
 ### Lab 2 — Kiểm tra mặc định của chính server bạn
 
@@ -328,7 +331,7 @@ Tôi **chưa chạy** lab 4 trong đợt này. Kỳ vọng: độ trễ ở cử
 > Key không còn đọc được ngay khi hết hạn, nhưng có thể còn nằm trong RAM cho tới khi bị chạm tới hoặc bị vòng lấy mẫu chủ động quét trúng. [R6]
 
 > [!question]- "MULTI/EXEC giống transaction của PostgreSQL?"
-> Nó bảo đảm các lệnh trong khối chạy liền nhau không bị lệnh khác chen vào, nhưng **không có rollback** khi một lệnh lỗi lúc chạy. ◇ Kiến thức nền, chưa đối chiếu trang docs trong đợt này; sẽ có nguồn ở KV-05.
+> Nó bảo đảm các lệnh trong khối chạy liền nhau không bị lệnh khác chen vào, nhưng **không có rollback** khi một lệnh lỗi lúc chạy (KV-05, mục 2.1: tài liệu transaction và lab).
 
 ---
 
@@ -394,10 +397,11 @@ Tôi **chưa chạy** lab 4 trong đợt này. Kỳ vọng: độ trễ ở cử
 | I/O threads có từ 6.0; cài đặt mới ở Redis 8: gán client cho I/O thread, luồng chính vẫn thực thi lệnh | R9, R10 |
 | Redis 8.0 GA tháng 5/2025, thêm AGPLv3, gộp module, vector set | R10 |
 | Bảng phiên bản hỗ trợ và ngày EOL | R11 |
-| 8.10 GA tháng 7/2026; 8.12-RC1 tháng 10/2026 | R12 |
+| 8.10 GA tháng 7/2026; 8.12.0 GA tháng 11/2026 | R12 |
 | 16384 slot, CRC16, hash tag, MOVED/ASK, cluster bus +10000, PFAIL/FAIL, bầu replica, ba tình huống mất ghi, lệnh nhiều key cùng slot, chỉ database 0 | R13 |
 | Valkey 8.0 I/O threading bất đồng bộ; 8.1 hash table mới; 9.1 | V1, V2, V3 |
-| ◇ Sorted set = skiplist + hash table; luồng nền `bio`; `MULTI/EXEC` không rollback | Kiến thức nền từ mã nguồn, **chưa mở nguồn đối chiếu trong đợt này** |
+| Hai chỉ mục của sorted set và B+ tree ở 8.12; luồng nền `bio`; nhúng tên key từ 8.2; list co về `listpack`; chọn lại encoding khi nạp RDB | M1 và lab 2026-12-24 |
+| `MULTI/EXEC` không rollback | Tài liệu transaction và lab (xem KV-05) |
 | Kết quả lab 1–3 | Tôi chạy trực tiếp trên Redis 7.0.15 ngày 2026-12-23 |
 
 ### Danh mục nguồn
@@ -415,6 +419,7 @@ Tôi **chưa chạy** lab 4 trong đợt này. Kỳ vọng: độ trễ ở cử
 - **R11** — Redis docs, *Redis Open Source version management*: https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/
 - **R12** — Redis Open Source release notes: https://redis.io/docs/latest/operate/oss_and_stack/stack-with-enterprise/release-notes/redisce/redisos-8.8-release-notes/
 - **R13** — Redis docs, *Cluster specification*: https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/
+- **M1** — Mã nguồn Redis theo tag (`object.c`, `bio.c`, `t_zset.c`, `zset_btree.c`, `t_list.c`, `rdb.c`): https://codeload.github.com/redis/redis/tar.gz/refs/tags/7.0.15 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.2.0 (chỉ `object.c`: https://raw.githubusercontent.com/redis/redis/8.2.0/src/object.c) · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.8.6 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.12.2
 - **V1** — Valkey blog, *Valkey 8.0*: https://valkey.io/blog/valkey-8-0-0-rc1/
 - **V2** — Valkey blog, *Valkey 8.1*: https://valkey.io/blog/valkey-8-1-0-ga/
 - **V3** — Valkey blog, *Valkey 9.1*: https://valkey.io/blog/valkey-9-1-delivers-improvements-in-security-performance-and-more/

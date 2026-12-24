@@ -167,6 +167,7 @@ Bài mới:
 - 🆕 [[Database-Mastery/03-Relational/So-Sanh/REL-X-07-Ngu-Nghia-Khac-Nhau-Kieu-NULL-Chuoi-Collation|REL-X-07 Ngữ nghĩa khác nhau: kiểu dữ liệu, NULL, chuỗi rỗng, collation]]
 - 🆕 [[Database-Mastery/03-Relational/So-Sanh/REL-X-08-Backup-Va-PITR-Tren-Bon-Engine|REL-X-08 Backup và PITR: cùng một sự cố trên bốn engine]]
 - 🆕 [[Database-Mastery/03-Relational/So-Sanh/REL-X-09-Chuyen-Doi-Giua-Cac-Engine|REL-X-09 Chuyển đổi giữa các engine: schema, mã trong database, dữ liệu, cutover]]
+- 🆕 [[Database-Mastery/03-Relational/So-Sanh/REL-X-10-Index-Toan-Tap-Co-Che-Cac-Loai-Index-Va-Thiet-Ke-Theo-Bai-Toan|REL-X-10 Index toàn tập: cơ chế, các loại index trên bốn engine và thiết kế theo bài toán]]
 
 ### Redis, Valkey
 
@@ -297,6 +298,7 @@ Câu hỏi mở đầu → TL;DR → cơ chế có hình minh hoạ → những 
 - 2026-12-24 — Xong Đ5 (REL-MS-01→16), Đ6 (REL-X-01→09), Đ6b (F-11, REL-PG-41→46, REL-MY-12→17, REL-ORA-11→16). Lab SQL Server và Oracle chưa chạy.
 - 2026-12-24 — Xong Đ6d (REL-ORA-17→24). Chạy lại lab F-01→05, REL-PG-31→35 trên PostgreSQL 16.16. Thêm trang Chuỗi tri thức.
 - 2026-12-24 — Xong REL-MY-18→20, Đ7 (18 bài), Đ8 (16 bài).
+- 2026-12-24 — Thêm REL-X-10: bài tổng hợp về index (cơ chế, NULL, ORDER BY, khoảng ngày, bảng 10 triệu hàng, nhiều cột), lab 10 triệu hàng trên PostgreSQL 16.16 và MySQL 8.0.46.
 
 ## Nguồn tham khảo
 

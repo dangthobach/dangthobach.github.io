@@ -177,7 +177,7 @@ SQL viết tay hiếm khi có `500.0`, nhưng driver thì gửi **kiểu** kèm 
 
 - pgjdbc: `setBigDecimal` gắn tham số với kiểu `numeric`. [S11] Một entity khai báo ID là `BigDecimal` hoặc `BigInteger` (ORM có thể ánh xạ sang `NUMERIC`) sẽ rơi đúng vào bẫy trên. Chuyên gia trên mailing list PostgreSQL chẩn đoán đúng ca này với composite primary key: cột `bigint` hiện thành `(col)::numeric` trong `Filter`; cách sửa là `setLong` hoặc `setObject(..., Types.BIGINT)`. [S12]
 - pgjdbc `setString` gắn `varchar` hoặc "chưa xác định" tuỳ cấu hình `stringtype`. [S11]
-- MySQL: `setLong` cho cột `VARCHAR` (mã đơn, số điện thoại, số tài liệu) sinh so sánh số, tức quét toàn bảng. ◇ (suy từ quy tắc ở [S10]; chưa chạy qua Connector/J).
+- MySQL: `setLong` cho cột `VARCHAR` (mã đơn, số điện thoại, số tài liệu) sinh so sánh số, tức quét toàn bảng [S10]. Connector/J gắn `setLong` thành `BIGINT` ([NativeQueryBindings](https://raw.githubusercontent.com/mysql/mysql-connector-j/release/9.x/src/main/core-impl/java/com/mysql/cj/NativeQueryBindings.java)), và `PREPARE` với tham số số trên server 8.0.46 ra `type=ALL`; chưa chạy qua chính Connector/J.
 
 ### 3.4 Thời gian
 
@@ -216,7 +216,7 @@ MySQL với `utf8mb4_0900_ai_ci` làm `range` luôn trên index thường: `over
 
 | Nhu cầu | PostgreSQL | MySQL |
 |---|---|---|
-| Chứa chuỗi con bất kỳ | GIN/GiST `pg_trgm` | `ngram` FULLTEXT parser (ngữ nghĩa khác `LIKE`) ◇ |
+| Chứa chuỗi con bất kỳ | GIN/GiST `pg_trgm` | `ngram` FULLTEXT parser (khác `LIKE`: natural language mode trả cả hàng chỉ khớp một phần; từ khoá 1 ký tự không khớp khi `ngram_token_size` = 2) |
 | Chỉ tìm theo **đuôi** | index trên `reverse(col)`, hỏi `reverse(col) LIKE '0005%'` | generated column đảo chuỗi |
 | Tìm theo từ | full-text search | `MATCH ... AGAINST` |
 
@@ -278,7 +278,7 @@ PostgreSQL 0,14 ms, MySQL khoảng 0,08 ms, cùng 21 hàng. Hai điều phải g
 
 Danh sách **rất dài** đẻ ra vấn đề khác:
 
-- MySQL: số khoảng bằng từ `eq_range_index_dive_limit` (lab: 200) trở lên thì ước lượng bằng thống kê index thay vì thăm dò index, rẻ hơn nhưng thô hơn. ◇ (ý nghĩa ngưỡng theo hiểu biết nền; trang range optimization chỉ xác nhận `0` là luôn thăm dò). [S16] Vượt `range_optimizer_max_mem_size` (lab: 8 MB) thì optimizer bỏ range, có thể quét toàn bảng kèm warning 3170. [S16]
+- MySQL: số khoảng bằng từ `eq_range_index_dive_limit` (lab: 200) trở lên thì ước lượng bằng thống kê index thay vì thăm dò index, rẻ hơn nhưng thô hơn: muốn thăm dò tới N khoảng thì đặt N + 1, còn `0` là luôn thăm dò. [S16] Vượt `range_optimizer_max_mem_size` (lab: 8 MB) thì optimizer bỏ range, có thể quét toàn bảng kèm warning 3170. [S16]
 - Cả hai: số tham số thay đổi mỗi lần làm SQL text khác nhau, hỏng cache và thống kê theo câu lệnh. Với PostgreSQL, truyền **một mảng** (`= ANY (?)`) giữ được một câu lệnh.
 
 ### 5.4 Phủ định
@@ -398,7 +398,7 @@ MySQL 8.0.46 thì khác: `PREPARE` rồi `EXECUTE` với `@a=42` ra `lookup (cus
 
 ### 6.6 SARGable nhưng index không giúp
 
-**Hiện tượng.** `coupon IS NULL` có `Index Cond` chuẩn chỉnh mà vẫn 88 ms; `coupon IS NOT NULL` chỉ 1,8 ms.
+**Hiện tượng.** Với `SELECT count(*)`, `coupon IS NULL` có `Index Cond` chuẩn chỉnh mà vẫn 88 ms; `coupon IS NOT NULL` chỉ 1,8 ms (còn `SELECT *` với `IS NULL` thì PostgreSQL chọn `Seq Scan`).
 
 **Nguyên nhân.** 980 000 hàng thoả so với 20 000. Access predicate chỉ giảm việc khi nó **chọn lọc**. Khi phải lấy thêm cột ngoài index, mỗi entry còn là một lần nhảy vào heap (PostgreSQL) hoặc clustered index (MySQL), nên với tỷ lệ lớn, quét tuần tự thường rẻ hơn và optimizer sẽ bỏ index, đúng như thiết kế.
 
@@ -513,7 +513,7 @@ Bài tập: với mỗi câu ở mục 2 đến 5, **đoán trước** `Index Co
 - **S17** https://use-the-index-luke.com/sql/where-clause/obfuscation/numeric-strings
 - **S18** https://use-the-index-luke.com/sql/where-clause/obfuscation/smart-logic
 
-> Lưu ý trung thực: (1) Lab dùng PostgreSQL 16.16 và MySQL 8.0.46; hành vi 17/18/19 và 8.4/9.x chưa chạy. (2) Trang tài liệu `current`/8.4 được dùng để giải thích hành vi quan sát trên bản cũ hơn. (3) ◇ chưa kiểm chứng: hành vi Connector/J với `setLong` trên cột chuỗi; ý nghĩa chi tiết của ngưỡng `eq_range_index_dive_limit`; `ngram` parser thay cho `LIKE`. (4) Thời gian đo một lần trên 2 vCPU, cache đã ấm một phần.
+> Lưu ý trung thực: (1) Lab dùng PostgreSQL 16.16 và MySQL 8.0.46; hành vi 17/18/19 và 8.4/9.x chưa chạy. (2) Trang tài liệu `current`/8.4 được dùng để giải thích hành vi quan sát trên bản cũ hơn. (3) Chưa chạy qua Connector/J thật; phần đó dựa trên source driver và `PREPARE` trên server. (4) Thời gian đo một lần trên 2 vCPU, cache đã ấm một phần.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

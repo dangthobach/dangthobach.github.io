@@ -127,7 +127,7 @@ Tiền tố khác nhau (domain separation) cần cho khả năng chống second 
 
 ![[Database-Mastery/assets/dbm-log-03-merkle-inclusion-proof.svg]]
 
-Để chứng minh bản ghi thứ m nằm trong cây có root đã công bố, chỉ cần các **hash anh em** trên đường lên gốc ([RFC 9162](https://www.rfc-editor.org/rfc/rfc9162.html)). Người kiểm có bản ghi, chỉ số, kích thước cây, proof và root; không cần dữ liệu của người khác. Trong lab: cây 1000 lá cần 10 hash (320 byte), 100 000 lá cần 17 hash (544 byte).
+Để chứng minh bản ghi thứ m nằm trong cây có root đã công bố, chỉ cần các **hash anh em** trên đường lên gốc ([RFC 9162](https://www.rfc-editor.org/rfc/rfc9162.html)). Người kiểm có bản ghi, chỉ số, kích thước cây, proof và root; không cần dữ liệu của người khác. Cây 1000 lá cần tối đa 10 hash (320 byte), 100 000 lá tối đa 17 hash (544 byte); lá nằm ở nhánh phải nông hơn cần ít hơn (ít nhất 8 và 10).
 
 ### 3.2 Consistency proof
 
@@ -179,7 +179,7 @@ Block đóng khi một trong các sự kiện: khoảng 30 giây nếu bật lư
 ## 6. Những vấn đề hóc búa
 
 ### 6.1 Chuỗi rẽ nhánh khi ghi đồng thời
-**Hiện tượng:** hai bản ghi cùng `prev`. **Cơ chế:** ở READ COMMITTED, cả hai đọc "đầu chuỗi" trước khi bên kia commit; trong lab hai session đều ghi `prev = genesis`. **Xử lý:** khoá giữ tới commit (advisory lock hoặc `FOR UPDATE` trên hàng head), hoặc `unique(prev)` để bên thua lỗi và retry, hoặc một writer duy nhất. **Giới hạn:** tuần tự hoá; thông lượng ≤ 1 / thời gian giữ khoá (số đo minh hoạ ở LOG-02 mục 3.2). **Mở rộng:** chia nhiều chuỗi theo tenant hoặc tài khoản rồi định kỳ gom head của chúng vào một Merkle root để neo; hoặc băm theo block như mục 5. **Lưu ý:** ở REPEATABLE READ, snapshot lấy trước khi có khoá nên đọc head cũ (◇ suy luận từ ngữ nghĩa snapshot, chưa chạy); giữ READ COMMITTED hoặc có `unique(prev)` làm lưới.
+**Hiện tượng:** hai bản ghi cùng `prev`. **Cơ chế:** ở READ COMMITTED, cả hai đọc "đầu chuỗi" trước khi bên kia commit; trong lab (bảng không có ràng buộc unique trên `seq` hay `prev`) hai session đều ghi `prev = genesis`. **Xử lý:** khoá giữ tới commit (advisory lock hoặc `FOR UPDATE` trên hàng head), hoặc `unique(prev)` để bên thua lỗi và retry, hoặc một writer duy nhất. **Giới hạn:** tuần tự hoá; thông lượng ≤ 1 / thời gian giữ khoá (số đo minh hoạ ở LOG-02 mục 3.2). **Mở rộng:** chia nhiều chuỗi theo tenant hoặc tài khoản rồi định kỳ gom head của chúng vào một Merkle root để neo; hoặc băm theo block như mục 5. **Lưu ý:** ở REPEATABLE READ, snapshot lấy trước khi có khoá nên phiên phải chờ vẫn đọc head cũ. Đã chạy trên 16.16 với bảng mục 2.2: phiên đó nhận `duplicate key ... ledger_pkey` thay vì rẽ nhánh, nhờ `seq` là khoá chính; không có unique nào trên `seq`/`prev` thì chuỗi rẽ nhánh. Giữ READ COMMITTED, hoặc sẵn sàng retry.
 
 ### 6.2 "Chuỗi vẫn OK" nhưng dữ liệu đã đổi
 **Cơ chế:** kẻ sửa tính lại toàn bộ; hoặc cắt đuôi. **Phát hiện:** chỉ bằng mốc ngoài. **Bẫy ngược:** chỉ so mốc mà không tính lại cũng sai, vì sửa `payload` không đổi cột `hash` đang lưu. Job kiểm phải làm **cả hai** (lab mục 7).
@@ -197,7 +197,7 @@ Ledger chứng minh "không đổi từ lúc ghi", không chứng minh "ghi đú
 Restore về thời điểm cũ tạo lịch sử ngắn hơn mốc neo, và sau đó là một nhánh mới. Đúng về mặt kỹ thuật là "không nhất quán". Runbook phải ghi lại sự kiện khôi phục, giữ digest của cả hai nhánh, và giải trình được. Liên quan timeline: [[Database-Mastery/03-Relational/PostgreSQL/REL-PG-23-Backup-Va-PITR]].
 
 ### 6.7 Đồng hồ và thứ tự
-Timestamp trong bản ghi do máy chủ ghi đặt; chuỗi chỉ chứng minh **thứ tự**, không chứng minh giờ. Neo digest ở bên thứ ba cho một cận trên: dữ liệu đã tồn tại trước thời điểm bên đó nhận (◇ dịch vụ timestamp theo RFC 3161 làm việc này, chưa đối chiếu).
+Timestamp trong bản ghi do máy chủ ghi đặt; chuỗi chỉ chứng minh **thứ tự**, không chứng minh giờ. Neo digest ở bên thứ ba cho một cận trên: dữ liệu đã tồn tại trước thời điểm bên đó nhận (dịch vụ timestamp theo [RFC 3161](https://www.rfc-editor.org/rfc/rfc3161.html) cấp bằng chứng rằng dữ liệu đã tồn tại trước một thời điểm).
 
 ---
 
@@ -246,6 +246,7 @@ def path(m, D):                      # inclusion proof
     k = split(len(D))
     return path(m, D[:k]) + [mth(D[k:])] if m < k else path(m-k, D[k:]) + [mth(D[:k])]
 def verify_incl(i, n, h, proof, root):
+    if i >= n: return False              # bước 1 của 2.1.3.2
     fn, sn, r = i, n-1, h
     for p in proof:
         if sn == 0: return False
@@ -340,9 +341,10 @@ Lab 3: hai session ghi đồng thời không khoá đều nhận `prev = 'genesi
 - **S3** https://learn.microsoft.com/en-us/sql/relational-databases/security/ledger/ledger-database-ledger
 - **S4** https://www.rfc-editor.org/rfc/rfc8785.html
 - **S5** https://www.postgresql.org/docs/18/datatype-json.html
+- **S6** https://www.rfc-editor.org/rfc/rfc3161.html
 
 > [!warning] Lưu ý trung thực
-> - ◇ Chưa đối chiếu: hành vi head cũ ở REPEATABLE READ (6.1); RFC 3161 (6.7); việc chủ bảng tắt được trigger và chủ hàm thay được hàm là kiến thức PostgreSQL nền, không mở docs trong đợt này.
+> - Đã chạy trên 16.16 khi rà soát: head cũ ở REPEATABLE READ (6.1); chủ bảng `DISABLE TRIGGER` được, user khác thì không; chủ hàm thay được thân hàm bằng `CREATE OR REPLACE`.
 > - Các khuyến nghị ở mục 6.3 đến 6.6 là lập luận thiết kế của tôi, không phải trích từ chuẩn.
 > - Lab chứng minh cơ chế, không phải một cài đặt sẵn cho production.
 

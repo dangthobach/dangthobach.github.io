@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 45 min
 tags: [database, database-mastery, redis, valkey, key-value, cache-stampede, distributed-lock, redlock, fencing-token, rate-limiter, transactions, lua, streams, consumer-group, learning]
@@ -51,7 +51,8 @@ Redis giống tấm bảng trắng ở giữa văn phòng mà ai cũng viết đ
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - Lab chạy trên **Redis 7.0.15**. Functions có từ 7.0; verbatim replication của script bị bỏ từ 7.0. [Q5]
 > - Tài liệu hiện hành nhắc các lệnh mới mà tôi **chưa chạy**: `SET … IFEQ/IFNE` và `DELEX` từ **8.4** (so-sánh-rồi-ghi/xoá không cần script) [Q1][Q2]; `XREADGROUP … CLAIM` từ 8.4, `XACKDEL`/`XDELEX` từ 8.2, sản xuất idempotent cho stream từ 8.6, `XNACK` từ 8.8. [Q6][Q7]
-> - Bản GA mới nhất của Redis Open Source là 8.12; Valkey là 9.1.3. [Q10][Q11] Tôi không kiểm tra lệnh nào trong nhóm trên có ở Valkey.
+> - Bản GA mới nhất của Redis Open Source là 8.12; Valkey đã có 9.2. [Q10][Q11] Tôi không kiểm tra lệnh nào trong nhóm trên có ở Valkey.
+> - **Rà soát 2026-12-24:** đã đối chiếu thêm với mã nguồn chính thức và chạy lại một phần lab trên bản dựng từ mã nguồn 7.0.15, 8.8.6, 8.12.2 ([M1]).
 
 ---
 
@@ -96,7 +97,7 @@ MGET c d  →  (nil), (nil)  ← không lệnh nào chạy
 
 Redis **không hỗ trợ rollback**; lý do nêu trong tài liệu là rollback sẽ ảnh hưởng đáng kể tới sự đơn giản và hiệu năng. [Q1] Phía sau là thực tế kỹ thuật: không có undo log, không có MVCC, nên không có gì để quay về.
 
-Hai chi tiết nữa từ tài liệu [Q1]: client mất kết nối trước `EXEC` thì không lệnh nào chạy; và với AOF, một transaction được ghi bằng một lần `write(2)`, nếu server bị giết giữa chừng thì file có thể chứa nửa transaction, Redis phát hiện lúc khởi động và `redis-check-aof` cắt bỏ được.
+Hai chi tiết nữa từ tài liệu [Q1]: client mất kết nối trước `EXEC` thì không lệnh nào chạy; và với AOF, một transaction được ghi bằng một lần `write(2)`, nếu server bị giết giữa chừng thì file có thể chứa nửa transaction, Redis phát hiện lúc khởi động; với mặc định `aof-load-truncated yes`, server tự cắt transaction dở ở cuối file rồi chạy tiếp (lab 7.0.15, 8.8.6, 8.12.2), còn `redis-check-aof` dùng khi server từ chối khởi động.
 
 ### 2.2 `WATCH`: khoá lạc quan
 
@@ -224,7 +225,7 @@ Giả định: các tiến trình không cần đồng hồ đồng bộ, nhưng
 - Đồng ý rằng nên dùng đồng hồ đơn điệu để tránh đồng hồ nhảy.
 - Redlock kiểm tra lại thời gian sau khi gom đủ đa số, nên trễ **trong lúc lấy** lock không làm một lock đã hết hạn trông như còn hiệu lực; còn khoảng dừng **sau khi** lấy lock thì ảnh hưởng mọi loại lock có hạn, không riêng Redlock.
 
-**Phần hai bên không tranh cãi**, và cũng là điều tài liệu Redis hiện nay ghi trong phần cảnh báo [Q2]: một lock có TTL tự nó không ngăn được người giữ cũ ghi muộn; công việc chạy dài cần **fencing token**, và đừng suy ra "lock còn" từ "tiến trình còn sống".
+**Phần hai bên đồng ý hẹp hơn thế:** khoảng dừng sau khi lấy lock là vấn đề của mọi lock có hạn, và nên dùng đồng hồ đơn điệu [Q3][Q4]. Về **fencing token** thì hai bài viết 2016 **không** đồng ý: antirez phản biện rằng nơi ghi đã từ chối được token cũ thì có thể dùng giá trị ngẫu nhiên của lock với so-sánh-rồi-ghi [Q4]. Tài liệu Redis hiện nay thì khuyên dùng fencing token và nhắc rằng TTL không dựa trên đồng hồ đơn điệu [Q2].
 
 ### 5.5 Fencing token
 
@@ -323,7 +324,7 @@ XINFO GROUPS orders         → consumers 2  pending 2  last-delivered-id …  e
 - `NOACK` bỏ qua PEL, tương đương xác nhận ngay khi đọc: thành "nhiều nhất một lần", chấp nhận mất. [Q6]
 - Entry bị `XDEL` nhưng còn trong PEL thì đọc lịch sử trả ID kèm dữ liệu `nil`. [Q6]
 
-So với Kafka: offset của Kafka là **một con số cho mỗi partition**, nên xác nhận là tuần tự; PEL của Redis theo dõi **từng message**, cho phép xác nhận không theo thứ tự và nhiều consumer đọc chung một stream không cần chia partition. Giá là bộ nhớ: mỗi message chưa xác nhận là một nút trong radix tree, và PEL không có giới hạn kích thước.
+So sánh của tôi với consumer group cổ điển của Kafka (không tính share group): offset của Kafka là **một con số cho mỗi partition**, nên xác nhận là tuần tự; PEL của Redis theo dõi **từng message**, cho phép xác nhận không theo thứ tự và nhiều consumer đọc chung một stream không cần chia partition. Giá là bộ nhớ: mỗi message chưa xác nhận là một nút trong radix tree, và PEL không có giới hạn kích thước.
 
 ---
 
@@ -343,9 +344,9 @@ So với Kafka: offset của Kafka là **một con số cho mỗi partition**, n
 
 ### 8.2 Script Lua dài là một lần ngừng toàn hệ thống
 
-**Hiện tượng.** Độ trễ mọi lệnh tăng đồng loạt; Sentinel hoặc Cluster failover dù master không chết.
+**Hiện tượng.** Độ trễ mọi lệnh tăng đồng loạt; Sentinel (hoặc Cluster có `cluster-node-timeout` ngắn) failover dù master không chết.
 
-**Nguyên nhân.** Script chặn luồng chính; nếu dài hơn `down-after-milliseconds` hay `cluster-node-timeout`, master không trả lời `PING` và bị coi là chết. Sentinel có thử `SCRIPT KILL` trước khi failover một instance đang trả `-BUSY`, và chỉ thành công nếu script chưa ghi. ◇ Chi tiết này từ tài liệu Sentinel tôi đọc cho bài KV-04.
+**Nguyên nhân.** Script chặn luồng chính. Trước mốc `busy-reply-threshold` server không trả lời gì; sau mốc đó nó trả `BUSY`, mà Sentinel không tính `BUSY` là trả lời hợp lệ, nên script dài hơn `down-after-milliseconds` làm master bị coi là chết. Sentinel có gửi `SCRIPT KILL` cho instance đang SDOWN trả `-BUSY`, và chỉ thành công nếu script chưa ghi [Q12][M1]. Với **Cluster** thì khác: sau mốc `BUSY` server xử lý lại được sự kiện mạng, gồm cluster bus. Lab 3 master 1 replica, script 14 giây, `cluster-node-timeout 3000`: `busy-reply-threshold 1000` (7.0.15, 8.12.2) không node nào bị đánh dấu lỗi; đặt ngưỡng 20000 thì master bị đánh dấu FAIL. Với mặc định (5 giây < 15 giây) script dài không tự làm Cluster coi master là chết. [M1]
 
 **Xử lý.** Script phải có độ phức tạp bị chặn (không lặp theo kích thước tập dữ liệu); việc lớn chia thành nhiều lần gọi với cursor; theo dõi script qua slowlog.
 
@@ -361,11 +362,11 @@ So với Kafka: offset của Kafka là **một con số cho mỗi partition**, n
 
 **Hiện tượng.** RAM của stream tăng dù đã `XTRIM`; `XPENDING` cho thấy hàng triệu entry với consumer không còn tồn tại.
 
-**Nguyên nhân.** PEL độc lập với nội dung stream: cắt stream không xoá PEL. Consumer được đặt tên theo pod hoặc hostname, mỗi lần triển khai lại sinh consumer mới và bỏ lại PEL của consumer cũ.
+**Nguyên nhân.** PEL độc lập với nội dung stream: mặc định cắt stream không xoá PEL (từ 8.2 `XTRIM`/`XADD` có tuỳ chọn `DELREF`, `ACKED` để xử lý tham chiếu) [M1]. Consumer được đặt tên theo pod hoặc hostname, mỗi lần triển khai lại sinh consumer mới và bỏ lại PEL của consumer cũ.
 
 **Phát hiện.** `XPENDING <stream> <group>` (tổng và theo consumer); `XINFO GROUPS` (trường `pending`, `lag`); `XINFO CONSUMERS` (trường `idle`).
 
-**Xử lý.** Một tiến trình dọn chạy `XAUTOCLAIM` định kỳ; ngưỡng số lần giao để chuyển message lỗi sang stream riêng rồi `XACK`; xoá consumer đã chết bằng `XGROUP DELCONSUMER` **sau khi** đã chuyển hết entry của nó (xoá consumer là xoá luôn PEL của nó, ◇ tôi chưa mở trang lệnh này).
+**Xử lý.** Một tiến trình dọn chạy `XAUTOCLAIM` định kỳ; ngưỡng số lần giao để chuyển message lỗi sang stream riêng rồi `XACK`; xoá consumer đã chết bằng `XGROUP DELCONSUMER` **sau khi** đã chuyển hết entry của nó (xoá consumer là xoá luôn PEL của nó; lab 7.0.15, 8.8.6, 8.12.2: `pending` từ 2 về 0).
 
 ### 8.5 Cửa sổ cố định và cú dồn ở biên
 
@@ -511,7 +512,9 @@ Chuỗi lệnh ở mục 7.2. Tự thử thêm: giết một consumer giữa ch�
 | `busy-reply-threshold` / `lua-time-limit` mặc định 5000 ms | Q9 |
 | Phiên bản hiện hành | Q10, Q11 |
 | Mọi đầu ra lệnh, thông báo lỗi, số đếm stampede, kết quả ba rate limiter, giá trị `XPENDING` | Tôi chạy trực tiếp trên Redis 7.0.15 ngày 2026-12-23 |
-| ◇ Bài báo XFetch (trích theo tên); Sentinel thử `SCRIPT KILL` khi gặp `-BUSY` (đọc ở đợt làm KV-04, không mở lại); `XGROUP DELCONSUMER` xoá PEL của consumer; `XTRIM` không đụng tới PEL; chiến lược stale-while-revalidate và cache giá trị rỗng; so sánh với Kafka | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Sentinel gửi `SCRIPT KILL` khi gặp `-BUSY`; hành vi Cluster khi script dài; `XGROUP DELCONSUMER` xoá PEL; `XTRIM` mặc định giữ PEL | Q12, M1 và lab 2026-12-24 |
+| Chiến lược stale-while-revalidate, cache giá trị rỗng; so sánh với Kafka | Đánh giá của tác giả bài, không trích nguồn |
+| ◇ Bài báo XFetch (trích theo tên) | **Chưa mở nguồn đối chiếu** |
 
 ### Danh mục nguồn
 
@@ -526,6 +529,8 @@ Chuỗi lệnh ở mục 7.2. Tự thử thêm: giết một consumer giữa ch�
 - **Q9** — `redis.conf` nhánh 7.0: https://raw.githubusercontent.com/redis/redis/7.0/redis.conf
 - **Q10** — Redis docs, *Redis Open Source version management*: https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/
 - **Q11** — Valkey releases: https://github.com/valkey-io/valkey/releases
+- **Q12** — Redis docs, *High availability with Redis Sentinel* (mục Handling of -BUSY state): https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/
+- **M1** — Mã nguồn Redis theo tag (`sentinel.c`, `script.c`, `t_stream.c`): https://codeload.github.com/redis/redis/tar.gz/refs/tags/7.0.15 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.8.6 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.12.2
 
 > Lưu ý trung thực: (1) Trang *Redis Streams* rất dài; công cụ chỉ đọc được 100 000 ký tự đầu (trên tổng hơn 580 000), phần văn xuôi về consumer group nằm ngoài phạm vi đó, nên mục 7 dựa trên trang `XREADGROUP`, `stream.h` và lab. (2) Trang eval-intro **không** nói về rollback; kết luận "lỗi giữa chừng không hoàn tác" là từ lab. Trang đó cũng không nêu con số 5 giây; con số lấy từ `redis.conf` 7.0. (3) Tôi chưa chạy Redlock, chưa chạy các lệnh 8.x (`DELEX`, `SET IFEQ`, `XREADGROUP CLAIM`, `XNACK`). (4) Tóm tắt tranh luận Redlock là diễn đạt lại của tôi từ hai bài viết gốc; hãy đọc nguyên bản trước khi dùng làm căn cứ cho một quyết định thiết kế. (5) Lab stampede dùng tiến trình shell, không phải client thật có connection pool; con số 30 → 1 minh hoạ cơ chế, không phải số đo hiệu năng. (6) Bộ cấp fencing token bằng `INCR` trong lab chỉ để minh hoạ; như bài đã nói, nó không tăng đơn điệu qua failover.
 

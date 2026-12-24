@@ -335,6 +335,7 @@ So sánh PostgreSQL và MySQL trên cùng một ví dụ. Viết ngay sau đợt
 | REL-X-07 | Ngữ nghĩa khác nhau: kiểu dữ liệu, NULL, chuỗi rỗng, collation | Đ6 |
 | REL-X-08 | Backup và PITR trên bốn engine | Đ6 |
 | REL-X-09 | Chuyển đổi giữa các engine: schema, mã trong database, dữ liệu, cutover | Đ6 |
+| REL-X-10 | Index toàn tập: cơ chế, các loại index trên bốn engine, thiết kế theo bài toán (NULL, ORDER BY, khoảng ngày, bảng 10 triệu hàng, nhiều cột) | bổ sung |
 
 ### Khoảng trống còn lại của F, PostgreSQL, MySQL, Oracle
 

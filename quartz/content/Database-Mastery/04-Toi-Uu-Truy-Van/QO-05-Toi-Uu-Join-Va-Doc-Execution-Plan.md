@@ -114,7 +114,7 @@ CREATE INDEX orders_status_created ON orders(status, created_at);
 
 Đọc plan "sau": lá `orders` lấy đúng 1 251 hàng; hash join với `customers`; rồi nested loop gọi index `items` **1 251 lần**, mỗi lần 3 hàng, tổng khoảng 3 753 hàng và 5 004 buffer. Đó là nút đắt nhất, dù con số in ra trông bé tí (`0.005 ms`, `rows=3`).
 
-Khoá ngoại **không** tự tạo index ở phía con trong PostgreSQL ◇; InnoDB thì tạo index cho cột khoá ngoại nếu chưa có ◇. Đây là chỗ nên rà đầu tiên.
+Khoá ngoại **không** tự tạo index ở phía con trong PostgreSQL; InnoDB thì tạo index cho cột khoá ngoại nếu chưa có (đã kiểm trên 16.16 và 8.0.46). Đây là chỗ nên rà đầu tiên.
 
 ---
 
@@ -126,7 +126,7 @@ Khoá ngoại **không** tự tạo index ở phía con trong PostgreSQL ◇; In
 | Hash join | `N + M` | hai tập lớn, điều kiện bằng | bộ nhớ cho phía build | tràn đĩa; khoá lệch |
 | Merge join | `N + M` sau khi đã sắp | đầu vào đã theo thứ tự khoá | index hoặc sort | phải sort tập lớn |
 
-MySQL có nested loop và hash join, không có merge join ◇. Hash join được dùng khi điều kiện join không có index dùng được, và bị giới hạn bởi `join_buffer_size`, vượt thì tràn file. [S5] Tài liệu 8.4 nói vậy; lab 3.1 nhắc rằng khi **có** đường index (khoá chính `orders`), 8.0.46 vẫn chọn nested loop dù phải lặp 3 triệu lần.
+MySQL có nested loop (kể cả BKA) và hash join, không có merge join (danh sách kiểu join trong [access_path.h](https://raw.githubusercontent.com/mysql/mysql-server/mysql-8.4.0/sql/join_optimizer/access_path.h) của 8.4). Hash join được dùng khi điều kiện join không có index dùng được, và bị giới hạn bởi `join_buffer_size`, vượt thì tràn file. [S5] Tài liệu 8.4 nói vậy; lab 3.1 nhắc rằng khi **có** đường index (khoá chính `orders`), 8.0.46 vẫn chọn nested loop dù phải lặp 3 triệu lần.
 
 Use The Index, Luke nhấn: index đúng phụ thuộc thuật toán join được dùng. [S6] Với hash join, index trên **cột join** không giúp; index trên **điều kiện lọc** của từng phía mới giúp.
 
@@ -152,7 +152,7 @@ CREATE STATISTICS dev_st (dependencies, mcv) ON a, b, c FROM dev;
 ANALYZE dev; ANALYZE ev3;
 ```
 
-Ước lượng thành 20 467, plan đổi sang hash join: 15 209 buffer, 84 ms. [S7] Giới hạn: chỉ cho cột **cùng bảng**; tương quan xuyên bảng không có chỗ khai ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-32-Thong-Ke-Va-Uoc-Luong-Nang-Cao]]).
+Ước lượng thành 20 467, plan đổi sang hash join: 15 209 buffer, 84 ms (lần chạy lại: buffer y như vậy nhưng cả hai plan đều khoảng 172 ms, nên hãy tin số buffer hơn thời gian). [S7] Giới hạn: chỉ cho cột **cùng bảng**; tương quan xuyên bảng không có chỗ khai ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-32-Thong-Ke-Va-Uoc-Luong-Nang-Cao]]).
 
 Một điều trung thực: ở truy vấn khác trong lab, ước lượng sai 2 000 lần (1 so với 2 000) mà plan **không đổi**, vì phía kia không có index nên hash join vẫn thắng. Sai ước lượng chỉ hại khi nó lật quyết định.
 
@@ -163,7 +163,7 @@ Một điều trung thực: ở truy vấn khác trong lab, ước lượng sai 
 | Không index, không histogram | 199 (hệ số mặc định nhân ba lần) |
 | Sau `ANALYZE TABLE dev UPDATE HISTOGRAM ON a,b,c` | **1** |
 
-Histogram cho mỗi điều kiện con số đúng 1%, rồi vẫn nhân như độc lập. Thống kê "chính xác hơn" theo từng cột có thể đẩy tổng đi xa sự thật. Với MySQL, phương án thường là composite index `(a,b,c)` để optimizer thăm dò index lấy số thật ◇.
+Histogram cho mỗi điều kiện con số đúng 1%, rồi vẫn nhân như độc lập. Thống kê "chính xác hơn" theo từng cột có thể đẩy tổng đi xa sự thật. Với MySQL, phương án thường là composite index `(a,b,c)` để optimizer thăm dò index lấy số thật (chạy thử trên 8.0.46: `rows` = 2000, đúng).
 
 **Phát hiện.** `auto_explain` với `log_analyze`; tìm nút **sâu nhất** có tỷ số thật/ước lượng lớn.
 
@@ -237,7 +237,7 @@ Với index `(customer_id, created_at DESC)`:
 
 **Nguyên nhân.** A đọc **mọi** đơn của 100 khách rồi đánh số và bỏ; `Run Condition` của PostgreSQL chỉ dừng việc tính, không ngăn việc đọc ở plan này. B dừng sau 3 hàng mỗi khách.
 
-**Giới hạn.** B là nested loop: số nhóm càng lớn thì càng nhiều lần dò index; lấy top-3 cho **mọi** khách với mỗi khách ít đơn thì A (một lần quét, sort) thường thắng. Trên MySQL lab, B vẫn sort lại 20 hàng mỗi khách vì optimizer chọn index `(customer_id)`, nên chưa được dừng sớm; `LATERAL` cần 8.0.14 trở lên ◇.
+**Giới hạn.** B là nested loop: số nhóm càng lớn thì càng nhiều lần dò index; lấy top-3 cho **mọi** khách với mỗi khách ít đơn thì A (một lần quét, sort) thường thắng. Trên MySQL lab, B vẫn sort lại 20 hàng mỗi khách vì optimizer chọn index `(customer_id)`, nên chưa được dừng sớm; `LATERAL` cần 8.0.14 trở lên ([release notes](https://dev.mysql.com/doc/relnotes/mysql/8.0/en/news-8-0-14.html)).
 
 > [!question]- Tự kiểm: B trả gì cho khách không có đơn?
 > Không có hàng. Muốn giữ khách đó: `LEFT JOIN LATERAL (...) t ON true`.
@@ -349,7 +349,7 @@ CREATE TABLE payments AS SELECT g::bigint id, 1+((g-1)/2) order_id, 10::numeric(
 - **S6** https://use-the-index-luke.com/sql/join
 - **S7** https://www.postgresql.org/docs/current/planner-stats.html
 
-> Lưu ý trung thực: (1) Chỉ chạy 16.16 và 8.0.46; optimizer của bản mới có thể chọn khác. (2) ◇ chưa kiểm chứng trong đợt này: index tự tạo cho khoá ngoại ở hai hệ; MySQL không có merge join; dùng composite index để MySQL ước lượng tổ hợp; phiên bản của `LATERAL`. (3) Câu `WITH` ở 5.3 và các số đo đều một lần chạy trên 2 vCPU, dữ liệu trong RAM. (4) Ca ước lượng thấp chỉ chênh khoảng 2 lần thời gian ở đây; đừng suy ra hệ số chung.
+> Lưu ý trung thực: (1) Chỉ chạy 16.16 và 8.0.46; optimizer của bản mới có thể chọn khác. (2) Index cho khoá ngoại và composite index trên MySQL đã chạy thử khi rà soát; phiên bản `LATERAL` và việc không có merge join đối chiếu từ release notes và source. (3) Câu `WITH` ở 5.3 và các số đo đều một lần chạy trên 2 vCPU, dữ liệu trong RAM. (4) Ca ước lượng thấp chỉ chênh khoảng 2 lần thời gian ở đây; đừng suy ra hệ số chung.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

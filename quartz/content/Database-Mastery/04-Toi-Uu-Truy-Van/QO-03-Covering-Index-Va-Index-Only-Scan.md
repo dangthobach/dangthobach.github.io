@@ -27,7 +27,7 @@ aliases: [covering index, index-only scan, INCLUDE, visibility map, Using index,
 > [!summary] TL;DR (7 dòng)
 > 1. **Covering index**: mọi cột câu truy vấn cần đều nằm trong index, nên bỏ được bước lấy hàng.
 > 2. Lợi ích tỷ lệ với **số hàng** phải lấy và độ rải của chúng; lấy một hàng thì chỉ tiết kiệm một lần đọc.
-> 3. PostgreSQL: index không biết hàng nào "nhìn thấy được", phải hỏi **visibility map**; chỉ `VACUUM` bật bit.
+> 3. PostgreSQL: index không biết hàng nào "nhìn thấy được", phải hỏi **visibility map**; đến bản 18 bit do `VACUUM` (và `COPY ... FREEZE`) bật, từ 19 query quét bảng cũng bật được.
 > 4. InnoDB: secondary index không có trx id theo từng record; page "mới hơn snapshot" thì phải về clustered index.
 > 5. Secondary index của InnoDB luôn chứa sẵn khoá chính.
 > 6. `INCLUDE` không tham gia tìm kiếm, sắp xếp, hay unique, nhưng **vẫn làm mất HOT** khi cột đó bị sửa.
@@ -108,7 +108,7 @@ Entry index không mang `xmin`/`xmax`. Để biết hàng có nhìn thấy đư�
 
 ![[Database-Mastery/assets/dbm-qo-03-01-visibility-map.svg]]
 
-Visibility map là fork riêng của bảng, hai bit mỗi page heap (all-visible và all-frozen). **Chỉ `VACUUM` bật bit; mọi thao tác sửa page đều tắt bit.** [S6]
+Visibility map là fork riêng của bảng, hai bit mỗi page heap (all-visible và all-frozen). **Đến PostgreSQL 18, chỉ `VACUUM` và `COPY ... FREEZE` bật bit; mọi thao tác sửa page đều tắt bit.** [S6] Từ PostgreSQL 19, query quét bảng cũng đánh dấu được page all-visible khi prune ([release notes 19](https://raw.githubusercontent.com/postgres/postgres/REL_19_0/doc/src/sgml/release-19.sgml); chưa chạy). Lab dưới đây là 16.
 
 Diễn biến đo được:
 
@@ -129,7 +129,7 @@ Hai điều đáng chú ý:
 
 ## 4. InnoDB: kiểm visibility theo page index
 
-Clustered record mang `DB_TRX_ID` và con trỏ undo; **secondary record thì không**. Nếu record secondary đã bị delete-mark, hoặc page secondary được sửa bởi transaction mới hơn snapshot, InnoDB bỏ kỹ thuật covering và tra clustered index, rồi dựng phiên bản đúng từ undo. [S7] (Trong mã nguồn, mốc đó là `PAGE_MAX_TRX_ID` ở header page ◇.)
+Clustered record mang `DB_TRX_ID` và con trỏ undo; **secondary record thì không**. Nếu record secondary đã bị delete-mark, hoặc page secondary được sửa bởi transaction mới hơn snapshot, InnoDB bỏ kỹ thuật covering và tra clustered index, rồi dựng phiên bản đúng từ undo. [S7] (Trong mã nguồn, mốc đó là `PAGE_MAX_TRX_ID` ở header page: [lock_sec_rec_cons_read_sees](https://raw.githubusercontent.com/mysql/mysql-server/mysql-8.4.0/storage/innobase/lock/lock0lock.cc).)
 
 ![[Database-Mastery/assets/dbm-qo-03-02-innodb-covering-mvcc.svg]]
 
@@ -184,14 +184,14 @@ InnoDB không có khái niệm HOT: sửa cột không nằm trong secondary ind
 
 **Nguyên nhân.** Ghi liên tục tắt bit visibility; autovacuum chưa tới lượt. Ngưỡng kích hoạt tỷ lệ theo số hàng chết hoặc chèn, bảng lớn thì chờ lâu ([[Database-Mastery/03-Relational/PostgreSQL/REL-PG-34-Autovacuum-Chuyen-Sau-Freeze-Wraparound]]).
 
-**Hệ thống xử lý và giới hạn.** Kết quả luôn đúng; chỉ mất phần "only". Planner ước lượng tỷ lệ all-visible từ `pg_class.relallvisible` ◇, con số có thể cũ.
+**Hệ thống xử lý và giới hạn.** Kết quả luôn đúng; chỉ mất phần "only". Planner ước lượng tỷ lệ all-visible từ `pg_class.relallvisible` (thử sửa cột này thì cost index-only scan đổi), con số có thể cũ.
 
 **Phát hiện.** `Heap Fetches` trong `EXPLAIN ANALYZE`; `SELECT relpages, relallvisible FROM pg_class WHERE relname='q4'`.
 
 **Xử lý.** Hạ `autovacuum_vacuum_scale_factor` và `autovacuum_vacuum_insert_scale_factor` cho riêng bảng; `fillfactor` để tăng HOT và pruning. Nếu phần dữ liệu nóng luôn bị sửa thì đừng trông vào index-only scan cho phần đó.
 
 > [!question]- Hiểu lầm: "`ANALYZE` là đủ"
-> `ANALYZE` cập nhật thống kê, không bật bit visibility. Việc đó của `VACUUM`. [S6]
+> `ANALYZE` cập nhật thống kê, không bật bit visibility. Việc đó của `VACUUM` (từ 19 thêm pruning khi query quét bảng). [S6]
 
 ### 6.2 Một transaction cũ làm mất covering trên cả bảng
 
@@ -260,7 +260,7 @@ Giới hạn: vẫn quét 100 020 entry; chỉ bỏ được phần lấy hàng.
 
 **Nguyên nhân.** Planner PostgreSQL chỉ xét index-only khi mọi **cột** cần dùng có trong index; nó không suy ra rằng `email` chỉ cần bên trong `lower`. [S3]
 
-**Xử lý.** `CREATE INDEX ON t (lower(email)) INCLUDE (email);` như tài liệu gợi ý [S3], rồi xác nhận bằng `EXPLAIN` (chưa đo trong bài).
+**Xử lý.** `CREATE INDEX ON t (lower(email)) INCLUDE (email);` như tài liệu gợi ý [S3], rồi xác nhận bằng `EXPLAIN` (chạy thử trên 16.16: ra `Index Only Scan`).
 
 > [!question]- Tự kiểm: cái giá của cách này?
 > Lưu cả biểu thức lẫn cột gốc, và `email` đổi thì mất HOT.
@@ -344,7 +344,7 @@ SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_read_requests';
 - **S7** https://dev.mysql.com/doc/refman/8.4/en/innodb-multi-versioning.html
 - **S8** https://www.postgresql.org/docs/current/storage-hot.html
 
-> Lưu ý trung thực: (1) Chỉ chạy trên 16.16 và 8.0.46. (2) ◇ chưa kiểm chứng: tên `PAGE_MAX_TRX_ID`; planner dùng `relallvisible`; mức chênh khi dữ liệu không nằm trong RAM. (3) Số `read_requests` là bộ đếm toàn server, có thể gồm vài lượt đọc nền; bậc độ lớn mới là điều đáng tin. (4) Đoạn SQL lab rút gọn so với bảng lab gốc (ít cột hơn) nên số buffer bạn đo có thể khác.
+> Lưu ý trung thực: (1) Chỉ chạy trên 16.16 và 8.0.46. (2) ◇ chưa kiểm chứng: mức chênh khi dữ liệu không nằm trong RAM. (3) Số `read_requests` là bộ đếm toàn server, có thể gồm vài lượt đọc nền; bậc độ lớn mới là điều đáng tin. (4) Đoạn SQL lab rút gọn so với bảng lab gốc (ít cột hơn) nên số buffer bạn đo có thể khác.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

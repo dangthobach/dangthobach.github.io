@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, redis, valkey, key-value, operations, memory, fragmentation, jemalloc, eviction, lru, lfu, big-key, hot-key, slowlog, latency, expire, learning]
@@ -32,7 +32,7 @@ aliases: [Redis vận hành, Redis memory fragmentation, Redis active defrag, Re
 > 5. **Big key** làm chậm mọi thao tác O(N) trên nó, kể cả xoá: `DEL` giải phóng trên luồng chính, `UNLINK` đẩy sang luồng nền.
 > 6. **Slowlog** đo thời gian thực thi lệnh; **latency monitor** đo cả những khoảng khựng không thuộc lệnh nào (`fork`, vòng hết hạn, eviction, `fsync`).
 > 7. Client không đọc kịp sẽ bị ngắt khi output buffer vượt giới hạn; client thường mặc định **không có giới hạn**.
-> 8. Hết hạn chủ động bị giới hạn thời gian mỗi chu kỳ: một đợt hết hạn đồng loạt vừa làm khựng luồng chính theo nhịp, vừa để key chết nằm lại trong RAM nhiều giây.
+> 8. Hết hạn chủ động bị giới hạn thời gian mỗi chu kỳ (lặp tiếp khi hơn khoảng 10% mẫu đã quá hạn): một đợt hết hạn đồng loạt vừa làm khựng luồng chính theo nhịp, vừa để key chết nằm lại trong RAM nhiều giây.
 
 ---
 
@@ -54,7 +54,8 @@ Một bãi xe chia khu theo cỡ xe: khu xe máy, khu ô tô con, khu xe tải. 
 > - Lab chạy trên **Redis 7.0.15 đóng gói của Ubuntu**, liên kết với jemalloc 5.3.0 của hệ thống. Chi tiết này quan trọng: bản đó **không bật được active defrag** (mục 1.4).
 > - Mặc định lấy từ `redis.conf` nhánh 7.0. [V3]
 > - Tài liệu eviction hiện hành có thêm policy `allkeys-lrm`/`volatile-lrm` (từ **8.6**, tính theo lần **ghi** cuối) và lệnh `BLESS` (từ **8.12**) để bảo vệ key khỏi eviction; tôi chưa chạy hai tính năng này. [V1]
-> - Bản GA mới nhất của Redis Open Source là 8.12; Valkey là 9.1.3. [V8][V9] Valkey 8.1 trở đi dùng bảng băm khác (bài KV-02), nên con số byte mỗi key sẽ khác lab này.
+> - Bản GA mới nhất của Redis Open Source là 8.12; Valkey đã có 9.2. [V8][V9] Valkey 8.1 trở đi dùng bảng băm khác (bài KV-02), nên con số byte mỗi key sẽ khác lab này.
+> - **Rà soát 2026-12-24:** đã đối chiếu thêm với mã nguồn chính thức và chạy lại một phần lab trên bản dựng từ mã nguồn 7.0.15, 8.8.6, 8.12.2 ([M1]).
 
 ---
 
@@ -91,7 +92,7 @@ Ba bài học:
 
 ### 1.3 Vì sao allocator không trả được
 
-jemalloc phục vụ các yêu cầu nhỏ bằng **size class**: mỗi trang (hay nhóm trang) chỉ chứa các ô cùng một cỡ. Một trang chỉ trả về kernel được khi **mọi** ô trong nó trống. Xoá ngẫu nhiên 90% key để lại trung bình một phần mười số ô ở **hầu hết** các trang, nên gần như không trang nào trống hẳn. Đó là con số `allocator_active` 497 MB cho 72 MB dữ liệu. ◇ Cơ chế size class là kiến thức nền về jemalloc; tôi không mở tài liệu jemalloc trong đợt này, lab chỉ cho thấy hệ quả.
+jemalloc phục vụ các yêu cầu nhỏ bằng **size class**: mỗi trang (hay nhóm trang) chỉ chứa các ô cùng một cỡ. Một trang chỉ trả về kernel được khi **mọi** ô trong nó trống (jemalloc gom các ô nhỏ cùng cỡ vào một *slab*) [M1]. Xoá ngẫu nhiên 90% key để lại trung bình một phần mười số ô ở **hầu hết** các trang, nên gần như không trang nào trống hẳn. Đó là con số `allocator_active` 497 MB cho 72 MB dữ liệu.
 
 `MEMORY PURGE` yêu cầu allocator trả các trang đã trống hẳn: lab thu về 44 MB, `allocator_active` không đổi. `MEMORY DOCTOR` trên instance này chẩn đoán đúng cả ba vấn đề: đỉnh bộ nhớ cao hơn 150% mức hiện tại, RSS cao, và fragmentation của allocator trên 1,1.
 
@@ -108,6 +109,8 @@ Mặc định `activedefrag no`. Khi bật, nó chỉ chạy nếu lãng phí v�
 ERR … Active defragmentation cannot be enabled: it requires a Redis server compiled
 with a modified Jemalloc like the one shipped by default with the Redis source distribution
 ```
+
+Trên bản dựng từ mã nguồn (jemalloc đi kèm), cùng thí nghiệm thu nhỏ (600 000 key, xoá 90%, `active-defrag-cycle-min 25`) chạy được: sau 12 giây `allocator_frag_ratio` giảm từ 6,8 xuống 1,2 (7.0.15), 6,3 xuống 1,5 (8.8.6) và 6,3 xuống 1,1 (8.12.2). [M1]
 
 Bản Redis do bản phân phối Linux đóng gói thường liên kết với jemalloc của hệ thống và **không có** tính năng này. Kiểm tra trước khi cần: chạy đúng lệnh trên trên môi trường của bạn.
 
@@ -136,7 +139,7 @@ Vì active defrag chạy trên luồng chính và phải chép dữ liệu, nó 
 
 Vòng lặp ở bước 3 có **ngân sách thời gian**. Hàm `evictionTimeLimitUs` đổi `maxmemory-eviction-tenacity` (mặc định 10) thành micro-giây: 50 µs cho mỗi điểm, tức **500 µs**. Hết ngân sách mà chưa xuống dưới giới hạn, Redis đăng ký một timer để loại tiếp ở các vòng event loop sau. [V2][V3]
 
-Hệ quả, thấy trong lab: hạ `maxmemory` xuống 60% mức đang dùng (200 001 key) rồi gửi một lệnh ghi. Ngay sau đó chỉ có 7 616 key bị loại; `evicted_keys` tiếp tục tăng lên 25 104 qua vài lệnh kế tiếp. **Bộ nhớ có thể ở trên `maxmemory` một lúc**, và trong lúc đó lệnh ghi cần thêm bộ nhớ vẫn có thể bị từ chối.
+Hệ quả, thấy trong lab: hạ `maxmemory` xuống 60% mức đang dùng (200 001 key) rồi gửi một lệnh ghi. Ngay sau đó chỉ có 7 616 key bị loại; `evicted_keys` tiếp tục tăng lên 25 104 qua vài lệnh kế tiếp. **Bộ nhớ có thể ở trên `maxmemory` một lúc**, và trong lúc đó lệnh ghi **vẫn được nhận**: server chỉ trả lỗi OOM khi `performEvictions()` trả `EVICT_FAIL`, tức không còn gì để loại, không phải khi eviction đang chạy dở (`server.c`) [M1]. Lab 7.0.15, 8.8.6, 8.12.2 với `tenacity 0`: hạ `maxmemory` còn một nửa rồi `SET` ngay vẫn `OK`.
 
 ### 2.2 LRU xấp xỉ
 
@@ -265,9 +268,9 @@ Từ 7.0 có `maxmemory-clients`: trần cho **tổng** bộ nhớ của mọi k
 ### 6.1 Hai đường hết hạn
 
 - **Thụ động**: lệnh chạm vào key đã quá hạn thì key bị xoá ngay lúc đó.
-- **Chủ động**: 10 lần mỗi giây, Redis lấy mẫu 20 key có TTL, xoá những key đã quá hạn; nếu hơn 25% mẫu đã quá hạn thì lặp lại ngay. [V4] `active-expire-effort` (1–10, mặc định 1) tăng mức quyết liệt, đổi bằng CPU và độ trễ. [V3]
+- **Chủ động**: 10 lần mỗi giây (`hz 10`), Redis lấy mẫu 20 key có TTL, xoá những key đã quá hạn; nếu tỷ lệ quá hạn trong mẫu còn cao hơn **10%** thì lặp lại ngay (`ACTIVE_EXPIRE_CYCLE_ACCEPTABLE_STALE` trong `expire.c` của 7.0.15, 8.8.6, 8.12.2; tài liệu latency vẫn ghi 25% [V4]). [M1] `active-expire-effort` (1–10, mặc định 1) tăng mức quyết liệt, đổi bằng CPU và độ trễ. [V3]
 
-Quy tắc 25% là điều biến một đợt hết hạn đồng loạt thành sự cố: tài liệu cảnh báo nếu rất nhiều key hết hạn trong cùng một giây và chúng chiếm từ 25% số key có TTL, Redis có thể **chặn** để kéo tỷ lệ đó xuống dưới 25%. [V4]
+Vòng lặp theo ngưỡng này là điều biến một đợt hết hạn đồng loạt thành sự cố: tài liệu cảnh báo nếu rất nhiều key hết hạn trong cùng một giây, Redis có thể **chặn** để kéo tỷ lệ key quá hạn xuống (tài liệu nêu mốc 25% [V4], mã hiện tại dùng 10% [M1]).
 
 ### 6.2 Lab
 
@@ -285,7 +288,7 @@ LATENCY LATEST:  expire-cycle  mới nhất 28 ms, lớn nhất 31 ms
 
 - Mỗi chu kỳ hết hạn chủ động **giữ luồng chính khoảng 30 ms**, lặp lại mỗi 100 ms: gần một phần ba thời gian của server, suốt nhiều giây. Bộ đếm `expired_time_cap_reached_count` tăng mỗi lần chu kỳ phải dừng vì hết ngân sách thời gian.
 - Tốc độ dọn khoảng 100–150 nghìn key mỗi giây. Key đã quá hạn **vẫn chiếm RAM** cho tới khi được dọn; với `maxmemory` sát, eviction có thể nổ ra trong lúc đó và loại key còn sống.
-- ◇ Ngân sách mỗi chu kỳ là 25% của khoảng thời gian `1000/hz` ms (25 ms ở `hz 10`) theo `expire.c`, tôi chưa mở file này; số đo 28–31 ms phù hợp với con số đó.
+- Ngân sách mỗi chu kỳ chậm là 25% của khoảng `1000/hz` ms, tức 25 ms ở `hz 10` với `active-expire-effort 1` (`expire.c`) [M1]; số đo 28–31 ms gần con số đó.
 
 **Xử lý.** Cộng nhiễu ngẫu nhiên vào TTL khi nạp hàng loạt; tránh TTL "tròn giờ" cho cả một tập key; bật `lazyfree-lazy-expire` nếu value lớn; theo dõi `expired_time_cap_reached_count` và `expired_stale_perc`.
 
@@ -317,9 +320,9 @@ LATENCY LATEST:  expire-cycle  mới nhất 28 ms, lớn nhất 31 ms
 
 ### 7.3 Eviction không theo kịp tốc độ ghi
 
-**Hiện tượng.** `used_memory` cao hơn `maxmemory` kéo dài; lệnh ghi lỗi OOM dù policy là `allkeys-lru`; độ trễ tăng.
+**Hiện tượng.** `used_memory` cao hơn `maxmemory` kéo dài; độ trễ tăng. Lỗi OOM chỉ xuất hiện khi không còn key nào loại được (ví dụ `volatile-*` mà không có TTL, hoặc bộ nhớ chủ yếu là bộ đệm) [M1].
 
-**Nguyên nhân.** Mỗi lượt eviction chỉ có khoảng 500 µs ở mức `tenacity` mặc định (mục 2.1). Ghi vào nhanh hơn loại ra, hoặc mỗi key bị loại là một big key cần giải phóng lâu, thì không bao giờ xuống dưới ngưỡng. Thêm nữa, phần bộ nhớ không phải key (bộ đệm client, bảng băm đang rehash) không loại được.
+**Nguyên nhân.** Mỗi lượt eviction chỉ có khoảng 500 µs ở mức `tenacity` mặc định (mục 2.1). Ghi vào nhanh hơn loại ra, hoặc mỗi key bị loại là một big key cần giải phóng lâu, thì bộ nhớ ở trên ngưỡng kéo dài (ghi vẫn được nhận). Thêm nữa, phần bộ nhớ không phải key (bộ đệm client, bảng băm đang rehash) không loại được.
 
 **Phát hiện.** `current_eviction_exceeded_time` trong `INFO` [V1]; sự kiện `eviction-cycle`, `eviction-del` trong latency monitor.
 
@@ -426,7 +429,7 @@ Hạn chế của lần chạy này: vòng lặp nạp mất khoảng 18 giây, 
 > Nó loại key nhàn rỗi lâu nhất trong một mẫu nhỏ cộng pool ứng viên. [V1]
 
 > [!question]- "Đặt `maxmemory` thì bộ nhớ không bao giờ vượt"
-> Eviction chạy theo đợt có giới hạn thời gian; bộ đệm nhân bản và AOF không được tính; một lệnh ghi lớn có thể vượt xa giới hạn. [V1][V2]
+> Eviction chạy theo đợt có giới hạn thời gian và không từ chối ghi khi còn đang chạy; bộ đệm nhân bản và AOF không được tính; một lệnh ghi lớn có thể vượt xa giới hạn. [V1][V2]
 
 > [!question]- "`UNLINK` làm mọi việc xoá không còn chặn"
 > Chỉ với lệnh xoá chủ động. Hết hạn, eviction, ghi đè vẫn đồng bộ trừ khi bật các tham số `lazyfree-*`. [V3]
@@ -492,13 +495,14 @@ Hạn chế của lần chạy này: vòng lặp nạp mất khoảng 18 giây, 
 | Danh sách policy, `lrm` từ 8.6, `BLESS` từ 8.12; khi nào eviction chạy; bộ đệm nhân bản/AOF không tính và lý do, `mem_not_counted_for_evict`; LRU lấy mẫu, pool từ 3.0, 5 so với 10 mẫu; LFU Morris, bảng số lần truy cập theo `lfu-log-factor`; gợi ý chọn policy; `volatile-*` như `noeviction` khi không có TTL; công thức tỷ lệ trúng; `current_eviction_exceeded_time` | V1 |
 | `EVPOOL_SIZE 16`; 16 bit + 8 bit của LFU; công thức xác suất tăng và giảm theo `lfu_decay_time`; `evictionTimeLimitUs` (50 µs mỗi điểm tới 10); tiếp tục bằng timer; `dbAsyncDelete` khi `lazyfree-lazy-eviction`; lan truyền lệnh xoá; phần bộ nhớ bị loại khỏi phép tính | V2 |
 | Mặc định `maxmemory-samples 5`, `maxmemory-eviction-tenacity 10`, `lfu-log-factor 10`, `lfu-decay-time 1`, bộ đếm khởi đầu 5, các tham số `active-defrag-*`, `activedefrag no`, bốn tham số `lazyfree-lazy-*` = `no`, `replica-ignore-maxmemory yes`, `slowlog-log-slower-than 10000`, `slowlog-max-len 128`, `latency-monitor-threshold 0`, `client-output-buffer-limit`, `active-expire-effort 1`, `hz 10` | V3 |
-| Hết hạn chủ động 10 lần/giây, 20 key, quy tắc 25%, cảnh báo khi nhiều key hết hạn cùng lúc; swap và cách kiểm tra | V4 |
+| Hết hạn chủ động 10 lần/giây, 20 key, mốc 25% theo tài liệu (mã dùng 10%, xem M1), cảnh báo khi nhiều key hết hạn cùng lúc; swap và cách kiểm tra | V4 |
 | Cách bật latency monitor, danh sách sự kiện, chuỗi 160 mẫu, các lệnh `LATENCY` | V5 |
 | Giới hạn output buffer theo lớp và lý do lớp `normal` không giới hạn; trần query buffer 1 GB; `maxmemory-clients` và `CLIENT NO-EVICT`; `maxclients` 10 000 và file descriptor | V6 |
 | RSS không giảm sau khi xoá (ví dụ 5 GB/2 GB); allocator tái dùng; quy hoạch theo đỉnh; tỷ lệ fragmentation không đáng tin sau đỉnh | V7 |
 | Phiên bản hiện hành | V8, V9 |
 | Mọi số đo ở mục 1.2, 2, 3, 4, 5, 6.2 và thông báo lỗi `activedefrag` | Tôi chạy trực tiếp trên Redis 7.0.15 ngày 2026-12-23 |
-| ◇ Size class của jemalloc; ngân sách 25% mỗi chu kỳ hết hạn; mô tả cách active defrag chép cấp phát; hành vi `--bigkeys`/`--memkeys` (suy từ đầu ra); các cách xử lý hot key | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Slab của jemalloc; ngưỡng 10% và ngân sách 25% của hết hạn chủ động; điều kiện từ chối ghi khi eviction; active defrag cấp ô mới rồi chép (`defrag.c`); `--bigkeys` dùng lệnh đếm theo kiểu, `--memkeys` dùng `MEMORY USAGE` (`redis-cli.c`) | M1 và lab 2026-12-24 |
+| Các cách xử lý hot key | Đánh giá của tác giả bài, không trích nguồn |
 
 ### Danh mục nguồn
 
@@ -509,10 +513,11 @@ Hạn chế của lần chạy này: vòng lặp nạp mất khoảng 18 giây, 
 - **V5** — Redis docs, *Latency monitoring*: https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/
 - **V6** — Redis docs, *Redis client handling*: https://redis.io/docs/latest/develop/reference/clients/
 - **V7** — Redis docs, *Memory optimization*: https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/
+- **M1** — Mã nguồn Redis theo tag (`server.c`, `expire.c`, `evict.c`, `defrag.c`, `redis-cli.c`, `deps/jemalloc/doc/jemalloc.xml.in`): https://codeload.github.com/redis/redis/tar.gz/refs/tags/7.0.15 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.8.6 · https://codeload.github.com/redis/redis/tar.gz/refs/tags/8.12.2
 - **V8** — Redis docs, *Redis Open Source version management*: https://redis.io/docs/latest/operate/oss_and_stack/install/version-mgmt/
 - **V9** — Valkey releases: https://github.com/valkey-io/valkey/releases
 
-> Lưu ý trung thực: (1) **Active defrag chưa được chạy**: bản Redis trong sandbox từ chối bật nó. Mọi mô tả về cách nó hoạt động là theo chú thích `redis.conf` và kiến thức nền, không phải quan sát. (2) Thí nghiệm so sánh `maxmemory-samples` 5 với 10 của tôi **không kết luận được** (hai lượt loại số key khác nhau vì eviction chạy theo đợt), nên bài chỉ nêu điều chắc chắn quan sát được: không key vừa được chạm nào bị loại. (3) Thí nghiệm hết hạn đồng loạt có lỗi thiết kế đã nêu ở Lab 5; các con số ở mục 6.2 vẫn là số đo thật nhưng nên coi là minh hoạ định tính. (4) Trang eviction hiện hành không nêu giá trị khởi đầu 5 của bộ đếm LFU hay công thức tăng; hai chi tiết đó lấy từ `redis.conf` và `evict.c` nhánh 7.0. (5) Tài liệu latency nói hết hạn chủ động xoá "khoảng 200 key mỗi giây" trong điều kiện thường; lab cho thấy khi có rất nhiều key quá hạn, tốc độ thực tế cao hơn nhiều bậc (hơn 100 nghìn key mỗi giây) vì vòng lặp 25% chạy liên tục. Đây không phải mâu thuẫn mà là hai chế độ khác nhau của cùng thuật toán. (6) Số đo lấy trên máy ảo 2 vCPU; trên phần cứng thật các con số tuyệt đối sẽ khác.
+> Lưu ý trung thực: (1) Lab gốc trên gói Ubuntu không bật được active defrag; đợt rà 2026-12-24 chạy được nó trên bản dựng từ mã nguồn (mục 1.4), chưa đo ảnh hưởng tới độ trễ. (2) Thí nghiệm so sánh `maxmemory-samples` 5 với 10 của tôi **không kết luận được** (hai lượt loại số key khác nhau vì eviction chạy theo đợt), nên bài chỉ nêu điều chắc chắn quan sát được: không key vừa được chạm nào bị loại. (3) Thí nghiệm hết hạn đồng loạt có lỗi thiết kế đã nêu ở Lab 5; các con số ở mục 6.2 vẫn là số đo thật nhưng nên coi là minh hoạ định tính. (4) Trang eviction hiện hành không nêu giá trị khởi đầu 5 của bộ đếm LFU hay công thức tăng; hai chi tiết đó lấy từ `redis.conf` và `evict.c` nhánh 7.0. (5) Tài liệu latency nói hết hạn chủ động xoá "khoảng 200 key mỗi giây" trong điều kiện thường; lab cho thấy khi có rất nhiều key quá hạn, tốc độ thực tế cao hơn nhiều bậc (hơn 100 nghìn key mỗi giây) vì vòng lặp theo ngưỡng quá hạn chạy liên tục. Đây không phải mâu thuẫn mà là hai chế độ khác nhau của cùng thuật toán. (6) Số đo lấy trên máy ảo 2 vCPU; trên phần cứng thật các con số tuyệt đối sẽ khác.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

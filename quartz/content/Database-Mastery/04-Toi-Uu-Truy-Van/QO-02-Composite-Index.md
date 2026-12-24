@@ -87,7 +87,7 @@ WHERE status = 'NEW' AND created_at >= '2025-03-01' AND created_at < '2025-09-01
 
 Hai index **cùng kích thước** (30 MB ở PostgreSQL). Chênh nhau khoảng 75 lần về buffer chỉ do thứ tự. Khoảng thời gian càng rộng, khoảng cách càng lớn, đúng như ví dụ của Use The Index, Luke. [S5]
 
-Điểm cần cảnh giác: **plan text không tự tố cáo**. PostgreSQL in cả hai điều kiện trong `Index Cond` ở cả hai index. MySQL `EXPLAIN` in cùng `key_len = 55` và `Using where; Using index` ở cả hai; dấu vết chỉ nằm ở `rows` (2 523 so với 495 729) và `filtered` (100 so với 33,33). Muốn biết chắc, nhìn số entry **thật** đọc ra.
+Điểm cần cảnh giác: **plan text không tự tố cáo**. PostgreSQL in cả hai điều kiện trong `Index Cond` ở cả hai index. MySQL `EXPLAIN` in cùng `key_len = 55` và `Using where; Using index` ở cả hai; dấu vết chỉ nằm ở `rows` (2 523 so với 495 729) và `filtered` (100 so với 33,33; lần chạy lại khi rà soát ra 10, ước lượng này đổi theo thống kê). Muốn biết chắc, nhìn số entry **thật** đọc ra.
 
 ### 2.2 "Chọn lọc nhất đứng đầu" là quy tắc sai
 
@@ -147,7 +147,7 @@ SELECT * FROM q2 ORDER BY customer_id ASC, created_at DESC LIMIT 10;
 | `(customer_id, created_at DESC)` | Index Scan, không sort | index scan, không sort |
 | (câu `DESC, DESC` trên index thường) | Index Scan Backward | index scan (reverse) |
 
-PostgreSQL có lối giữa: `Incremental Sort` chỉ sắp trong từng nhóm `customer_id` đã tới theo thứ tự. MySQL trong lab rơi thẳng về sort toàn bảng. InnoDB hỗ trợ index giảm dần thật, với vài giới hạn: secondary index có cột `DESC` không dùng change buffer. [S8] PostgreSQL còn phải khớp cả vị trí `NULLS FIRST/LAST`: index mặc định là `ASC NULLS LAST`, nên `ORDER BY x DESC NULLS LAST` không khớp chiều ngược của nó. ◇
+PostgreSQL có lối giữa: `Incremental Sort` chỉ sắp trong từng nhóm `customer_id` đã tới theo thứ tự. MySQL trong lab rơi thẳng về sort toàn bảng. InnoDB hỗ trợ index giảm dần thật, với vài giới hạn: secondary index có cột `DESC` không dùng change buffer. [S8] PostgreSQL còn phải khớp cả vị trí `NULLS FIRST/LAST`: index mặc định là `ASC NULLS LAST`, nên `ORDER BY x DESC NULLS LAST` không khớp chiều ngược của nó ([indices.sgml](https://raw.githubusercontent.com/postgres/postgres/REL_18_1/doc/src/sgml/indices.sgml); trên 16.16 câu đó thành `Seq Scan` + `Sort`).
 
 ### 3.3 Sort theo cột khác sau một khoảng
 
@@ -221,11 +221,11 @@ Với bộ lọc tuỳ ý trên nhiều cột, không tồn tại một index ph
 
 **Nguyên nhân.** Mục 3.1: các đoạn sắp riêng.
 
-**Giới hạn.** PostgreSQL 16 và MySQL 8.0 trong lab không tự trộn các đoạn. PostgreSQL 17 cải thiện việc B-tree tìm một tập giá trị [S11], nhưng đó là chuyện tìm kiếm, không phải trộn thứ tự ◇.
+**Giới hạn.** PostgreSQL 16 và MySQL 8.0 trong lab không tự trộn các đoạn. PostgreSQL 17 cải thiện việc B-tree tìm một tập giá trị [S11], nhưng đó là chuyện tìm kiếm: một lượt quét vẫn trả theo thứ tự khoá `(status, created_at)`, không trộn theo `created_at` (chưa chạy 17).
 
 **Phát hiện.** Node `Sort` dưới `Limit` với `rows` đầu vào lớn hơn `LIMIT` nhiều bậc.
 
-**Xử lý.** `UNION ALL` từng nhánh; hoặc đổi mô hình khoá: partial index `(created_at) WHERE status IN ('NEW','PAID')` cho PostgreSQL (một đoạn duy nhất, đã sắp) ◇ chưa đo; MySQL không có partial index, dùng generated column `is_open` rồi index `(is_open, created_at)`.
+**Xử lý.** `UNION ALL` từng nhánh; hoặc đổi mô hình khoá: partial index `(created_at) WHERE status IN ('NEW','PAID')` cho PostgreSQL (một đoạn duy nhất, đã sắp; trên 16.16 là `Index Scan Backward`, 9 buffer, không `Sort`); MySQL không có partial index, dùng generated column `is_open` rồi index `(is_open, created_at)` (8.0.46: `Index lookup` quét ngược, không sort).
 
 > [!question]- Tự kiểm: vì sao partial index trên giải được mà index `(status, created_at)` thì không?
 > Partial index không có `status` trong khoá: mọi hàng đang mở nằm chung một danh sách sắp theo `created_at`.
@@ -236,9 +236,9 @@ Với bộ lọc tuỳ ý trên nhiều cột, không tồn tại một index ph
 
 **Nguyên nhân.** Index được thêm theo từng sự cố, không ai gộp.
 
-**Phát hiện.** PostgreSQL: `pg_stat_user_indexes.idx_scan = 0` (nhớ kiểm cả replica, mỗi node đếm riêng) ◇. MySQL: `sys.schema_redundant_indexes`, `sys.schema_unused_indexes` ◇.
+**Phát hiện.** PostgreSQL: `pg_stat_user_indexes.idx_scan = 0` (nhớ kiểm cả replica, mỗi node đếm riêng: thử 3 lượt quét trên standby, `idx_scan` ở primary vẫn 0). MySQL: `sys.schema_redundant_indexes`, `sys.schema_unused_indexes`.
 
-**Xử lý.** Xoá `(a)` khi đã có `(a, b)`, trừ khi `(a)` là unique/constraint hoặc đường nóng cần index nhỏ. MySQL cho đặt index `INVISIBLE` để thử trước khi xoá ◇. Lưu ý InnoDB nối khoá chính vào cuối mỗi secondary index, nên `(a)` thực chất đã sắp theo `(a, pk)`; bỏ nó để giữ `(a, b)` thì `WHERE a=? ORDER BY pk` mất thứ tự.
+**Xử lý.** Xoá `(a)` khi đã có `(a, b)`, trừ khi `(a)` là unique/constraint hoặc đường nóng cần index nhỏ. MySQL cho đặt index `INVISIBLE` để thử trước khi xoá. Lưu ý InnoDB nối khoá chính vào cuối mỗi secondary index, nên `(a)` thực chất đã sắp theo `(a, pk)`; bỏ nó để giữ `(a, b)` thì `WHERE a=? ORDER BY pk` mất thứ tự.
 
 > [!question]- Hiểu lầm: "Index trùng tiền tố thì vô hại vì optimizer tự chọn cái tốt"
 > Đọc thì có thể vô hại; ghi và bộ nhớ thì trả đủ, và thêm ứng viên còn tăng cơ hội chọn nhầm (6.4).
@@ -373,7 +373,7 @@ ROLLBACK;
 - **S11** https://www.postgresql.org/docs/release/17.0/
 - **S12** https://dev.mysql.com/doc/refman/8.4/en/switchable-optimizations.html
 
-> Lưu ý trung thực: (1) Chưa chạy PostgreSQL 17–19 hay MySQL 8.4/9.x; kết quả chọn plan ở 6.4 có thể khác theo bản và theo cấu hình cost. (2) ◇ chưa kiểm chứng trong đợt này: quy tắc `NULLS FIRST/LAST`; `pg_stat_user_indexes` trên replica; các view `sys.schema_*_indexes`; invisible index; partial index ở 6.2 chưa đo. (3) Thời gian đo một lần, chênh giữa cache nóng và nguội thấy rõ ở 6.4 (199 ms so với 65 ms).
+> Lưu ý trung thực: (1) Chưa chạy PostgreSQL 17–19 hay MySQL 8.4/9.x; kết quả chọn plan ở 6.4 có thể khác theo bản và theo cấu hình cost. (2) Quy tắc `NULLS`, bộ đếm trên replica, view `sys.schema_*_indexes`, invisible index và partial index ở 6.2 đã chạy thử khi rà soát. (3) Thời gian đo một lần, chênh giữa cache nóng và nguội thấy rõ ở 6.4 (199 ms so với 65 ms).
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery
