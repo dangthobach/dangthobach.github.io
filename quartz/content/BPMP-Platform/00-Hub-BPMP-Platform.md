@@ -37,6 +37,7 @@ flowchart TB
         A08["08 Workflow runtime"]
         A09["09 Giao tiếp giữa các service"]
         A10["10 Bảo mật từ ngoài vào trong"]
+        A13["13 Authorization chuyên sâu"]
     end
     subgraph G5["Nhóm 5: Chịu tải và vận hành"]
         A11["11 Scale và cao tải"]
@@ -47,6 +48,7 @@ flowchart TB
     A06 --> A07
     A05 --> A11
     A10 --> A09
+    A10 --> A13
 ```
 
 ## Danh sách bài
@@ -65,12 +67,13 @@ flowchart TB
 | 10 | [[BPMP-Platform/10-Bao-Mat-Tu-Ngoai-Vao-Trong\|Bảo mật từ ngoài vào trong]] | Trình duyệt, cổng vào, mTLS nội bộ, phân quyền ba lớp, mã hoá dữ liệu, crypto-shredding. |
 | 11 | [[BPMP-Platform/11-Scale-Va-Cao-Tai\|Scale và cao tải]] | Các tầng chặn tải, số đo thật, cách mở rộng tầng stateless và tầng engine. |
 | 12 | [[BPMP-Platform/12-Van-Hanh-Quan-Sat-Khoi-Phuc\|Vận hành, quan sát, khôi phục]] | Đo gì, cảnh báo gì, hỏng gì thì hệ thống phản ứng ra sao, backup và nâng cấp. |
+| 13 | [[BPMP-Platform/13-Authorization-Tu-Token-Den-Task\|Authorization chuyên sâu: từ token tới từng tác vụ]] | Phiên và actor proof sinh ra thế nào, vì sao không có refresh token, capability ở frontend, RBAC/ABAC/TBAC, đổi quyền lan truyền ra sao, edge case. |
 
 ## Lộ trình đọc
 
 - **Người mới:** 01 → 02 → 04 → 09.
 - **Người làm engine/lưu trữ:** 04 → 05 → 06 → 07 → 11.
-- **Người làm bảo mật/tích hợp:** 01 → 10 → 09 → 08.
+- **Người làm bảo mật/tích hợp:** 01 → 10 → 13 → 09 → 08.
 - **Người vận hành:** 05 → 07 → 11 → 12.
 
 ## Quy ước dùng trong series
@@ -131,4 +134,4 @@ flowchart TB
 
 ## Nhật ký
 
-- 2026-12-24 — Viết lại toàn bộ series (12 bài + hub) theo hiện trạng `main 1d6442b2`. Xoá ba bài cũ đã lỗi thời.
+- 2026-12-24 — Viết lại toàn bộ series (13 bài + hub) theo hiện trạng `main 1d6442b2`. Xoá ba bài cũ đã lỗi thời.

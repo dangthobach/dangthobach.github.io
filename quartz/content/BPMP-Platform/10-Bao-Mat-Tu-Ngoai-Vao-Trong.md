@@ -12,7 +12,7 @@ order: 10
 
 # 10 — Bảo mật từ ngoài vào trong
 
-> Thuộc series [[BPMP-Platform/00-Hub-BPMP-Platform|BPMP Platform]]. Bài trước: [[BPMP-Platform/09-Giao-Tiep-Giua-Cac-Service|09]]. Bài kế: [[BPMP-Platform/11-Scale-Va-Cao-Tai|11]].
+> Thuộc series [[BPMP-Platform/00-Hub-BPMP-Platform|BPMP Platform]]. Bài trước: [[BPMP-Platform/09-Giao-Tiep-Giua-Cac-Service|09]]. Bài kế: [[BPMP-Platform/11-Scale-Va-Cao-Tai|11]]. Đi sâu vào luồng token, capability và phân quyền theo tác vụ: [[BPMP-Platform/13-Authorization-Tu-Token-Den-Task|13]].
 
 ## Câu hỏi mở đầu
 
@@ -224,7 +224,7 @@ Dòng cuối là điều làm cho hai đường (kiểm điểm và SQL) không 
 
 ### 4.6 Thu hồi
 
-- `effective_epoch = max(epoch chính sách của tenant, epoch của người dùng)`. Sửa một vai trò chỉ nâng một dòng của tenant, không phải N dòng người dùng.
+- Hai bộ đếm: epoch chính sách của tenant và epoch của từng người dùng. Sửa một vai trò chỉ nâng một dòng của tenant, không phải N dòng người dùng. Proof mang **cả hai** và mỗi cái được so với sàn của riêng tầng đó; gộp bằng `max` để một epoch tenant cao che mất epoch người dùng đã cũ. Chi tiết và dòng thời gian ở [[BPMP-Platform/13-Authorization-Tu-Token-Den-Task]].
 - Proof mang `revoke_epoch`; nơi đánh giá từ chối proof có epoch thấp hơn sàn hiện tại. Mục tiêu: hiệu lực dưới 5 giây; cache bundle ở PDP có TTL 2 giây và bị vô hiệu ngay sau commit.
 - Engine và projection chỉ nhận bundle có chữ ký đúng, sequence không lùi, epoch không lùi.
 - **Bản ghi thu hồi hỏng** ở projection → dựng một rào bền chặn **mọi** truy vấn, ghi sự cố bất biến, đưa metadata vào DLQ; người vận hành gỡ rào sau khi đối chiếu hash.
