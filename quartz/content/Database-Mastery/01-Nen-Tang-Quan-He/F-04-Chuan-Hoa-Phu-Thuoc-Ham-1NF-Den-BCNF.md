@@ -150,12 +150,14 @@ Database không báo lỗi nào: ràng buộc duy nhất nó biết là primary 
 | Tổng hợp 3NF | Luôn | Luôn | Đa thức [S3] |
 | Phân rã BCNF | Luôn | Không bảo đảm | Tệ nhất cấp mũ; có biến thể đa thức nhưng dễ tách quá tay [S3] |
 
-### 3.1 Thuật toán tổng hợp 3NF (Bernstein [S5])
+### 3.1 Thuật toán tổng hợp 3NF (dạng giáo trình [S3], gốc từ Bernstein [S5])
 
 1. Lấy canonical cover.
 2. Mỗi phụ thuộc `X → Y` tạo mảnh `X ∪ Y`, trừ khi đã có mảnh chứa nó.
 3. Nếu chưa mảnh nào chứa candidate key, thêm một mảnh gồm một key.
 4. Bỏ mảnh bị mảnh khác chứa [S3].
+
+Bài báo năm 1976 của Bernstein [S5] không có bước 3 và không bàn về lossless join; bước này là phần bổ sung ở dạng giáo trình để bảo đảm lossless.
 
 ◇ Bước 3 là chỗ người thiết kế tay hay quên: đó chính là bảng "nối", như `order_line`.
 
@@ -237,13 +239,16 @@ insert into studies2 values ('An','OS','Minh'); -- ERROR: FK (teacher, course)
 Mọi cột đều thuộc key nên bảng **đã ở BCNF**, vẫn lỗi:
 
 ```sql
+create table esl(emp text, skill text, lang text);
+insert into esl select 'An', s, l
+  from unnest(array['java','go','sql']) s, unnest(array['en','vi']) l;
 delete from esl where skill='go' and lang='en';
 select count(*) from (                        -- 1: một tổ hợp bị thiếu
   select a.emp,a.skill,b.lang from esl a join esl b using(emp)
   except select emp,skill,lang from esl) x;
 ```
 
-Bây giờ bảng ngụ ý An dùng Go bằng tiếng Việt mà không bằng tiếng Anh, một điều vô nghĩa. **Cơ chế** ◇: phụ thuộc đa trị `emp ↠ skill` đòi mọi tổ hợp; không ràng buộc khai báo thông thường nào ép được. **Xử lý:** tách `(emp, skill)` và `(emp, lang)`.
+Bây giờ bảng ngụ ý An dùng Go bằng tiếng Việt mà không bằng tiếng Anh, một điều vô nghĩa. **Cơ chế:** phụ thuộc đa trị `emp ↠ skill` đòi mọi tổ hợp [S3]; ◇ không ràng buộc khai báo thông thường nào ép được. **Xử lý:** tách `(emp, skill)` và `(emp, lang)`.
 
 **5NF** xử lý trường hợp có quy tắc vòng: đại lý bán sản phẩm và đại diện hãng làm ra nó thì bán sản phẩm đó cho hãng ấy. Khi quy tắc **đúng**, cần đủ ba bảng hai cột; hai bảng là không đủ vì suy ra sự kiện sai [S2]. Khi quy tắc **không** đúng, tách ba là mất thông tin. Quyết định nằm ở nghiệp vụ.
 
@@ -363,7 +368,7 @@ Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24
 | S2 | 1NF–3NF, 4NF, 5NF và ví dụ; đánh đổi ghi/đọc (W. Kent) | https://www.bkent.net/Doc/simple5.htm |
 | S3 | Tiên đề Armstrong; bao đóng; canonical cover; 3NF/BCNF; lossless; bảo toàn phụ thuộc; độ phức tạp; tổng hợp 3NF (slide CS480, UIC) | https://www.cs.uic.edu/~bglavic/cs480/2025-spring/pdfs/slides/ch06-db-design-handout.pdf |
 | S4 | Extended statistics `dependencies`, giới hạn; `mcv` | https://www.postgresql.org/docs/19/planner-stats.html |
-| S5 | Thuật toán tổng hợp 3NF của Bernstein (1976) | https://www.comp.nus.edu.sg/~lingtw/papers/bernstein.pdf |
+| S5 | Thuật toán tổng hợp 3NF gốc của Bernstein (1976), chưa gồm bước thêm key | https://www.comp.nus.edu.sg/~lingtw/papers/bernstein.pdf |
 | S6 | `count(distinct)` và aggregate bỏ qua NULL | https://www.postgresql.org/docs/19/functions-aggregate.html |
 | Lab | Kết quả lab SQL và Python | Tự chạy: PostgreSQL 16.16 (gói Ubuntu) và Python 3, 2026-12-24 |
 | ◇ | Các chỗ đánh dấu ◇ trong bài | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |

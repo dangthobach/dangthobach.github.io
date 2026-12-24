@@ -74,7 +74,7 @@ Cách làm dùng được: viết nghiệp vụ thành **câu sự kiện**, r�
 
 Hai con số trả lời hai câu khác nhau. **Cardinality** là số tối đa (1 hay N). **Participation** là số tối thiểu: 0 (tuỳ chọn) hay 1 (bắt buộc). Cặp `0..1` nghĩa là tối thiểu 0, tối đa 1 [S7].
 
-Cái bẫy là **đặt con số ở đầu nào** ◇:
+Cái bẫy là **đặt con số ở đầu nào** [S13]:
 
 | Kiểu | Con số cạnh thực thể E nói gì |
 |---|---|
@@ -194,8 +194,8 @@ update offering set ver=ver+1 where offering_id=p;
 
 **Giới hạn còn lại.**
 - `TRUNCATE` không kích hoạt trigger `ON DELETE` [S12]. Lab: `truncate teaching` để lại 1 lớp và 0 giảng viên, không lỗi.
-- Trigger chạy theo từng hàng: nạp 10.000 dòng là 10.000 lần kiểm; cách (b) còn sinh phiên bản hàng cha mỗi lần ◇.
-- Thêm trigger vào bảng đã có dữ liệu không kiểm dữ liệu cũ ◇.
+- Trigger chạy theo từng hàng: nạp 10.000 lớp, hoặc xoá/sửa 10.000 dòng `teaching`, là 10.000 lần kiểm (chèn vào `teaching` không kích hoạt trigger nào ở trên). Cách (b) còn sinh một phiên bản hàng cha mỗi lần kiểm: lab xoá 10.000 dòng của cùng một lớp làm `ver` tăng thêm 10.000.
+- Thêm trigger vào bảng đã có dữ liệu không kiểm dữ liệu cũ (lab: hàng vi phạm có sẵn vẫn nằm yên).
 - Ứng dụng phải xử lý lỗi nổ ở commit và retry `40001`.
 
 **Phát hiện.** Truy vấn đối soát, nên chạy định kỳ dù đã có trigger:
@@ -366,7 +366,7 @@ Cùng loại lỗi: `UNIQUE(student, offering)` ngầm tuyên bố "không bao g
 7. Ánh xạ theo bảng ở mục 2; lập **danh sách ràng buộc rơi mất**, mỗi dòng ghi nơi ép (trigger, transaction của ứng dụng, đối soát).
 8. Rồi mới chuẩn hoá để kiểm chéo (F-04) và tối ưu vật lý.
 
-Về ORM ◇: `@ManyToMany` che mất bảng nối. Ngay khi quan hệ có thuộc tính, trạng thái hoặc luật riêng, hãy map nó thành entity của chính nó.
+Về ORM: `@ManyToMany` che mất bảng nối. Ngay khi quan hệ có thuộc tính, trạng thái hoặc luật riêng, hãy map nó thành entity của chính nó; hướng dẫn Hibernate còn khuyên làm vậy ngay từ đầu cho gần như mọi quan hệ N-N [S14].
 
 ---
 
@@ -407,7 +407,7 @@ Về ORM ◇: `@ManyToMany` che mất bảng nối. Ngay khi quan hệ có thu�
 > `READ COMMITTED` (và `SERIALIZABLE` vì SSI), sai ở `REPEATABLE READ`.
 
 > [!question]- Câu 6. Vì sao không dùng `FOR UPDATE` thay `FOR NO KEY UPDATE`?
-> `FOR UPDATE` còn xung đột với `FOR KEY SHARE` [S6], tức chặn cả những giao dịch đang chèn hàng con có FK tới lớp đó ◇. `FOR NO KEY UPDATE` tự xung đột với chính nó, đủ để tuần tự hoá các phép kiểm.
+> `FOR UPDATE` còn xung đột với `FOR KEY SHARE` [S6], tức chặn cả những giao dịch đang chèn hàng con có FK tới lớp đó (lab 16.16: `INSERT` con hết `lock_timeout`, còn với `FOR NO KEY UPDATE` thì chạy được). `FOR NO KEY UPDATE` tự xung đột với chính nó, đủ để tuần tự hoá các phép kiểm.
 
 ---
 
@@ -450,6 +450,8 @@ Về ORM ◇: `@ManyToMany` che mất bảng nối. Ngay khi quan hệ có thu�
 | Snapshot theo isolation; lỗi serialize khi hàng bị sửa, không phải chỉ khoá | S10 |
 | Hàm `VOLATILE` lấy snapshot mới cho mỗi query | S11 |
 | `TRUNCATE` không kích hoạt `ON DELETE` | S12 |
+| Look-across và look-here (`(min,max)`) | S13 |
+| Entity trung gian thay cho `@ManyToMany` | S14 |
 | Kết quả mọi lab SQL | Tự chạy trên 16.16, 2026-12-24 |
 
 - **S1** — P. Chen, *The Entity-Relationship Model: Toward a Unified View of Data*, TODS 1976: https://www.comp.nus.edu.sg/~lingtw/papers/tods76.chen.pdf
@@ -464,8 +466,10 @@ Về ORM ◇: `@ManyToMany` che mất bảng nối. Ngay khi quan hệ có thu�
 - **S10** — https://www.postgresql.org/docs/16/transaction-iso.html
 - **S11** — https://www.postgresql.org/docs/16/xfunc-volatility.html
 - **S12** — https://www.postgresql.org/docs/16/sql-truncate.html
+- **S13** — Tổng hợp ký pháp, môn CS3200, Northeastern University: https://northeastern-datalab.github.io/cs3200/fa22s3/download/cs3200-Notation-Overview.pdf
+- **S14** — https://docs.hibernate.org/stable/orm/introduction/html_single/
 
-> Lưu ý trung thực: (1) ◇ cách phân loại look-across/look-here; chi phí phiên bản hàng và nạp lô của trigger; dữ liệu cũ không được kiểm khi thêm trigger; `FOR UPDATE` chặn chèn con qua FK; hành vi `@ManyToMany`. Đây là kiến thức nền chưa đối chiếu nguồn trong lần viết này. (2) S7 là ghi chú môn học, không phải sách gốc. (3) SQL Oracle chưa được chạy. (4) Lab đồng thời dùng `pg_sleep` để ép chồng thời gian, mỗi ô trong bảng chạy một lần. (5) Lab chưa chạy trên PostgreSQL 18 hay 19.
+> Lưu ý trung thực: (1) Phân loại look-across/look-here dựa trên tài liệu môn học (S13). (2) S7 là ghi chú môn học, không phải sách gốc. (3) SQL Oracle chưa được chạy. (4) Lab đồng thời dùng `pg_sleep` để ép chồng thời gian, mỗi ô trong bảng chạy một lần. (5) Lab chưa chạy trên PostgreSQL 18 hay 19.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

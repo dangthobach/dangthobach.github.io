@@ -54,7 +54,7 @@ aliases: [Giao dịch phân tán, Two-phase commit, 2PC, Three-phase commit, Per
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-24)
 > PostgreSQL: tài liệu "current" (19) [PG]; lab trên **16.16**. MySQL: tài liệu 8.4 [XA]. Percolator (OSDI 2010) [PC], Calvin (SIGMOD 2012) [CV], Spanner (OSDI 2012) [SP], Gray và Lamport về Paxos Commit [GL]: mô tả hệ thống tại thời điểm công bố.
 
-Một giao dịch cục bộ nguyên tử nhờ **một** bản ghi commit trong **một** log. Khi có hai log, không tồn tại thao tác "ghi cả hai cùng lúc": tiến trình có thể chết giữa hai lần commit, hoặc lần commit thứ hai bị từ chối (vi phạm ràng buộc, serialization failure, mạng đứt). `@Transactional` chạy trên hai datasource không có XA cũng chỉ là hai commit nối tiếp. ◇
+Một giao dịch cục bộ nguyên tử nhờ **một** bản ghi commit trong **một** log. Khi có hai log, không tồn tại thao tác "ghi cả hai cùng lúc": tiến trình có thể chết giữa hai lần commit, hoặc lần commit thứ hai bị từ chối (vi phạm ràng buộc, serialization failure, mạng đứt). `@Transactional` không có XA còn yếu hơn thế: nó dùng **một** transaction manager, và `DataSourceTransactionManager` chỉ gắn connection của đúng datasource của nó vào giao dịch [SPR]. Lệnh ghi sang datasource thứ hai không thuộc giao dịch đó; với pool để autocommit mặc định, nó commit ngay từng câu và **không** rollback theo khi phương thức ném lỗi.
 
 Cần phân biệt: **atomic commit** (mọi bên cùng quyết định) khác **isolation** (người ngoài không thấy trạng thái dở). 2PC cho cái thứ nhất; isolation toàn cục cần thêm cơ chế khoá hoặc timestamp chung.
 
@@ -129,7 +129,7 @@ XA là chuẩn giao diện giữa **transaction manager** (TM) và **resource ma
 
 Trong PostgreSQL, lệnh tương ứng là `PREPARE TRANSACTION`, `COMMIT PREPARED`, `ROLLBACK PREPARED`. Tài liệu nói thẳng: trừ khi bạn đang viết transaction manager, có lẽ không nên dùng. `max_prepared_transactions` mặc định **0** (tắt); trên standby phải đặt bằng hoặc lớn hơn primary. [PG] [CF] `postgres_fdw` **không** prepare giao dịch từ xa cho 2PC, nên ghi qua nhiều foreign server không nguyên tử. [FD]
 
-Với Java/Jakarta, XA đi qua JTA và một TM (ví dụ Narayana, Atomikos). Điều phải kiểm tra trước khi dùng: TM lưu log ở đâu, log có sống qua việc pod bị thay không, và ai phục hồi branch mồ côi. ◇
+Với Java/Jakarta, XA đi qua JTA và một TM (ví dụ Narayana, Atomikos). Điều phải kiểm tra trước khi dùng: TM lưu log ở đâu, log có sống qua việc pod bị thay không, và ai phục hồi branch mồ côi (khuyến nghị của tôi).
 
 ---
 
@@ -139,11 +139,11 @@ Saga là một giao dịch dài viết thành chuỗi giao dịch ngắn có th�
 
 ![[Database-Mastery/assets/dbm-l1-14-saga.svg]]
 
-Hai kiểu điều phối ◇: *orchestration* (một bộ điều phối ghi trạng thái từng bước) và *choreography* (các service phản ứng theo sự kiện). Với cả hai, bước nào cũng phải **idempotent** vì sẽ được thử lại.
+Hai kiểu điều phối [MS]: *orchestration* (một bộ điều phối ra lệnh cho từng participant) và *choreography* (các service phản ứng theo sự kiện của nhau). Với cả hai, bước nào cũng phải **idempotent** vì sẽ được thử lại.
 
 Bù đắp việc thiếu isolation ◇: cờ trạng thái `PENDING` để người khác biết dữ liệu chưa chốt; thao tác giao hoán; đọc lại và kiểm tra trước khi ghi; sắp bước khó bù nhất xuống cuối.
 
-**Outbox** giải một bài toán hẹp hơn: "ghi database và phát sự kiện". Ghi sự kiện vào bảng outbox trong **cùng giao dịch cục bộ**, rồi một tiến trình đọc và phát đi ít nhất một lần; bên nhận khử trùng lặp. ◇
+**Outbox** giải một bài toán hẹp hơn: "ghi database và phát sự kiện". Ghi sự kiện vào bảng outbox trong **cùng giao dịch cục bộ**, rồi một tiến trình đọc và phát đi ít nhất một lần; bên nhận phải idempotent, ví dụ khử trùng lặp theo mã sự kiện. [OB]
 
 ---
 
@@ -196,7 +196,7 @@ Lệnh bù có thể lỗi (đích đang sập) hoặc, qua hàng đợi, tới 
 
 ### 7.6 Deadlock phân tán
 
-T1 giữ khoá ở shard A chờ B; T2 giữ ở B chờ A. Bộ phát hiện deadlock của từng database chỉ thấy đồ thị chờ cục bộ. Percolator không có bộ phát hiện toàn cục nên xung đột kéo dài [PC]. Cách thường gặp ◇: lock timeout; truy cập tài nguyên theo một thứ tự cố định; hoặc wound-wait theo timestamp. Calvin tránh bằng cách xin khoá theo thứ tự toàn cục [CV].
+T1 giữ khoá ở shard A chờ B; T2 giữ ở B chờ A. Bộ phát hiện deadlock của từng database chỉ thấy đồ thị chờ cục bộ. Percolator không có bộ phát hiện toàn cục nên xung đột kéo dài [PC]. Bản thân Percolator abort ngay khi prewrite gặp lock của giao dịch khác [PC], nên không tạo vòng chờ; cái giá của nó là abort và lock bỏ rơi. Với hệ có chờ khoá, cách thường gặp ◇: lock timeout; truy cập tài nguyên theo một thứ tự cố định; hoặc wound-wait theo timestamp (Spanner dùng wound-wait cho các lần đọc trong giao dịch đọc–ghi [SP]). Calvin tránh bằng cách xin khoá theo thứ tự toàn cục [CV].
 
 ---
 
@@ -308,8 +308,11 @@ Hai quan sát phụ: giao dịch đã dùng bảng tạm bị từ chối với 
 - **PC** — Peng & Dabek, *Percolator*, OSDI 2010: https://www.cs.princeton.edu/courses/archive/fall10/cos597B/papers/percolator-osdi10.pdf
 - **CV** — Thomson et al., *Calvin*, SIGMOD 2012: https://www.cs.princeton.edu/courses/archive/fall19/cos418/papers/calvin.pdf
 - **SG** — Garcia-Molina & Salem, *Sagas* (bản tóm tắt báo cáo kỹ thuật): https://www.cs.princeton.edu/research/techreps/598
+- **SPR** — Spring Framework, `DataSourceTransactionManager.java`: https://raw.githubusercontent.com/spring-projects/spring-framework/main/spring-jdbc/src/main/java/org/springframework/jdbc/datasource/DataSourceTransactionManager.java
+- **MS** — C. Richardson, *Saga pattern*: https://microservices.io/patterns/data/saga.html
+- **OB** — C. Richardson, *Transactional outbox*: https://microservices.io/patterns/data/transactional-outbox.html
 
-> Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn: `@Transactional` trên hai datasource; JTA và các TM cụ thể; orchestration và choreography; các biện pháp bù isolation; outbox; lệnh bù đến trước; các cách xử lý deadlock phân tán. (2) Với *Sagas* tôi chỉ đọc phần tóm tắt, không đọc toàn văn bài SIGMOD 1987. (3) Phần 3PC dựa trên Wikipedia, không phải bài gốc của Skeen. (4) Phần lý giải vì sao participant không tự quyết và bảng kịch bản lỗi là trình bày lại kiến thức chuẩn về 2PC, chỉ có ý "chặn khi TM hỏng" được dẫn nguồn. (5) Lab không dùng TM thật và không thử XA của MySQL.
+> Lưu ý trung thực: (1) Điểm ◇ còn lại chưa đối chiếu nguồn: các biện pháp bù isolation; lệnh bù đến trước; lock timeout và thứ tự cố định để tránh deadlock phân tán. Phần `@Transactional` dựa trên mã nguồn Spring, tôi không chạy thử với hai datasource. (2) Với *Sagas* tôi chỉ đọc phần tóm tắt, không đọc toàn văn bài SIGMOD 1987. (3) Phần 3PC dựa trên Wikipedia, không phải bài gốc của Skeen. (4) Phần lý giải vì sao participant không tự quyết và bảng kịch bản lỗi là trình bày lại kiến thức chuẩn về 2PC, chỉ có ý "chặn khi TM hỏng" được dẫn nguồn. (5) Lab không dùng TM thật và không thử XA của MySQL.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

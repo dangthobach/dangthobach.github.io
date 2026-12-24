@@ -4,7 +4,7 @@ domain: database
 status: active
 created: 2026-12-23
 updated: 2026-12-24
-source_checked: 2026-12-23
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 30 min
 tags: [database, database-mastery, data-modeling, temporal, bitemporal, soft-delete, audit, postgresql, learning]
@@ -114,10 +114,15 @@ Mỗi row phủ một hình chữ nhật trên mặt phẳng (valid × transacti
 
 ```sql
 CREATE TABLE salary_h (
-  emp int, valid_at daterange, tx_at tstzrange, amount int,
+  emp      int       NOT NULL,
+  valid_at daterange NOT NULL CHECK (NOT isempty(valid_at)),
+  tx_at    tstzrange NOT NULL CHECK (NOT isempty(tx_at)),
+  amount   int       NOT NULL,
   EXCLUDE USING gist (emp WITH =, valid_at WITH &&, tx_at WITH &&)
 );
 ```
+
+Các `NOT NULL` và `isempty` là bắt buộc: khoảng NULL hoặc rỗng không giao với gì nên lọt qua exclusion constraint.
 
 Sự kiện: ngày 05/01 ghi "lương 1000 từ 01/01". Ngày 10/03 phát hiện lương đã tăng lên 1200 **từ 01/02**. Không sửa row cũ; ta **đóng** `tx_at` của nó tại 10/03 và thêm hai row mới:
 
@@ -157,9 +162,9 @@ CREATE UNIQUE INDEX account_email_live ON account(email) WHERE deleted_at IS NUL
 
 Kèm một bẫy mà lab cho thấy rõ: `ON CONFLICT (email) DO NOTHING` **lỗi** với *no unique or exclusion constraint matching*; phải lặp lại điều kiện, `ON CONFLICT (email) WHERE deleted_at IS NULL`. ORM sinh SQL thiếu mệnh đề này sẽ hỏng ở runtime.
 
-**Foreign key.** FK chỉ kiểm tra row **tồn tại**, không biết nó đã "xoá". Lab: tạo `ticket` trỏ tới account đã soft delete, database chấp nhận. Muốn chặn phải dùng trigger (và khoá row cha bằng `FOR KEY SHARE`/`FOR SHARE` để không đua với lệnh soft delete), hoặc chuyển row sang bảng archive để FK thật làm việc.
+**Foreign key.** FK chỉ kiểm tra row **tồn tại**, không biết nó đã "xoá". Lab: tạo `ticket` trỏ tới account đã soft delete, database chấp nhận. Muốn chặn phải dùng trigger, và khoá row cha bằng **`FOR SHARE`** để không đua với lệnh soft delete. `FOR KEY SHARE` **không đủ**: `UPDATE deleted_at` không đổi cột khoá nên chỉ lấy `FOR NO KEY UPDATE`, tương thích với `FOR KEY SHARE` [S9] (lab 16.16: giữ `FOR KEY SHARE` thì soft delete vẫn commit xen giữa; giữ `FOR SHARE` thì nó phải chờ). Ngoài ra, phía soft delete cũng phải kiểm row con nếu không cho phép xoá khi còn con. Cách khác là chuyển row sang bảng archive để FK thật làm việc.
 
-**Unique trên cột nullable** ◇: ý định "`UNIQUE(email, deleted_at)`" không hoạt động vì NULL mặc định không bằng NULL, nên hai row sống cùng email đều lọt (PostgreSQL 15+ có `NULLS NOT DISTINCT`, nhưng partial index diễn đạt ý định rõ hơn).
+**Unique trên cột nullable**: ý định "`UNIQUE(email, deleted_at)`" không hoạt động vì NULL mặc định không bằng NULL, nên hai row sống cùng email đều lọt (PostgreSQL 15+ có `NULLS NOT DISTINCT` [S10], nhưng partial index diễn đạt ý định rõ hơn).
 
 **Truy vấn.** Mọi join, mọi báo cáo phải lọc. Quên một chỗ là rò dữ liệu đã xoá. Có thể ép bằng view hoặc row-level security; filter của ORM không bảo vệ native query.
 
@@ -204,12 +209,12 @@ CREATE TABLE audit (
 
 **Lab (đã chạy, PostgreSQL 16.16).** Phiên A: `BEGIN; INSERT; SELECT pg_sleep(2); COMMIT`. Trong lúc đó phiên B ghi lại mốc `C = clock_timestamp()` và đếm `at <= C`: **0**. Sau khi A commit, đếm lại cùng mốc C: **1**.
 
-**Cách hệ thống xử lý và giới hạn.** `clock_timestamp()` cho thời điểm thật lúc gọi [S3] nhưng vẫn là lúc **ghi**, không phải lúc commit, nên cửa sổ chỉ hẹp lại. `bigserial` cũng không giúp: số được cấp trước commit, row id 101 có thể hiện ra trước id 100. ◇ `track_commit_timestamp` cho biết thời điểm commit theo xid, và logical decoding phát thay đổi theo thứ tự commit.
+**Cách hệ thống xử lý và giới hạn.** `clock_timestamp()` cho thời điểm thật lúc gọi [S3] nhưng vẫn là lúc **ghi**, không phải lúc commit, nên cửa sổ chỉ hẹp lại. `bigserial` cũng không giúp: số được cấp trước commit, row id 101 có thể hiện ra trước id 100. `track_commit_timestamp` (mặc định tắt) ghi lại thời điểm commit của transaction [S11], và logical decoding giải mã các transaction đồng thời theo thứ tự commit [S12].
 
 **Phát hiện/đo.** Theo dõi transaction dài nhất (`now() - xact_start` trong `pg_stat_activity`): đó là độ rộng cửa sổ sai.
 
 **Xử lý thực tế.**
-- Báo cáo as-of: chỉ cho phép mốc `T < min(xact_start)` của các transaction ghi đang mở (một "watermark"), hoặc chốt sổ theo lô.
+- Báo cáo as-of: chỉ cho phép mốc `T < min(xact_start)` của **mọi** transaction đang mở, kể cả transaction chưa ghi gì (nó vẫn có thể ghi sau, với `now()` bằng lúc bắt đầu) và prepared transaction (xem `pg_prepared_xacts`), làm "watermark"; hoặc chốt sổ theo lô.
 - Đồng bộ: dùng CDC từ WAL, hoặc quét lùi một khoảng an toàn lớn hơn transaction dài nhất và xử lý idempotent.
 
 ### Vấn đề 2 — Hai người cùng "đóng cũ, mở mới"
@@ -232,7 +237,7 @@ COMMIT;
 
 Phiên A (01/07, 200): `UPDATE 1`, `INSERT`, `COMMIT`. Phiên B (01/09, 300), bắt đầu sau 0,3 giây: **`UPDATE 0`** (row cũ không còn `upper_inf`, row mới của A không nhìn thấy), rồi `INSERT` bị exclusion constraint chặn và rollback. Không có constraint, bảng sẽ có hai khoảng mở chồng nhau mà **không lỗi nào**.
 
-**Xử lý.** Khoá một "neo" tồn tại ổn định trước khi đụng tới lịch sử: `SELECT 1 FROM product WHERE id = 1 FOR UPDATE;` (hoặc advisory lock theo `product_id`), rồi mới đọc và tách khoảng. Khoá chính các row lịch sử là không đủ vì tập row thay đổi. Kiểm tra số row của `UPDATE`; `0` là tín hiệu phải dừng. `SERIALIZABLE` cũng được, đổi lại phải retry.
+**Xử lý.** Khoá một "neo" tồn tại ổn định trước khi đụng tới lịch sử: `SELECT 1 FROM product WHERE id = 1 FOR UPDATE;` (hoặc advisory lock theo `product_id`), rồi mới đọc và tách khoảng. Cách này dựa vào `READ COMMITTED`, nơi câu lệnh sau khi có khoá lấy snapshot mới; ở `REPEATABLE READ`, chính câu khoá đã chốt snapshot nên không đủ. Khoá chính các row lịch sử là không đủ vì tập row thay đổi. Kiểm tra số row của `UPDATE`; `0` là tín hiệu phải dừng. `SERIALIZABLE` cũng được, đổi lại phải retry.
 
 ### Vấn đề 3 — "Một ngày" không phải 24 giờ
 
@@ -246,7 +251,7 @@ Phiên A (01/07, 200): `UPDATE 1`, `INSERT`, `COMMIT`. Phiên B (01/09, 300), b�
 timestamptz '2026-03-07 12:00' + interval '1 day'    -> 2026-03-08 12:00:00-04
 timestamptz '2026-03-07 12:00' + interval '24 hours' -> 2026-03-08 13:00:00-04
 (timestamp '2026-11-01 01:30') AT TIME ZONE 'America/New_York'
-   -> 2026-11-01 01:30:00-05   -- giờ 01:30 xảy ra hai lần, hệ thống tự chọn một
+   -> 2026-11-01 01:30:00-05   -- giờ 01:30 xảy ra hai lần, PostgreSQL hiểu theo giờ chuẩn (-05) [S13]
 ```
 
 **Xử lý.** Lưu **ý định**: hiệu lực theo ngày dùng `daterange`; lịch hẹn tương lai lưu giờ địa phương + tên vùng, vì quy tắc múi giờ có thể thay đổi sau khi bạn lưu; sự kiện đã xảy ra dùng `timestamptz`.
@@ -329,9 +334,14 @@ timestamptz '2026-03-07 12:00' + interval '24 hours' -> 2026-03-08 13:00:00-04
 - **S6** — https://www.postgresql.org/docs/current/dml.html
 - **S7** — https://www.postgresql.org/docs/19/dml-application-time-update-delete.html
 - **S8** — https://www.snowflake.com/en/blog/engineering/postgresql-19-release-delay-feature-reverts/
+- **S9** — (ma trận khoá hàng) https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/mvcc.sgml
+- **S10** — https://raw.githubusercontent.com/postgres/postgres/REL_15_STABLE/doc/src/sgml/release-15.sgml
+- **S11** — https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/config.sgml
+- **S12** — https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/logicaldecoding.sgml
+- **S13** — https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/datetime.sgml
 - Sách/paper (trích theo tên, không mở trong đợt này): R. Snodgrass, *Developing Time-Oriented Database Applications in SQL*; Kulkarni & Michels, *Temporal features in SQL:2011*.
 
-> Lưu ý trung thực: ◇ `NULLS NOT DISTINCT`, `track_commit_timestamp`, logical decoding theo thứ tự commit, và kỹ thuật huỷ khoá là kiến thức nền chưa đối chiếu trong đợt này. Cú pháp PostgreSQL 18 chưa chạy. Việc `FOR PORTION OF` bị revert dựa trên một bài blog của bên thứ ba cộng với việc tài liệu hiện hành không còn mục đó.
+> Lưu ý trung thực: ◇ Kỹ thuật huỷ khoá (crypto-shredding) là kiến thức nền chưa đối chiếu. Cú pháp PostgreSQL 18 chưa chạy. Việc `FOR PORTION OF` bị revert dựa trên một bài blog của bên thứ ba cộng với việc tài liệu hiện hành không còn mục đó.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

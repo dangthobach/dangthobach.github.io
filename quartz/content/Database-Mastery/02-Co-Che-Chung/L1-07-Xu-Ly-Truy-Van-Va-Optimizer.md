@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, query-optimizer, cost-model, statistics, cardinality-estimation, join-ordering, plan-cache, postgresql, learning]
@@ -71,9 +71,9 @@ Bài lấy PostgreSQL làm hệ quy chiếu vì nó cho xem được gần hết
 
 ![[Database-Mastery/assets/dbm-l1-07-duong-di-cau-sql.svg]]
 
-**Parser và analyzer.** Parser chỉ kiểm tra cú pháp và dựng *parse tree*; nó chưa biết bảng `orders` có tồn tại hay không. Analyzer tra catalog để gắn mỗi tên với một object, mỗi biểu thức với một kiểu, và sinh ra *query tree*: một cấu trúc đã mang ngữ nghĩa (bảng nào, cột nào, toán tử nào) nhưng **chưa** nói gì về cách thực hiện. ◇
+**Parser và analyzer.** Parser chỉ kiểm tra cú pháp và dựng *parse tree*; nó chưa biết bảng `orders` có tồn tại hay không. Analyzer tra catalog để gắn mỗi tên với một object, mỗi biểu thức với một kiểu, và sinh ra *query tree*: một cấu trúc đã mang ngữ nghĩa (bảng nào, cột nào, toán tử nào) nhưng **chưa** nói gì về cách thực hiện. [P7]
 
-**Rewriter.** Biến đổi query tree thành query tree khác tương đương: thay view bằng định nghĩa của nó, áp rule và row-level security. Rewriter không so sánh chi phí; nó áp quy tắc một cách máy móc. ◇
+**Rewriter.** Biến đổi query tree thành query tree khác tương đương: thay view bằng định nghĩa của nó, áp rule và row-level security. Rewriter không so sánh chi phí; nó áp quy tắc một cách máy móc. [P7][P8]
 
 **Planner.** Đây là nơi duy nhất có lựa chọn. Planner làm việc trên các *path*, một dạng plan rút gọn chỉ giữ thông tin cần cho quyết định; sau khi tìm ra path rẻ nhất mới dựng *plan tree* đầy đủ cho executor. [P5] Ba lớp quyết định:
 
@@ -124,7 +124,7 @@ Ba điều cần hiểu đúng:
 | `most_common_vals` / `most_common_freqs` (MCV) | Các giá trị xuất hiện nhiều nhất kèm tần suất | `col = hằng_số` khi hằng số là giá trị phổ biến |
 | `histogram_bounds` | Các mốc chia phần dữ liệu **ngoài MCV** thành các bucket có số hàng bằng nhau (equi-depth) | `col < hằng_số`, `BETWEEN` |
 | `n_distinct` | Số giá trị khác nhau; số âm nghĩa là tỉ lệ so với số hàng (−1 = duy nhất) | `col = hằng_số` khi hằng số không nằm trong MCV; kích thước kết quả join và `GROUP BY` |
-| `correlation` | Mức khớp giữa thứ tự vật lý và thứ tự giá trị | Index scan sẽ đọc tuần tự hay nhảy cóc ◇ |
+| `correlation` | Mức khớp giữa thứ tự vật lý và thứ tự giá trị | Index scan sẽ đọc tuần tự hay nhảy cóc [P9] |
 
 Số entry tối đa của MCV và histogram do `default_statistics_target` quyết định, mặc định **100**; có thể đặt riêng cho từng cột bằng `ALTER TABLE … SET STATISTICS`. [P1][P3]
 
@@ -180,7 +180,7 @@ sel = (1 − null_frac1) × (1 − null_frac2) / max(num_rows1, num_rows2)
 số hàng = (số hàng ngoài × số hàng trong) × sel
 ```
 
-Khi khoá không duy nhất, mẫu số được thay bằng số giá trị khác nhau; khi có MCV ở cả hai phía, hai danh sách MCV được so khớp trực tiếp. [P2] Giả định ngầm ở đây thường gọi là *containment*: mọi giá trị khoá ở phía ít giá trị hơn đều xuất hiện ở phía kia. ◇
+Khi khoá không duy nhất, mẫu số được thay bằng số giá trị khác nhau; khi có MCV ở cả hai phía, hai danh sách MCV được so khớp trực tiếp. [P2] Giả định ngầm ở đây thường gọi là *containment*: mọi giá trị khoá ở phía ít giá trị hơn đều xuất hiện ở phía kia. [P10]
 
 ### Vì sao sai số nhân lên
 
@@ -202,11 +202,11 @@ Với n bảng, số thứ tự join theo chuỗi là n!; nếu tính cả hình
 
 ### 6.1 Quy hoạch động (kiểu System R)
 
-Ý tưởng từ bài báo của Selinger và cộng sự (1979): plan tốt nhất cho một **tập** bảng chỉ cần được dựng từ plan tốt nhất của các tập con của nó. Thuật toán đi theo tầng: tầng 1 tìm cách scan rẻ nhất cho từng bảng; tầng k ghép các tập ở tầng thấp hơn để được mọi tập k bảng, mỗi tập chỉ giữ plan rẻ nhất. ◇
+Ý tưởng từ bài báo của Selinger và cộng sự (1979): plan tốt nhất cho một **tập** bảng chỉ cần được dựng từ plan tốt nhất của các tập con của nó. Thuật toán đi theo tầng: tầng 1 tìm cách scan rẻ nhất cho từng bảng; tầng k ghép các tập ở tầng thấp hơn để được mọi tập k bảng, mỗi tập giữ plan rẻ nhất. [L2]
 
 Hai tinh chỉnh làm cho nguyên lý này đúng trong thực tế:
 
-- **Thứ tự sắp xếp có ích.** Một plan đắt hơn một chút nhưng cho ra dữ liệu đã sắp theo khoá join kế tiếp (hoặc theo `ORDER BY`) có thể làm tổng thể rẻ hơn. Vì vậy mỗi tập giữ plan rẻ nhất **cho mỗi thứ tự sắp xếp có ích**, không chỉ một plan. ◇ (System R gọi là *interesting orders*; PostgreSQL gọi là pathkeys.)
+- **Thứ tự sắp xếp có ích.** Một plan đắt hơn một chút nhưng cho ra dữ liệu đã sắp theo khoá join kế tiếp (hoặc theo `ORDER BY`) có thể làm tổng thể rẻ hơn. Vì vậy mỗi tập giữ plan rẻ nhất **cho mỗi thứ tự sắp xếp có ích**, không chỉ một plan. [L2] (System R gọi là *interesting orders*; PostgreSQL gọi là pathkeys.)
 - **Tránh tích Descartes.** PostgreSQL ưu tiên ghép các cặp có điều kiện join trong `WHERE`; cặp không có điều kiện join chỉ được xét khi một bảng không còn lựa chọn nào khác. [P5]
 
 Độ phức tạp vẫn là hàm mũ theo n (số tập con là 2^n). Tài liệu PostgreSQL mô tả phép tìm này là "gần vét cạn" khi số bảng dưới `geqo_threshold`. [P5]
@@ -254,7 +254,7 @@ Quy tắc của PostgreSQL khi `plan_cache_mode = auto` (mặc định) [P4]:
 Điểm yếu nằm ở bước 2: phép so sánh dùng **cost ước lượng**, không dùng thời gian chạy thật. Nếu năm lần đầu toàn giá trị hiếm, generic plan (được ước lượng cho "giá trị trung bình") trông rẻ tương đương và được chọn; lần thứ sáu trở đi, giá trị phổ biến cũng phải chạy plan của giá trị hiếm. Có thể ép bằng `plan_cache_mode = force_custom_plan` hoặc `force_generic_plan`. [P3][P4]
 
 > [!warning] Với ứng dụng Java
-> Driver JDBC của PostgreSQL chỉ chuyển sang prepared statement phía server sau một số lần chạy cùng câu lệnh (tham số `prepareThreshold`, mặc định 5 ◇), rồi server lại cần thêm năm lần custom plan. Hiện tượng "đổi plan" vì vậy xuất hiện muộn, sau khi kết nối đã dùng một lúc, và khác nhau giữa các kết nối trong pool. Tôi chưa đối chiếu tài liệu pgJDBC trong đợt này.
+> Driver JDBC của PostgreSQL chỉ chuyển sang prepared statement phía server sau một số lần chạy cùng câu lệnh (tham số `prepareThreshold`, mặc định 5 [J1]), rồi server lại cần thêm năm lần custom plan. Hiện tượng "đổi plan" vì vậy xuất hiện muộn, sau khi kết nối đã dùng một lúc, và khác nhau giữa các kết nối trong pool.
 
 ---
 
@@ -262,11 +262,11 @@ Quy tắc của PostgreSQL khi `plan_cache_mode = auto` (mặc định) [P4]:
 
 | Chủ đề | PostgreSQL | MySQL (InnoDB) | SQL Server | Oracle |
 |---|---|---|---|---|
-| Thống kê cột | MCV + histogram equi-depth, tự cập nhật qua autovacuum/analyze [P1] | Histogram *singleton* hoặc *equi-height*, lưu trong data dictionary, **chỉ tạo và cập nhật khi được yêu cầu** [Y1] | Histogram trên cột đầu của thống kê ◇ | Histogram nhiều loại ◇ |
+| Thống kê cột | MCV + histogram equi-depth, tự cập nhật qua autovacuum/analyze [P1] | Histogram *singleton* hoặc *equi-height*, lưu trong data dictionary, tạo khi được yêu cầu; **mặc định cập nhật thủ công** (`MANUAL UPDATE`), bật `AUTO UPDATE` thì tự cập nhật [Y1][Y2] | Histogram chỉ trên cột khoá đầu tiên của đối tượng thống kê [M2] | Nhiều loại: frequency, top frequency, height-balanced (cũ), hybrid [O2] |
 | Ưu tiên nguồn ước lượng | Thống kê cột | Với cột có index, ước lượng từ *index dive* (dò index thật) được ưu tiên hơn histogram [Y1] | — | — |
-| Tương quan nhiều cột | `CREATE STATISTICS` [P1] | — | Thống kê nhiều cột ◇ | Extended statistics (column group) ◇ |
-| Tham số và plan cache | 5 lần custom rồi so cost với generic [P4] | Không có plan cache dùng chung giữa các phiên ◇ | Plan được dựng theo giá trị tham số của lần biên dịch đầu (*parameter sniffing*); từ 2022 có PSP: tối đa ba predicate bằng, mỗi predicate chia ba khoảng cardinality, một *dispatcher plan* chọn *query variant* lúc chạy [M1] | *Bind peeking* ở lần hard parse đầu; *adaptive cursor sharing* đánh dấu cursor là bind-sensitive rồi bind-aware và tạo child cursor mới khi selectivity của giá trị bind nằm ngoài các khoảng đã lưu [O1] |
-| Không gian tìm kiếm lớn | GEQO từ 12 bảng [P3][P6] | Tìm kiếm tham lam có giới hạn độ sâu ◇ | Tối ưu theo giai đoạn có timeout ◇ | — |
+| Tương quan nhiều cột | `CREATE STATISTICS` [P1] | — | Thống kê nhiều cột (density theo tiền tố cột) [M2] | Extended statistics (column group) ◇ |
+| Tham số và plan cache | 5 lần custom rồi so cost với generic [P4] | Cache prepared statement theo từng phiên, không chia sẻ giữa các phiên [Y3] | Plan được dựng theo giá trị tham số của lần biên dịch đầu (*parameter sniffing*); từ 2022 có PSP: tối đa ba predicate bằng, mỗi predicate chia ba khoảng cardinality, một *dispatcher plan* chọn *query variant* lúc chạy [M1] | *Bind peeking* ở lần hard parse đầu; *adaptive cursor sharing* đánh dấu cursor là bind-sensitive rồi bind-aware và tạo child cursor mới khi selectivity của giá trị bind nằm ngoài các khoảng đã lưu [O1] |
+| Không gian tìm kiếm lớn | GEQO từ 12 bảng [P3][P6] | Tìm kiếm tham lam có giới hạn độ sâu (`optimizer_search_depth`) [Y4] | Tối ưu theo giai đoạn có timeout ◇ | — |
 
 Hai trường phái xử lý vấn đề tham số: PostgreSQL chọn **giữa** một plan chung và lập lại mỗi lần; SQL Server và Oracle giữ **nhiều plan** cho một câu lệnh, chọn theo khoảng selectivity của tham số. Cách thứ hai tốn bộ nhớ cache hơn (tài liệu SQL Server cảnh báo về phình plan cache [M1]) nhưng tránh được cả hai cực đoan.
 
@@ -286,7 +286,7 @@ Parallel Seq Scan on customers  (rows=11 …) (actual rows=1000 loops=2)     -- 
 
 **Hệ thống xử lý được gì.** Sau `CREATE STATISTICS st_cz (dependencies, mcv) ON city, zip FROM customers; ANALYZE customers;` ước lượng thành **1 880** (thực tế 2 000).
 
-**Giới hạn còn lại.** Thống kê `dependencies` chỉ dùng cho điều kiện bằng với hằng số; nó giả định các điều kiện là tương thích, nên `city='city7' AND zip='zip8_8'` (thực tế 0 hàng) vẫn được ước lượng như trường hợp hợp lệ. [P1] Tương quan **giữa hai bảng** (ví dụ khách VIP có nhiều đơn hơn) không có loại thống kê nào mô tả. Bạn phải biết trước nhóm cột nào tương quan; hệ thống không tự phát hiện.
+**Giới hạn còn lại.** Thống kê `dependencies` chỉ dùng cho điều kiện bằng với hằng số và giả định các điều kiện là tương thích: nếu **chỉ** khai báo `dependencies`, `city='city7' AND zip='zip8_8'` (thực tế 0 hàng) vẫn được ước lượng như trường hợp hợp lệ [P1] (chạy lại khi rà soát: `rows=2020`). Thêm `mcv` như câu lệnh trên thì ca này được sửa (`rows=1`) vì cả 100 tổ hợp đều nằm trong danh sách; với cột nhiều giá trị, danh sách MCV không phủ hết. Tương quan **giữa hai bảng** (ví dụ khách VIP có nhiều đơn hơn) không có loại thống kê nào mô tả. Bạn phải biết trước nhóm cột nào tương quan; hệ thống không tự phát hiện.
 
 **Cách phát hiện.** Trong `EXPLAIN ANALYZE`, tìm node **thấp nhất** trong cây có `rows` ước lượng và `actual rows × loops` lệch nhau trên 10 lần. Sai số ở các node phía trên phần lớn là hậu quả.
 
@@ -294,7 +294,7 @@ Parallel Seq Scan on customers  (rows=11 …) (actual rows=1000 loops=2)     -- 
 
 **Hiện tượng.** Cột `customer_id` có 140 001 giá trị khác nhau; `ANALYZE` mặc định báo 48 975 (thấp 2.9 lần).
 
-**Nguyên nhân.** Đếm số giá trị khác nhau từ một mẫu là bài toán khó về bản chất: mẫu vài chục nghìn hàng của bảng 2 triệu hàng không phân biệt được "140 nghìn giá trị, mỗi giá trị 10 lần" với "50 nghìn giá trị, mỗi giá trị 28 lần" nếu phần lớn giá trị chỉ xuất hiện một lần trong mẫu. ◇ (PostgreSQL dùng một công thức ngoại suy từ số giá trị xuất hiện đúng một lần trong mẫu; kích thước mẫu tỉ lệ với statistics target. Tôi chưa mở mã nguồn `analyze.c` trong đợt này.)
+**Nguyên nhân.** Đếm số giá trị khác nhau từ một mẫu là bài toán khó về bản chất: mẫu vài chục nghìn hàng của bảng 2 triệu hàng không phân biệt được "140 nghìn giá trị, mỗi giá trị 10 lần" với "50 nghìn giá trị, mỗi giá trị 28 lần" nếu phần lớn giá trị chỉ xuất hiện một lần trong mẫu. (PostgreSQL ngoại suy bằng ước lượng Duj1 của Haas và Stokes, `n·d / (n − f1 + f1·n/N)`, với `d` là số giá trị khác nhau trong mẫu và `f1` là số giá trị xuất hiện đúng một lần; mẫu tối thiểu 300 × statistics target hàng. [P11])
 
 **Hậu quả.** Công thức "bằng giá trị ngoài MCV" chia cho `n_distinct`: ước lượng cho `customer_id = 77` là 29 hàng (custom plan) trong khi thực tế là 10. Sai số này đi vào mọi join và `GROUP BY` trên cột đó.
 
@@ -323,7 +323,7 @@ Dấu hiệu nhận biết generic plan là ký hiệu `$1` trong điều kiện
 
 **Giới hạn của cơ chế.** Quyết định được đưa ra một lần dựa trên năm mẫu đầu và trên cost ước lượng. Nó không quan sát thời gian chạy, không xét lại khi phân bố tham số đổi.
 
-**Phát hiện.** `pg_prepared_statements.generic_plans/custom_plans` trong phiên; `EXPLAIN (ANALYZE) EXECUTE`; ở mức hệ thống, cùng một `queryid` trong `pg_stat_statements` có thời gian trung bình thấp nhưng độ lệch chuẩn rất cao. ◇
+**Phát hiện.** `pg_prepared_statements.generic_plans/custom_plans` trong phiên; `EXPLAIN (ANALYZE) EXECUTE`; ở mức hệ thống, cùng một `queryid` trong `pg_stat_statements` có thời gian trung bình thấp nhưng độ lệch chuẩn (`stddev_exec_time`) rất cao. [P12]
 
 **Xử lý.** `SET plan_cache_mode = force_custom_plan` cho phiên hoặc cho role chạy truy vấn đó (trả giá bằng thời gian lập plan mỗi lần); hoặc tách riêng đường xử lý cho các giá trị lệch nặng đã biết; hoặc dùng partial index để cả hai plan đều chấp nhận được.
 
@@ -331,9 +331,9 @@ Dấu hiệu nhận biết generic plan là ký hiệu `$1` trong điều kiện
 
 **Hiện tượng.** Bảng nhận dữ liệu theo thời gian; truy vấn "hôm nay" ước lượng 1 hàng trong khi có hàng triệu.
 
-**Nguyên nhân.** Histogram mô tả dữ liệu tại thời điểm `ANALYZE` gần nhất. Giá trị nằm ngoài mốc cuối cùng của histogram được coi là gần như không tồn tại. Số hàng của bảng được co giãn theo kích thước vật lý hiện tại [P1], nhưng **phân bố** thì không. Bảng tạm, bảng vừa nạp lô lớn, partition mới tạo là các trường hợp điển hình.
+**Nguyên nhân.** Histogram mô tả dữ liệu tại thời điểm `ANALYZE` gần nhất. Nếu cột **không có B-tree index**, giá trị nằm ngoài mốc cuối của histogram được coi là gần như không tồn tại; nếu có, PostgreSQL dò index để lấy min/max thật cho hai đầu histogram [P10]. Đo khi rà soát (thêm 100 000 hàng mới, chưa `ANALYZE`, hỏi `> 100000`): cột có index ước lượng 1 977 hàng, cột không index ước lượng 20, thực tế 100 000. Số hàng của bảng được co giãn theo kích thước vật lý hiện tại [P1], nhưng **phân bố** thì không. Bảng tạm, bảng vừa nạp lô lớn, partition mới tạo là các trường hợp điển hình.
 
-**Xử lý.** `ANALYZE` tường minh ngay sau khi nạp lô; hạ ngưỡng autovacuum analyze cho bảng lớn tăng nhanh. Với MySQL cần nhớ thêm: histogram không tự cập nhật, nên chúng lệch dần cho tới khi bạn chạy lại `ANALYZE TABLE`. [Y1]
+**Xử lý.** `ANALYZE` tường minh ngay sau khi nạp lô; hạ ngưỡng autovacuum analyze cho bảng lớn tăng nhanh. Với MySQL cần nhớ thêm: histogram mặc định không tự cập nhật, nên lệch dần cho tới khi chạy lại `ANALYZE TABLE ... UPDATE HISTOGRAM`, trừ khi đã khai báo `AUTO UPDATE`. [Y2]
 
 ### 9.5 Ước lượng sai 14 600 lần, và plan "sai" chạy nhanh gấp ba
 
@@ -429,7 +429,7 @@ Một chi tiết của Lab 3: lần chạy `q(1)` đầu tiên trong phiên củ
 ## 12. Tự kiểm tra
 
 > [!question]- Câu 1. Cột `status` có MCV `{DONE: 0.989, NEW: 0.011}`, `n_distinct = 2`. Truy vấn `status = 'CANCELLED'` được ước lượng bao nhiêu hàng trên bảng 2 triệu hàng?
-> Công thức ngoài MCV: `(1 − 1.0) / (2 − 2)`: tử số bằng 0, không còn giá trị nào ngoài MCV. Planner sẽ cho một ước lượng rất nhỏ (thực tế hiển thị 1 hàng). ◇ Nếu ngày mai có 100 000 hàng `CANCELLED` mà chưa `ANALYZE`, ước lượng vẫn là 1: đây là dạng "thống kê cũ" ở mục 9.4.
+> Tổng tần suất MCV là 1.0 và không còn giá trị khác nhau nào ngoài MCV, nên phần dành cho giá trị lạ là `1 − 1.0 = 0` (mã nguồn chỉ chia khi số giá trị còn lại lớn hơn 1). Số hàng được làm tròn lên tối thiểu là 1. [P10] Nếu ngày mai có 100 000 hàng `CANCELLED` mà chưa `ANALYZE`, ước lượng vẫn là 1: đây là dạng "thống kê cũ" ở mục 9.4.
 
 > [!question]- Câu 2. Vì sao thống kê `dependencies` không giúp cho `WHERE city = 'A' AND created > '2026-06-01'`?
 > Vì nó chỉ áp dụng cho điều kiện bằng với hằng số (và `IN`), không áp cho range. [P1]
@@ -475,7 +475,7 @@ Một chi tiết của Lab 3: lần chạy `q(1)` đầu tiên trong phiên củ
 | JOB (IMDB, 113 truy vấn); tỉ lệ lệch ≥10 lần theo số join; lệch ≥1000 lần ở mọi hệ; cost model 41%/34%; nested loop gây timeout; left-deep 4.5 lần, right-deep trung vị 47 lần; heuristic 21–32 lần | L1 |
 | PSP: SQL Server 2022 level 160, ba predicate, ba khoảng, dispatcher plan và query variant, cảnh báo phình plan cache | M1 |
 | Bind peeking, bind-sensitive, bind-aware, child cursor theo khoảng selectivity | O1 |
-| MySQL: histogram singleton/equi-height, chỉ cập nhật khi yêu cầu, ưu tiên range optimizer và index dive | Y1 |
+| MySQL: histogram singleton/equi-height, mặc định cập nhật thủ công (có `AUTO UPDATE`), ưu tiên range optimizer và index dive | Y1 |
 | Mọi số liệu `EXPLAIN`, `pg_stats`, thời gian | Tôi chạy trên PostgreSQL 16.16 ngày 2026-12-23 |
 
 ### Danh mục nguồn
@@ -490,9 +490,21 @@ Một chi tiết của Lab 3: lần chạy `q(1)` đầu tiên trong phiên củ
 - **M1** — Microsoft Learn, *Parameter Sensitive Plan optimization*: https://learn.microsoft.com/en-us/sql/relational-databases/performance/parameter-sensitive-plan-optimization
 - **O1** — Oracle Database 19c SQL Tuning Guide, *Improving Real-World Performance Through Cursor Sharing*: https://docs.oracle.com/en/database/oracle/oracle-database/19/tgsql/improving-rwp-cursor-sharing.html
 - **Y1** — MySQL 8.4 Reference Manual, *Optimizer Statistics*: https://dev.mysql.com/doc/refman/8.4/en/optimizer-statistics.html
-- Trích theo tên, không mở trong đợt này: Selinger et al., *Access Path Selection in a Relational Database Management System*, SIGMOD 1979.
+- **L2** — Selinger et al., *Access Path Selection in a Relational Database Management System*, SIGMOD 1979: https://courses.cs.washington.edu/courses/cse444/25wi/papers/selinger79.pdf
+- **P7** — PostgreSQL docs source, *Query path*: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/arch-dev.sgml
+- **P8** — PostgreSQL source, `rewriteHandler.c`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/rewrite/rewriteHandler.c
+- **P9** — PostgreSQL docs source, view `pg_stats`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/system-views.sgml
+- **P10** — PostgreSQL source, `selfuncs.c`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/utils/adt/selfuncs.c
+- **P11** — PostgreSQL source, `analyze.c`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/commands/analyze.c
+- **P12** — PostgreSQL docs source, `pg_stat_statements`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/pgstatstatements.sgml
+- **J1** — pgJDBC source, `PGProperty.java`: https://raw.githubusercontent.com/pgjdbc/pgjdbc/master/pgjdbc/src/main/java/org/postgresql/PGProperty.java
+- **M2** — Microsoft Learn, *Statistics*: https://learn.microsoft.com/en-us/sql/relational-databases/statistics/statistics
+- **O2** — Oracle SQL Tuning Guide (bản 26, không phải 19c), *Histograms*: https://docs.oracle.com/en/database/oracle/oracle-database/26/tgsql/histograms.html
+- **Y2** — MySQL 8.4, `ANALYZE TABLE`: https://dev.mysql.com/doc/refman/8.4/en/analyze-table.html
+- **Y3** — MySQL 8.4, *Caching of Prepared Statements and Stored Programs*: https://dev.mysql.com/doc/refman/8.4/en/statement-caching.html
+- **Y4** — MySQL source 8.4, `sql_planner.cc`: https://raw.githubusercontent.com/mysql/mysql-server/8.4/sql/sql_planner.cc
 
-> Lưu ý trung thực: (1) Các điểm đánh dấu ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: mô tả chi tiết parser/analyzer/rewriter; ý nghĩa của `correlation`; chi tiết bài báo Selinger (interesting orders) và pathkeys; giả định containment; cách PostgreSQL ngoại suy `n_distinct` từ mẫu; `prepareThreshold` của pgJDBC; các ô ◇ về MySQL, SQL Server, Oracle trong bảng mục 8; dấu hiệu trong `pg_stat_statements`; đáp án câu 1 phần tự kiểm tra. (2) Lab chạy trên PostgreSQL 16.16, không phải bản 19 hiện hành. (3) Giải thích nguyên nhân ở mục 9.5 là suy luận từ plan và cấu hình, tôi chưa chạy thử nghiệm tách từng yếu tố (đổi `random_page_cost`, tắt JIT, tắt parallel). (4) Trang Oracle tôi đọc có một câu tự mâu thuẫn về điều kiện để cursor là bind-sensitive; bài chỉ dùng phần mô tả cơ chế chung. (5) Con số 111 lần ở mục 9.1 là 2 000 / 18; phép nhân lý thuyết cho 20.
+> Lưu ý trung thực: (1) Các điểm còn đánh dấu ◇ (tối ưu theo giai đoạn có timeout của SQL Server; extended statistics của Oracle) chưa có nguồn đối chiếu đủ. (2) Lab chạy trên PostgreSQL 16.16, không phải bản 19 hiện hành. (3) Giải thích nguyên nhân ở mục 9.5 là suy luận từ plan và cấu hình, tôi chưa chạy thử nghiệm tách từng yếu tố (đổi `random_page_cost`, tắt JIT, tắt parallel). (4) Trang Oracle tôi đọc có một câu tự mâu thuẫn về điều kiện để cursor là bind-sensitive; bài chỉ dùng phần mô tả cơ chế chung. (5) Con số 111 lần ở mục 9.1 là 2 000 / 18; phép nhân lý thuyết cho 20.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, storage, ssd, nvme, fsync, o-direct, page-cache, filesystem, io-uring, durability, linux, postgresql, innodb, learning]
@@ -75,7 +75,7 @@ Tài liệu PostgreSQL mô tả cùng chuỗi này: dữ liệu đi qua cache c�
 
 ### 2.1 HDD: chi phí là cơ khí
 
-Một lần đọc ngẫu nhiên trên đĩa từ phải chờ đầu từ dịch tới rãnh (seek) rồi chờ đĩa quay tới đúng sector. Đĩa 7200 vòng/phút quay một vòng mất 60/7200 = 8,33 ms, tức chờ quay trung bình 4,17 ms, chưa tính seek. Hệ quả: khoảng một hai trăm thao tác ngẫu nhiên mỗi giây ◇, trong khi đọc tuần tự chạy theo tốc độ truyền của đĩa. Toàn bộ thiết kế cổ điển của database (WAL ghi nối đuôi, B-tree fan-out lớn để giảm số lần seek, readahead, sort-merge) sinh ra để né chi phí này.
+Một lần đọc ngẫu nhiên trên đĩa từ phải chờ đầu từ dịch tới rãnh (seek) rồi chờ đĩa quay tới đúng sector. Đĩa 7200 vòng/phút quay một vòng mất 60/7200 = 8,33 ms, tức chờ quay trung bình 4,17 ms, chưa tính seek. Hệ quả: nếu seek mất vài ms tới khoảng 10 ms, một luồng đơn chỉ được cỡ 70–150 thao tác ngẫu nhiên mỗi giây (ước lượng của tôi ◇), trong khi đọc tuần tự chạy theo tốc độ truyền của đĩa. Toàn bộ thiết kế cổ điển của database (WAL ghi nối đuôi, B-tree fan-out lớn để giảm số lần seek, readahead, sort-merge) sinh ra để né chi phí này.
 
 ### 2.2 SSD: không ghi đè được
 
@@ -103,7 +103,7 @@ Database cũng có write amplification của riêng nó, **nhân** với WA củ
 
 ### 2.3 NVMe và kích thước khối
 
-NVMe là giao thức nối thẳng SSD qua PCIe với nhiều hàng đợi song song ◇; nó thay đổi độ trễ và độ song song, không thay đổi ba ràng buộc của flash.
+NVMe là giao thức nối thẳng SSD qua PCIe với nhiều hàng đợi song song (đặc tả cho phép tới 65 535 hàng đợi I/O [NV]); nó thay đổi độ trễ và độ song song, không thay đổi ba ràng buộc của flash.
 
 Thiết bị công bố hai kích thước: khối **logic** (đơn vị địa chỉ) và khối **vật lý** (đơn vị ghi thật). Máy lab báo logic 512, vật lý 4096. Một page 8 kB của PostgreSQL là hai khối vật lý, một page 16 kB của InnoDB là bốn: nguồn gốc của torn page. Tài liệu MySQL khuyên chọn kích thước page gần với kích thước khối của thiết bị để giảm lượng dữ liệu không đổi bị ghi lại. [M10]
 
@@ -131,7 +131,7 @@ Ba chi tiết hay bị bỏ sót:
 | | File dữ liệu | Log |
 |---|---|---|
 | PostgreSQL | Buffered `write()`, `fsync` lúc checkpoint. `debug_io_direct` tồn tại nhưng tài liệu ghi rõ hiện làm giảm hiệu năng và chỉ dành cho nhà phát triển thử nghiệm. [P10] | `wal_sync_method`, mặc định trên Linux là `fdatasync`; các lựa chọn `open_datasync`/`open_sync` đồng bộ ngay trong `write`. [P6][P8] |
-| InnoDB | `innodb_flush_method`; với `O_DIRECT`, file dữ liệu bỏ qua page cache. `innodb_use_fdatasync` cho phép dùng `fdatasync` thay `fsync`. [M10] | File redo riêng |
+| InnoDB | `innodb_flush_method`; với `O_DIRECT`, file dữ liệu bỏ qua page cache. Ở 8.4, nếu không đặt và hệ điều hành hỗ trợ, mặc định là `O_DIRECT`; `innodb_use_fdatasync` (mặc định bật) dùng `fdatasync` thay `fsync`. [M10][HA] | File redo riêng |
 
 ---
 
@@ -142,7 +142,7 @@ Kernel giữ nội dung file trong RAM (page cache). Ghi làm page thành *dirty
 | Tham số | Ý nghĩa | Giá trị trên máy lab |
 |---|---|---|
 | `vm.dirty_background_ratio` | Tỷ lệ bộ nhớ khả dụng bị bẩn tới mức flusher nền **bắt đầu** ghi | 10 |
-| `vm.dirty_ratio` | Tới mức này, chính tiến trình đang ghi **bị bắt** tự ghi ra | 20 |
+| `vm.dirty_ratio` | Trần lượng dữ liệu bẩn; tiến trình đang ghi bị **hãm** (cho ngủ) để không vượt, và việc hãm bắt đầu sớm hơn, từ khoảng trung bình của hai tỷ lệ [WB] | 20 |
 | `vm.dirty_expire_centisecs` | Dữ liệu bẩn lâu hơn mức này đủ điều kiện bị ghi ra | 3000 (30 giây) |
 | `vm.dirty_writeback_centisecs` | Chu kỳ thức dậy của flusher | 500 (5 giây) |
 
@@ -210,7 +210,7 @@ Trang man hiện hành xác nhận phần đã sửa: từ Linux 4.13, lỗi wri
 
 **Cách xử lý và giới hạn còn lại.** PostgreSQL 12 đổi sang **PANIC** khi `fsync` lỗi, backpatch về tới 9.4. [F1] Tham số `data_sync_retry` mặc định `off`: lỗi flush file dữ liệu làm server sập, rồi phục hồi từ WAL, vì đó là bản duy nhất chắc chắn còn nguyên. [P9] MySQL/InnoDB và WiredTiger có thay đổi tương tự. [F1] Giới hạn: trang wiki ghi rõ việc đóng và mở lại file vẫn có thể che lỗi, và bảo đảm của PostgreSQL còn phụ thuộc hành vi của kernel. [F1]
 
-**Cách phát hiện.** Lỗi I/O trong log kernel (`dmesg`) là tín hiệu sớm nhất; trong log PostgreSQL là dòng PANIC kèm `could not fsync file` ◇.
+**Cách phát hiện.** Lỗi I/O trong log kernel (`dmesg`) là tín hiệu sớm nhất; trong log PostgreSQL là dòng PANIC kèm `could not fsync file`. [SY]
 
 **Thực tế.** Không bật `data_sync_retry` trên Linux. Theo dõi lỗi I/O ở tầng kernel và tầng thiết bị, không chỉ ở tầng database. Với thin-provisioned storage, cảnh báo dung lượng ở tầng storage, vì "hết chỗ" xuất hiện dưới dạng lỗi ghi trễ.
 
@@ -222,7 +222,7 @@ Trang man hiện hành xác nhận phần đã sửa: từ Linux 4.13, lỗi wri
 
 **Giới hạn của mọi phần mềm.** Tài liệu PostgreSQL nói thẳng: hệ điều hành không thể tự bảo đảm dữ liệu đã tới nơi bền; nhiều ổ dân dụng có cache ghi trễ dễ bay hơi, nhiều SSD mặc định không tôn trọng lệnh flush; với bộ điều khiển có pin, việc flush lại xoá mất lợi ích của pin. [P7]
 
-**Cách đo.** `pg_test_fsync` và so với loại thiết bị ◇: đĩa quay không có cache được bảo vệ không thể vượt số vòng quay mỗi giây (khoảng 120 với 7200 vòng/phút); SSD doanh nghiệp có tụ bảo vệ cho hàng chục nghìn; SSD dân dụng thi hành flush thật thường chỉ vài trăm tới vài nghìn. Con số cao hơn hẳn mức của loại thiết bị là dấu hiệu flush không được thi hành. Kiểm thêm `mount | grep barrier` và `/sys/block/<dev>/queue/write_cache`. Phép thử dứt khoát là rút điện thật với công cụ kiểu `diskchecker.pl` mà tài liệu PostgreSQL nhắc. [P7]
+**Cách đo.** `pg_test_fsync` và so với loại thiết bị (các ngưỡng sau là ước lượng kinh nghiệm ◇): đĩa quay không có cache được bảo vệ không thể vượt số vòng quay mỗi giây (khoảng 120 với 7200 vòng/phút); SSD doanh nghiệp có tụ bảo vệ cho hàng chục nghìn; SSD dân dụng thi hành flush thật thường chỉ vài trăm tới vài nghìn. Con số cao hơn hẳn mức của loại thiết bị là dấu hiệu flush không được thi hành. Kiểm thêm `mount | grep barrier` và `/sys/block/<dev>/queue/write_cache`. Phép thử dứt khoát là rút điện thật với công cụ kiểu `diskchecker.pl` mà tài liệu PostgreSQL nhắc. [P7]
 
 **Thực tế.** Môi trường ảo hoá và container thường thừa hưởng thiết lập của host; trên cloud, độ bền của volume là cam kết của nhà cung cấp chứ không quan sát được từ trong máy ảo. Đừng dùng số đo độ trễ commit ở môi trường như máy lab này để dự đoán production.
 
@@ -230,7 +230,7 @@ Trang man hiện hành xác nhận phần đã sửa: từ Linux 4.13, lỗi wri
 
 **Hiện tượng.** p99 tăng vọt theo chu kỳ; `iostat` cho thấy thiết bị bão hoà dù database chỉ đang gọi `fsync`.
 
-**Nguyên nhân.** Checkpoint `write()` hàng GB vào page cache. Kernel chưa ghi vì chưa chạm `dirty_background_ratio` (tính theo phần trăm bộ nhớ khả dụng: máy 256 GB RAM thì 10% là hơn 25 GB dữ liệu bẩn). Tới lúc `fsync`, tất cả phải ra đĩa cùng lúc. Nếu vượt `dirty_ratio`, mọi tiến trình đang ghi, kể cả backend ghi WAL, bị bắt tự ghi ra. [F5]
+**Nguyên nhân.** Checkpoint `write()` hàng GB vào page cache. Kernel chưa ghi vì chưa chạm `dirty_background_ratio` (tính theo phần trăm bộ nhớ khả dụng: máy 256 GB RAM thì 10% là hơn 25 GB dữ liệu bẩn). Tới lúc `fsync`, tất cả phải ra đĩa cùng lúc. Khi lượng bẩn vượt khoảng giữa `dirty_background_ratio` và `dirty_ratio`, mọi tiến trình đang tạo dữ liệu bẩn, kể cả backend ghi WAL, bị cho ngủ từng đợt ngắn, càng gần `dirty_ratio` càng chậm. [WB] (Tài liệu sysctl diễn đạt là tiến trình "tự ghi ra" [F5]; mã kernel hiện tại để luồng flusher ghi và hãm tiến trình tạo dữ liệu bẩn.)
 
 **Cách hệ thống xử lý.** PostgreSQL thúc kernel ghi sớm theo từng phần: `checkpoint_flush_after` (256 kB trên Linux), `bgwriter_flush_after` (512 kB), `backend_flush_after` (0, tức tắt). [P6][P4] InnoDB có `innodb_fsync_threshold` với cùng ý tưởng. [M10]
 
@@ -252,7 +252,7 @@ Trang man hiện hành xác nhận phần đã sửa: từ Linux 4.13, lỗi wri
 
 **Nguyên nhân.** `fsync` file không bền hoá mục thư mục [F2]; và với delayed allocation, khối dữ liệu của file mới có thể chưa được cấp phát khi metadata đã commit. ext4 có `auto_da_alloc` (mặc định bật) nhận ra mẫu "thay file bằng rename" và "thay bằng truncate" để ép cấp phát, giảm trường hợp file độ dài 0. [F4]
 
-**Quy trình đúng cho "thay file nguyên tử"** ◇: ghi file tạm → `fsync` file tạm → `rename` đè lên file đích → `fsync` thư mục. Bỏ bước nào thì mất bảo đảm tương ứng. PostgreSQL có bước đồng bộ lại toàn bộ thư mục dữ liệu trước khi phục hồi (`recovery_init_sync_method`, mặc định `fsync` từng file; `syncfs` nhanh hơn trên Linux nhưng trên kernel trước 5.8 có thể không báo lỗi I/O). [P9]
+**Quy trình đúng cho "thay file nguyên tử"** (hàm `durable_rename` của PostgreSQL làm đúng chuỗi này, và còn `fsync` file đích cũ nếu có [FD]): ghi file tạm → `fsync` file tạm → `rename` đè lên file đích → `fsync` thư mục. Bỏ bước nào thì mất bảo đảm tương ứng. PostgreSQL có bước đồng bộ lại toàn bộ thư mục dữ liệu trước khi phục hồi (`recovery_init_sync_method`, mặc định `fsync` từng file; `syncfs` nhanh hơn trên Linux nhưng trên kernel trước 5.8 có thể không báo lỗi I/O). [P9]
 
 ### 7.6 Ghi ngẫu nhiên trên SSD: nhanh lúc đầu, chậm dần
 
@@ -366,7 +366,7 @@ Trên đĩa ảo nhanh, ngẫu nhiên lạnh vẫn chậm hơn tuần tự kho�
 > Lúc `fsync` lỗi, các page đó có thể đã bị đuổi khỏi buffer pool vì chúng được coi là sạch sau `write()`. Bản duy nhất chắc chắn còn là WAL từ vị trí redo của checkpoint trước, nên phải phục hồi từ đó.
 
 > [!question]- Câu 3. Máy 128 GB RAM, `dirty_ratio = 20`, `dirty_background_ratio = 10`. Tối đa bao nhiêu dữ liệu bẩn có thể tích trước khi tiến trình ghi bị chặn?
-> Tính trên bộ nhớ khả dụng, có thể tới cỡ 20 GB; flusher nền chỉ bắt đầu ở cỡ 10 GB. Nếu thiết bị ghi 500 MB/s, xả 10 GB mất 20 giây.
+> Tính trên bộ nhớ khả dụng, trần là cỡ 20 GB; flusher nền bắt đầu ở cỡ 10 GB và tiến trình ghi bắt đầu bị hãm từ cỡ 15 GB [WB]. Nếu thiết bị ghi 500 MB/s, xả 10 GB mất 20 giây.
 
 > [!question]- Câu 4. Một SSD có WA = 3. Database sinh 1,5 GB WAL và ghi 2 GB page cho mỗi 1 GB dữ liệu logic thay đổi. Flash chịu bao nhiêu?
 > (1,5 + 2) × 3 = 10,5 GB ghi flash cho 1 GB thay đổi logic. Hai tầng khuếch đại nhân với nhau.
@@ -375,7 +375,7 @@ Trên đĩa ảo nhanh, ngẫu nhiên lạnh vẫn chậm hơn tuần tự kho�
 > File không đổi kích thước thì không có metadata bắt buộc phải bền, chỉ cần đẩy khối dữ liệu. Nối dài file đổi kích thước và cấp phát khối, kéo theo commit journal.
 
 > [!question]- Câu 6. `EXPLAIN (BUFFERS)` báo `shared read=10000` nhưng truy vấn chỉ mất 15 ms. Kết luận?
-> Các page đến từ page cache của kernel, không từ thiết bị. 10 000 lần đọc thiết bị thật không thể xong trong 15 ms.
+> Các page đến từ page cache của kernel, không từ thiết bị. Đọc ngẫu nhiên 10 000 lần từ thiết bị hầu như không thể xong trong 15 ms (1,5 µs mỗi page). Riêng đọc tuần tự 80 MB trên NVMe rất nhanh có thể đạt cỡ đó, nên xác nhận thêm bằng `iostat`.
 
 ---
 
@@ -420,7 +420,11 @@ Trên đĩa ảo nhanh, ngẫu nhiên lạnh vẫn chậm hơn tuần tự kho�
 | PostgreSQL 18 thêm asynchronous I/O | P5 |
 | `innodb_use_fdatasync`; `innodb_fsync_threshold`; native AIO; `innodb_flush_neighbors` tắt mặc định; chọn page size gần khối thiết bị; bật TRIM; `O_DIRECT` cho file dữ liệu | M10 |
 | Mọi số liệu ở mục 8, và cấu hình `nobarrier` / `write back` / `fua 0` ở 7.2 | Tôi chạy trực tiếp ngày 2026-12-23 |
-| ◇ Số IOPS và seek của HDD; đặc tính NVMe; Oracle dùng direct I/O; ngưỡng `fsync` hợp lý theo loại thiết bị; quy trình rename bốn bước; dòng log PANIC cụ thể; khuyến nghị benchmark trên ổ đã ghi đầy | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Giới hạn hàng đợi của NVMe | NV |
+| Mặc định `O_DIRECT` và `innodb_use_fdatasync` ở MySQL 8.4 | HA |
+| Cách kernel hãm tiến trình ghi | WB |
+| `durable_rename`; thông báo `could not fsync file` | FD, SY |
+| ◇ Số IOPS và seek của HDD; Oracle dùng direct I/O; ngưỡng `fsync` hợp lý theo loại thiết bị; khoảng cách tuần tự/ngẫu nhiên trên đĩa quay; khuyến nghị benchmark trên ổ đã ghi đầy | Ước lượng hoặc kiến thức nền, **chưa đối chiếu nguồn** |
 
 ### Danh mục nguồn
 
@@ -439,8 +443,13 @@ Trên đĩa ảo nhanh, ngẫu nhiên lạnh vẫn chậm hơn tuần tự kho�
 - **P9** — PostgreSQL docs, *Error Handling*: https://www.postgresql.org/docs/current/runtime-config-error-handling.html
 - **P10** — PostgreSQL docs, *Developer Options*: https://www.postgresql.org/docs/current/runtime-config-developer.html
 - **M10** — MySQL 8.4, *Optimizing InnoDB Disk I/O*: https://dev.mysql.com/doc/refman/8.4/en/optimizing-innodb-diskio.html
+- **HA** — MySQL source `ha_innodb.cc` (nhánh 8.4): https://raw.githubusercontent.com/mysql/mysql-server/8.4/storage/innobase/handler/ha_innodb.cc
+- **WB** — Linux source `mm/page-writeback.c`: https://raw.githubusercontent.com/torvalds/linux/master/mm/page-writeback.c
+- **FD** — PostgreSQL source `fd.c` (REL_16_STABLE): https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/storage/file/fd.c
+- **SY** — PostgreSQL source `sync.c` (REL_16_STABLE): https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/storage/sync/sync.c
+- **NV** — NVM Express Base Specification 1.4, mục 1.4: https://nvmexpress.org/wp-content/uploads/NVM-Express-1_4-2019.06.10-Ratified.pdf
 
-> Lưu ý trung thực: (1) Môi trường lab là máy ảo mount `nobarrier`; mọi con số đồng bộ ở mục 8 thấp hơn phần cứng thật và chỉ có giá trị so sánh tương đối trong cùng môi trường. (2) Tôi **không tái hiện** được fsyncgate; mục 7.1 dựa hoàn toàn vào [F1], [F2], [P9]. (3) Trang man `fsync(2)` hiện hành không mô tả số phận của page bẩn sau một `fsync` lỗi; chi tiết "đánh dấu sạch" lấy từ wiki PostgreSQL [F1]. (4) Trang sysctl của kernel không nêu giá trị mặc định cho các tham số `dirty_*`; các số 10/20/3000/500 là giá trị đọc trên máy lab, không phải "mặc định của Linux". (5) Trang MySQL tôi mở không nêu giá trị mặc định của `innodb_flush_method`, nên bài không khẳng định. (6) Phần SSD dựa trên một bài Wikipedia, không phải đặc tả của nhà sản xuất; kích thước khối xoá cụ thể không được nêu. (7) Chênh lệch `fsync`/`fdatasync` và thời gian I/O 4,4 ms so với 6,4 ms ở Lab 3 nằm trong nhiễu của máy ảo; đừng suy diễn từ chúng.
+> Lưu ý trung thực: (1) Môi trường lab là máy ảo mount `nobarrier`; mọi con số đồng bộ ở mục 8 thấp hơn phần cứng thật và chỉ có giá trị so sánh tương đối trong cùng môi trường. (2) Tôi **không tái hiện** được fsyncgate; mục 7.1 dựa hoàn toàn vào [F1], [F2], [P9]. (3) Trang man `fsync(2)` hiện hành không mô tả số phận của page bẩn sau một `fsync` lỗi; chi tiết "đánh dấu sạch" lấy từ wiki PostgreSQL [F1]. (4) Trang sysctl của kernel không nêu giá trị mặc định cho các tham số `dirty_*`; các số 10/20/3000/500 là giá trị đọc trên máy lab, không phải "mặc định của Linux". (5) Mặc định của `innodb_flush_method` lấy từ mã nguồn nhánh 8.4 [HA], không phải từ trang tài liệu M10. (6) Phần SSD dựa trên một bài Wikipedia, không phải đặc tả của nhà sản xuất; kích thước khối xoá cụ thể không được nêu. (7) Chênh lệch `fsync`/`fdatasync` và thời gian I/O 4,4 ms so với 6,4 ms ở Lab 3 nằm trong nhiễu của máy ảo; đừng suy diễn từ chúng.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

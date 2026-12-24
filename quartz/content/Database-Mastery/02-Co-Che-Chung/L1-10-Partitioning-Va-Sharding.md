@@ -72,7 +72,7 @@ Phân biệt hai mức hay bị trộn: **declarative partitioning** trong một
 
 PostgreSQL định nghĩa đúng ba kiểu này: range với cận dưới đóng, cận trên mở; list liệt kê giá trị; hash theo cặp modulus và remainder. [PT]
 
-Có thể **ghép**: băm phần đầu khoá để chọn mảnh, sắp theo phần sau trong mảnh (ví dụ `customer_id` rồi `created`). Truy vấn "đơn của một khách trong tháng 3" đi một mảnh và vẫn quét dải được. Đây là mô hình partition key + clustering key của họ wide-column. ◇
+Có thể **ghép**: băm phần đầu khoá để chọn mảnh, sắp theo phần sau trong mảnh (ví dụ `customer_id` rồi `created`). Truy vấn "đơn của một khách trong tháng 3" đi một mảnh và vẫn quét dải được. Đây là mô hình partition key + clustering column, ví dụ trong CQL của Cassandra. [C1]
 
 ---
 
@@ -100,7 +100,7 @@ Với `nút = hash(k) mod N`, đổi N làm đổi số dư của gần như m�
 | Rendezvous | 9.1% | 1.01 | 0.99 |
 | Jump hash | 9.1% | 1.01 | 0.99 |
 
-Gỡ một nút khỏi vòng 128 token: 9.0% khoá dời, **tất cả** là khoá của nút bị gỡ, và được 9 nút còn lại chia nhau. Với 1 token/nút: 21.8% khoá dời và **một** nút hàng xóm gánh hết. (Con số "khoá dời" thấp hơn 9.1% ở cấu hình ít token không phải là ưu điểm: nút mới đơn giản nhận ít hơn phần công bằng.)
+Gỡ một nút khỏi vòng 128 token: 9.0% khoá dời, **tất cả** là khoá của nút bị gỡ, và được 9 nút còn lại chia nhau. Với 1 token/nút: 21.8% khoá dời và **một** nút hàng xóm gánh hết. (Con số "khoá dời" thấp hơn 9.1% ở cấu hình 16 và 128 token không phải là ưu điểm: nút mới đơn giản nhận ít hơn phần công bằng.)
 
 ---
 
@@ -110,7 +110,7 @@ Gỡ một nút khỏi vòng 128 token: 9.0% khoá dời, **tất cả** là kho
 |---|---|---|---|
 | Số mảnh cố định, nhiều hơn số nút | Khoá → mảnh (cố định mãi) → nút (đổi được). Thêm nút thì chuyển nguyên mảnh | Đơn giản; phải chọn số mảnh từ đầu | Redis Cluster: 16 384 slot, `CRC16(key) mod 16384` [RC]; Dynamo chiến lược 3 [D1] |
 | Tách và gộp động | Mảnh lớn quá ngưỡng thì tách đôi; hai mảnh nhỏ kề nhau thì gộp | Tự thích nghi với phân bố; lúc đầu chỉ có một mảnh | CockroachDB: một không gian khoá đã sắp, chia thành *range* [CR] |
-| Token theo nút | Mỗi nút giữ một số token; thêm nút thì tách các cung | Không cần điều phối số mảnh; di chuyển dữ liệu khó đóng gói | Cassandra vnode ◇ |
+| Token theo nút | Mỗi nút giữ một số token; thêm nút thì tách các cung | Không cần điều phối số mảnh; di chuyển dữ liệu khó đóng gói | Cassandra vnode [C2] |
 
 Bài báo Dynamo so ba chiến lược của chính họ. Cách ban đầu (token ngẫu nhiên, mảnh theo giá trị token) làm việc thêm nút chậm (gần một ngày vào mùa cao điểm), phải tính lại Merkle tree khi thành viên đổi, và khó lưu trữ toàn bộ dữ liệu. Cách tốt nhất là chia không gian băm thành Q mảnh bằng nhau, mỗi nút giữ Q/S token: cân bằng tốt nhất, siêu dữ liệu thành viên giảm khoảng ba bậc độ lớn, mảnh di chuyển được nguyên file; đổi lại việc đổi thành viên cần phối hợp. [D1] Bài học: **tách "cách chia" khỏi "cách đặt"**.
 
@@ -224,7 +224,7 @@ Khoá chính `(id, created)` **không** bảo đảm `id` duy nhất. Ứng dụ
 | `WHERE v = 5` lần đầu trong phiên | 1 000 | 30–37 ms |
 | `WHERE v = 5` lần hai | 1 000 | ~10 ms |
 
-Truy vấn không cắt được partition trả hơn 200 lần thời gian lập plan, và lần đầu đắt hơn vì phải nạp siêu dữ liệu từng partition vào bộ nhớ của phiên. Tài liệu cảnh báo đúng hai chi phí này: thời gian và bộ nhớ lập plan tăng khi còn nhiều partition, và siêu dữ liệu tích lại theo phiên; không nên mặc định nhiều partition hơn là tốt hơn. [PT]
+Truy vấn không cắt được partition ở lần đầu trong phiên trả hơn 200 lần thời gian lập plan, các lần sau vẫn khoảng 70 lần; lần đầu đắt hơn vì phải nạp siêu dữ liệu từng partition vào bộ nhớ của phiên. Tài liệu cảnh báo đúng hai chi phí này: thời gian và bộ nhớ lập plan tăng khi còn nhiều partition, và siêu dữ liệu tích lại theo phiên; không nên mặc định nhiều partition hơn là tốt hơn. [PT]
 
 ---
 
@@ -345,9 +345,11 @@ Khi bỏ dữ liệu cũ, `DETACH PARTITION` rẻ hơn nhiều so với `DELETE`
 - **KG** — Karger et al., *Consistent Hashing and Random Trees*, STOC 1997: https://people.csail.mit.edu/karger/Papers/web.pdf
 - **HR** — Wikipedia, *Rendezvous hashing* (dẫn lại công trình Thaler & Ravishankar): https://en.wikipedia.org/wiki/Rendezvous_hashing
 - **JH** — Lamping & Veach, *A Fast, Minimal Memory, Consistent Hash Algorithm*: https://arxiv.org/pdf/1406.2294
+- **C1** — Apache Cassandra source docs, *CQL DDL*: https://raw.githubusercontent.com/apache/cassandra/trunk/doc/modules/cassandra/pages/developing/cql/ddl.adoc
+- **C2** — Apache Cassandra source docs, *Dynamo*: https://raw.githubusercontent.com/apache/cassandra/trunk/doc/modules/cassandra/pages/architecture/dynamo.adoc
 - Trích theo tên, không mở: Dean & Barroso, *The Tail at Scale*, CACM 2013.
 
-> Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn trong đợt này: mô hình partition key + clustering key; co-location join; trình tự 5 bước di chuyển mảnh; vòng xoáy tái phân bố khi nhầm nút chậm là chết; vnode của Cassandra. (2) Nguồn về rendezvous hashing là Wikipedia, không phải bài báo gốc. (3) Mô phỏng băm dùng một bộ khoá và một hàm băm; các tỉ lệ sẽ dao động theo lần chạy và cách đặt token. (4) Không có lab nhiều máy. (5) Công thức 63% giả định các mảnh chậm độc lập nhau, điều thực tế thường không đúng hẳn.
+> Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn trong đợt này: co-location join; trình tự 5 bước di chuyển mảnh; vòng xoáy tái phân bố khi nhầm nút chậm là chết. (2) Nguồn về rendezvous hashing là Wikipedia, không phải bài báo gốc. (3) Mô phỏng băm dùng một bộ khoá và một hàm băm; các tỉ lệ sẽ dao động theo lần chạy và cách đặt token. (4) Không có lab nhiều máy. (5) Công thức 63% giả định các mảnh chậm độc lập nhau, điều thực tế thường không đúng hẳn.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

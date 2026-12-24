@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, index, b-tree, hash-index, bitmap-index, inverted-index, gin, gist, r-tree, brin, bloom-filter, skiplist, learned-index, learning]
@@ -62,7 +62,7 @@ Mỗi loại mục lục phải được cập nhật khi có sách mới. Thư 
 
 Hai khái niệm dùng suốt bài:
 
-- **Index sơ cấp và thứ cấp.** Ở PostgreSQL, bảng là heap không có thứ tự; mọi index đều là thứ cấp và trỏ tới vị trí vật lý của hàng. Ở Oracle, *index-organized table* lưu cả hàng ngay trong một B-tree theo khoá chính [O2]; InnoDB của MySQL cũng theo hướng này. ◇
+- **Index sơ cấp và thứ cấp.** Ở PostgreSQL, bảng là heap không có thứ tự; mọi index đều là thứ cấp và trỏ tới vị trí vật lý của hàng. Ở Oracle, *index-organized table* lưu cả hàng ngay trong một B-tree theo khoá chính [O2]; InnoDB của MySQL cũng theo hướng này (clustered index chứa dữ liệu hàng). [M1]
 - **Index có mất mát (lossy).** Index trả về tập ứng viên **chứa** kết quả đúng nhưng có thể thừa; engine phải kiểm lại từng hàng (`Recheck Cond`). Hash index của PostgreSQL, BRIN và Bloom đều thuộc loại này. [I3][I5]
 
 ---
@@ -79,7 +79,7 @@ Vì mỗi trang chứa hàng trăm khoá, chiều cao tăng rất chậm: với 
 
 ### 2.2 Trả lời được gì
 
-Toán tử `<  <=  =  >=  >`, kéo theo `BETWEEN`, `IN`, `IS NULL`, và `LIKE 'abc%'` (mẫu neo ở đầu). B-tree còn trả dữ liệu theo thứ tự, nên phục vụ `ORDER BY` và merge join mà không cần sort. [I1]
+Toán tử `<  <=  =  >=  >`, kéo theo `BETWEEN`, `IN`, `IS NULL`, và `LIKE 'abc%'` (mẫu neo ở đầu; nếu database không dùng collation C thì cần index với `text_pattern_ops` hoặc `varchar_pattern_ops`). B-tree còn trả dữ liệu theo thứ tự, nên phục vụ `ORDER BY` và merge join mà không cần sort. [I1]
 
 Không trả lời được: `LIKE '%abc'` [I1], "chứa phần tử", khoảng cách trong không gian; và với index nhiều cột, điều kiện không ràng buộc cột dẫn đầu chỉ dùng được index một cách kém hiệu quả (mục 9.5).
 
@@ -99,10 +99,10 @@ Tác dụng của deduplication thấy rõ trong lab: index trên `device` (100 
 | Biến thể | Ý tưởng | Nguồn |
 |---|---|---|
 | Index-organized table / clustered index | Lá của B-tree chứa cả hàng; đọc theo khoá chính không cần bước nhảy sang heap | [O2] |
-| Covering index (`INCLUDE`) | Lá mang thêm cột không phải khoá để trả kết quả ngay từ index | ◇ |
-| Partial index | Chỉ index các hàng thoả một điều kiện; nhỏ hơn và rẻ hơn khi ghi | ◇ |
+| Covering index (`INCLUDE`) | Lá mang thêm cột không phải khoá để trả kết quả ngay từ index | [I7] |
+| Partial index | Chỉ index các hàng thoả một điều kiện; nhỏ hơn và rẻ hơn khi ghi | [I8] |
 | Reverse key index | Đảo byte của khoá để phân tán các chèn tuần tự ra nhiều lá; đổi lại mất khả năng quét range | [O2] |
-| B-link tree (Lehman & Yao) | Thêm liên kết phải và khoá cao để đọc không bị chặn bởi tách trang đang diễn ra | ◇ |
+| B-link tree (Lehman & Yao) | Thêm liên kết phải và khoá cao để đọc không bị chặn bởi tách trang đang diễn ra | [I9] |
 
 ---
 
@@ -131,7 +131,7 @@ Thế mạnh: điều kiện trên nhiều cột ít giá trị được kết h
 
 Điểm yếu mang tính cấu trúc: cập nhật cột được index khoá **entry của giá trị khoá**, không phải từng bit; một entry trỏ tới rất nhiều hàng, nên một lệnh DML khoá luôn tất cả các hàng đó. Vì lý do này tài liệu Oracle nói bitmap index không hợp với phần lớn ứng dụng OLTP. [O2]
 
-PostgreSQL không có bitmap index lưu trên đĩa. Nó dựng **bitmap trong bộ nhớ lúc chạy** từ kết quả của index thường (node `Bitmap Index Scan` → `Bitmap Heap Scan`), và có thể AND/OR nhiều bitmap. ◇ Đây là lý do mọi lần quét BRIN, GIN và phần lớn ví dụ trong lab đều hiện dưới dạng bitmap scan.
+PostgreSQL không có bitmap index lưu trên đĩa. Nó dựng **bitmap trong bộ nhớ lúc chạy** từ kết quả của index thường (node `Bitmap Index Scan` → `Bitmap Heap Scan`), và có thể AND/OR nhiều bitmap. [I8] Đây là lý do mọi lần quét BRIN, GIN và phần lớn ví dụ trong lab đều hiện dưới dạng bitmap scan.
 
 ---
 
@@ -180,21 +180,21 @@ Chi tiết vận hành: trang mới chưa được tóm tắt cho tới khi vacu
 
 ### 8.1 Skiplist
 
-Danh sách liên kết đã sắp, thêm các tầng "đường tắt": mỗi phần tử được nâng lên tầng trên với một xác suất cố định, nên tìm kiếm mất O(log n) kỳ vọng mà không cần tái cân bằng như cây. Vì chèn chỉ sửa vài con trỏ cục bộ, skiplist dễ cài cho truy cập đồng thời; nó là cấu trúc memtable phổ biến trong các engine LSM và là cấu trúc của sorted set trong Redis. ◇ (Pugh, 1990.) Skiplist là cấu trúc **trong bộ nhớ**: mỗi bước nhảy là một lần đuổi con trỏ, không hợp với trang đĩa.
+Danh sách liên kết đã sắp, thêm các tầng "đường tắt": mỗi phần tử được nâng lên tầng trên với một xác suất cố định, nên tìm kiếm mất O(log n) kỳ vọng mà không cần tái cân bằng như cây. Vì chèn chỉ sửa vài con trỏ cục bộ, skiplist dễ cài cho truy cập đồng thời; nó là cấu trúc memtable phổ biến trong các engine LSM. ◇ RocksDB mặc định dùng memtable skiplist [R2]; Redis (nhánh phát hành 8.10) dùng skiplist cho sorted set cỡ lớn [D2], còn nhánh phát triển `unstable` đã chuyển sang B+tree đóng gói [D3]. (Pugh, 1990.) Skiplist là cấu trúc **trong bộ nhớ**: mỗi bước nhảy là một lần đuổi con trỏ, không hợp với trang đĩa.
 
 ### 8.2 Bloom filter và các filter kế nhiệm
 
 Một mảng bit và k hàm băm. Thêm khoá: bật k bit. Tra khoá: nếu có bit nào chưa bật thì khoá **chắc chắn không có**; nếu cả k bit đều bật thì **có thể có**. Không có âm tính giả; có dương tính giả. Không xoá được phần tử vì các khoá dùng chung bit. ◇
 
-Vai trò điển hình là **tránh I/O vô ích**. Trong RocksDB, mỗi file SST mang một Bloom filter; khi đọc, file nào có filter trả lời "không có" thì bị bỏ qua. Con số của RocksDB: khoảng 10 bit mỗi khoá cho tỉ lệ dương tính giả khoảng 1%; 4.9 bit cho 10%; 15.5 bit cho 0.1%. Định dạng filter hiện hành giữ mọi lần dò của một khoá trong một cache line của CPU. [R1]
+Vai trò điển hình là **tránh I/O vô ích**. Trong RocksDB, khi cấu hình `filter_policy`, mỗi file SST mang một filter; khi đọc, file nào có filter trả lời "không có" thì bị bỏ qua. Con số của RocksDB: khoảng 10 bit mỗi khoá cho tỉ lệ dương tính giả khoảng 1%; 4.9 bit cho 10%; 15.5 bit cho 0.1%. Định dạng filter hiện hành giữ mọi lần dò của một khoá trong một cache line của CPU. [R1]
 
 Các cấu trúc kế nhiệm đổi CPU lấy bộ nhớ hoặc thêm tính năng:
 
 | Filter | Khác Bloom ở đâu | Nguồn |
 |---|---|---|
 | Ribbon filter | Cùng tỉ lệ dương tính giả với ít hơn khoảng 30% bộ nhớ (khoảng 7 bit/khoá cho 1%); dựng tốn CPU gấp 3–4 lần. Có từ RocksDB 6.15 | [R1] |
-| Cuckoo filter | Lưu vân tay của khoá trong bảng băm cuckoo; **xoá được** | ◇ |
-| Xor filter | Tĩnh (dựng một lần), nhỏ hơn Bloom ở cùng tỉ lệ sai | ◇ |
+| Cuckoo filter | Lưu vân tay của khoá trong bảng băm cuckoo; **xoá được** | [F1] |
+| Xor filter | Tĩnh (dựng một lần), nhỏ hơn Bloom ở cùng tỉ lệ sai | [F2] |
 
 ### 8.3 Learned index
 
@@ -258,7 +258,7 @@ Chậm hơn khoảng **40 lần**; index chiếm gần gấp đôi dữ liệu.
 
 **Hiện tượng (lab).** Index B-tree trên `(a, b, c, device)`, truy vấn `WHERE b = 5 AND c = 7`. Plan là index-only scan nhưng đọc **5 881 trang**, tức gần như cả index 46 MB, để trả về 0 hàng.
 
-**Cơ chế.** B-tree sắp theo cột đầu trước. Không ràng buộc `a` thì các entry có `b = 5` nằm rải trong mọi nhóm giá trị của `a`; engine phải quét toàn bộ lá và lọc. Quy tắc: điều kiện bằng trên các cột **dẫn đầu** thu hẹp được phạm vi quét; cột range đặt sau các cột bằng. ◇ (Một số hệ có *skip scan*: nhảy qua từng giá trị khác nhau của cột dẫn đầu. Tôi chưa đối chiếu release notes về tính năng này ở các bản PostgreSQL sau 16.)
+**Cơ chế.** B-tree sắp theo cột đầu trước. Không ràng buộc `a` thì các entry có `b = 5` nằm rải trong mọi nhóm giá trị của `a`; engine phải quét toàn bộ lá và lọc. Quy tắc: điều kiện bằng trên các cột **dẫn đầu** thu hẹp được phạm vi quét; cột range đặt sau các cột bằng. [I10] Từ PostgreSQL 18 có *skip scan*: B-tree tự dò lặp theo từng giá trị của cột dẫn đầu, có lợi khi cột đó ít giá trị khác nhau [I10][I11]; lab này chạy trên 16.16 nên không có tối ưu đó.
 
 **Phát hiện.** `EXPLAIN (ANALYZE, BUFFERS)`: số buffer của index scan gần bằng kích thước index dù số hàng trả về nhỏ.
 
@@ -333,7 +333,7 @@ Hai ghi chú trung thực về lab: (1) Khi có cả B-tree và hash trên `devi
 > Trong PostgreSQL, một `UPDATE` không dùng được HOT phải thêm entry mới vào **mọi** index của bảng, kể cả index trên cột không đổi. [I2][I6]
 
 > [!question]- "Index (a, b) dùng được cho WHERE b = ?"
-> Về lý thuyết quét được, nhưng phải đi qua phần lớn index (mục 9.5). Cần index riêng bắt đầu bằng `b`, hoặc đổi thứ tự cột.
+> Về lý thuyết quét được, nhưng phải đi qua phần lớn index (mục 9.5). Cần index riêng bắt đầu bằng `b`, hoặc đổi thứ tự cột. Ngoại lệ: từ PostgreSQL 18, skip scan có thể làm việc này rẻ khi `a` ít giá trị khác nhau. [I10]
 
 ---
 
@@ -400,9 +400,20 @@ Hai ghi chú trung thực về lab: (1) Khi có cả B-tree và hash trên `devi
 - **O2** — Oracle Database 19c Concepts, *Indexes and Index-Organized Tables*: https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/indexes-and-index-organized-tables.html
 - **R1** — RocksDB wiki, *RocksDB Bloom Filter*: https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter
 - **KR** — Kraska, Beutel, Chi, Dean, Polyzotis, *The Case for Learned Index Structures*, arXiv:1712.01208: https://arxiv.org/abs/1712.01208
+- **I7** — PostgreSQL docs source, `CREATE INDEX`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/ref/create_index.sgml
+- **I8** — PostgreSQL docs source, *Indexes* (partial, bitmap scan): https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/indices.sgml
+- **I9** — PostgreSQL source, `nbtree/README`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/access/nbtree/README
+- **I10** — cùng tệp `indices.sgml` (mục *Multicolumn Indexes*)
+- **I11** — PostgreSQL 18 release notes (source): https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/release-18.sgml
+- **M1** — MySQL 8.4, *Clustered and Secondary Indexes*: https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html
+- **R2** — RocksDB source, `advanced_options.h`: https://raw.githubusercontent.com/facebook/rocksdb/main/include/rocksdb/advanced_options.h
+- **D2** — Redis source 8.10, `t_zset.c`: https://raw.githubusercontent.com/redis/redis/8.10/src/t_zset.c
+- **D3** — Redis source unstable, `t_zset.c`: https://raw.githubusercontent.com/redis/redis/unstable/src/t_zset.c
+- **F1** — Wikipedia, *Cuckoo filter*: https://en.wikipedia.org/wiki/Cuckoo_filter
+- **F2** — Graf & Lemire, *Xor Filters*: https://arxiv.org/pdf/1912.08258
 - Trích theo tên, không mở: Guttman, *R-trees: A Dynamic Index Structure for Spatial Searching*, SIGMOD 1984; Pugh, *Skip Lists: A Probabilistic Alternative to Balanced Trees*, CACM 1990; Lehman & Yao, *Efficient Locking for Concurrent Operations on B-Trees*, TODS 1981; Fan et al., *Cuckoo Filter*, CoNEXT 2014.
 
-> Lưu ý trung thực: (1) Các điểm ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: InnoDB clustered index; công thức f^h; covering và partial index; B-link tree; bitmap scan lúc chạy của PostgreSQL; chi tiết R-tree; tên "zone map"; skiplist và nơi dùng; tính chất Bloom (không xoá được); cuckoo và xor filter; các công trình sau learned index; nhận định về I/O ngẫu nhiên của khoá ngẫu nhiên và mức đầy khi tách trang; UUID v7/ULID; quy tắc thứ tự cột và skip scan. (2) Tôi đọc abstract của bài learned index, không đọc toàn văn. (3) Trang tài liệu B-tree không nhắc Lehman & Yao, fillfactor hay phiên bản đưa deduplication vào, nên bài không nêu các chi tiết đó như sự thật đã kiểm. (4) Trang GIN không ghi giá trị mặc định của `fastupdate` và `gin_pending_list_limit`. (5) Lab ở 9.1 trộn nhiều loại index nên con số 40 lần không tách được đóng góp của từng loại; GIN và GiST gần như chắc chắn chiếm phần lớn nhưng tôi không đo riêng. (6) So sánh thời gian B-tree/BRIN ở mục 7 là một lần chạy, cỡ mili-giây, nên chỉ có ý nghĩa về bậc độ lớn; số trang đọc mới là số đáng tin.
+> Lưu ý trung thực: (1) Các điểm còn đánh dấu ◇ là kiến thức nền chưa đối chiếu nguồn: công thức f^h; chi tiết R-tree; tên "zone map"; độ phức tạp của skiplist; tính chất Bloom (không xoá được); các công trình sau learned index; nhận định về I/O ngẫu nhiên của khoá ngẫu nhiên và mức đầy khi tách trang; UUID v7/ULID. (2) Tôi đọc abstract của bài learned index, không đọc toàn văn. (3) Trang tài liệu B-tree không nhắc Lehman & Yao, fillfactor hay phiên bản đưa deduplication vào, nên bài không nêu các chi tiết đó như sự thật đã kiểm. (4) Trang GIN không ghi giá trị mặc định của `fastupdate` và `gin_pending_list_limit`. (5) Lab ở 9.1 trộn nhiều loại index nên con số 40 lần không tách được đóng góp của từng loại; GIN và GiST gần như chắc chắn chiếm phần lớn nhưng tôi không đo riêng. (6) So sánh thời gian B-tree/BRIN ở mục 7 là một lần chạy, cỡ mili-giây, nên chỉ có ý nghĩa về bậc độ lớn; số trang đọc mới là số đáng tin.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

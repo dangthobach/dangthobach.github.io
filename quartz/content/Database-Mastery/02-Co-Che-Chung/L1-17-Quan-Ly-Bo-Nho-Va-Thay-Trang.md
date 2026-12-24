@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, buffer-pool, page-replacement, lru, clock-sweep, arc, lirs, 2q, cache, working-set, postgresql, innodb, oracle, learning]
@@ -56,7 +56,7 @@ Bàn làm việc chứa được 10 cuốn sách (buffer pool); giá sách ở p
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > Tài liệu PostgreSQL "current" là bản **19**; mã nguồn đối chiếu ở nhánh `REL_16_STABLE` và `master`; lab chạy trên **16.16**. MySQL theo Reference Manual **8.4**, Oracle theo Database Concepts **19c**. 2Q, ARC, LIRS trích theo bài báo gốc (theo tên) và đối chiếu qua các trang tóm tắt đã mở.
 
-Buffer pool có *c* khung; tải truy cập một dãy page. Mỗi lần trượt phải chọn một nạn nhân. Thuật toán tối ưu trên lý thuyết (Belady, 1966 ◇) đuổi page mà lần dùng kế tiếp ở xa nhất trong tương lai; không hiện thực được vì không biết tương lai, nhưng là mốc để so. Mọi thuật toán thực tế đoán tương lai từ hai tín hiệu quá khứ:
+Buffer pool có *c* khung; tải truy cập một dãy page. Mỗi lần trượt phải chọn một nạn nhân. Thuật toán tối ưu trên lý thuyết (Belady, 1966 [ARP]) đuổi page mà lần dùng kế tiếp ở xa nhất trong tương lai; không hiện thực được vì không biết tương lai, nhưng là mốc để so. Mọi thuật toán thực tế đoán tương lai từ hai tín hiệu quá khứ:
 
 - **Recency:** page vừa được dùng thì sắp được dùng lại.
 - **Frequency:** page được dùng nhiều lần thì sẽ còn được dùng.
@@ -89,7 +89,7 @@ Mỗi thuật toán bên dưới là một cách vá một hoặc nhiều điể
 
 ### 3.1 Cơ chế
 
-Mỗi buffer có một **usage count**. Thay vì danh sách, có một kim (`nextVictimBuffer`) quay vòng trên mảng buffer [P3]:
+Mỗi buffer có một **usage count**. Thay vì danh sách LRU, có một kim (`nextVictimBuffer`) quay vòng trên mảng buffer [P3][FL]:
 
 - **Khi pin một buffer:** tăng usage count, tới một trần nhỏ.
 - **Khi cần nạn nhân:** xét buffer dưới kim và tiến kim. Buffer đang pin hoặc có count khác 0: giảm count và đi tiếp. Buffer không pin có count 0: chọn.
@@ -98,11 +98,11 @@ Trần là `BM_MAX_USAGE_COUNT = 5`. Chú thích trong mã nguồn giải thích
 
 ### 3.2 Vì sao rẻ
 
-Toàn bộ trạng thái của một buffer nằm trong **một biến 32-bit**: 18 bit số pin, 4 bit usage count, 10 bit cờ. [P11] Đường trúng chỉ sửa biến của riêng buffer đó, không đụng cấu trúc toàn cục nào. Khoá toàn cục (`buffer_strategy_lock`) chỉ cần lúc tiến kim, tức trên đường **trượt**, vốn đã đắt sẵn. [P3]
+Trạng thái nóng của một buffer nằm trong **một biến nguyên tử**. Ở PostgreSQL 16 (bản lab) đó là 32-bit: 18 bit số pin, 4 bit usage count, 10 bit cờ [P11]; mã nhánh 19 dùng 64-bit và gộp thêm content lock [P19]. Đường trúng chỉ sửa biến của riêng buffer đó. Kim cũng tiến bằng một phép **cộng nguyên tử** (`pg_atomic_fetch_add`), không cần khoá; spinlock toàn cục `buffer_strategy_lock` chỉ dùng khi kim quay hết một vòng và cho vài việc quản lý khác (đến PostgreSQL 18 còn cho free list). [FL] (README của thư mục buffer vẫn mô tả thuật toán theo kiểu giữ khoá khi tiến kim; bài theo mã nguồn.)
 
 ### 3.3 Điều nó không làm được
 
-Clock-sweep kết hợp recency (count bị giảm dần) và một chút frequency (count tăng theo số lần dùng, bão hoà ở 5). Nhưng một page lạ vừa nạp vẫn sống qua ít nhất một vòng quét, đủ để một lượt scan lớn đẩy các page có count thấp ra. Mô phỏng cho thấy clock-sweep **không khá hơn LRU** trước scan (cùng 45% sau scan). PostgreSQL vì thế chống scan ở tầng khác: **vòng buffer** (ring) cấp riêng cho sequential scan (256 kB), `VACUUM` và ghi hàng loạt, để các thao tác này tái dùng một nhúm khung cố định. [P3]
+Clock-sweep kết hợp recency (count bị giảm dần) và một chút frequency (count tăng theo số lần dùng, bão hoà ở 5). Nhưng một page lạ vừa nạp vẫn sống qua ít nhất một vòng quét, đủ để một lượt scan lớn đẩy các page có count thấp ra. Mô phỏng cho thấy clock-sweep **không khá hơn LRU** trước scan (cùng 45% sau scan). PostgreSQL vì thế chống scan ở tầng khác: **vòng buffer** (ring) cấp riêng cho sequential scan (256 kB ở bản 16; từ bản 18 lớn hơn, cộng thêm `io_combine_limit × effective_io_concurrency` [FL]), `VACUUM` và ghi hàng loạt, để các thao tác này tái dùng một nhúm khung cố định. [P3]
 
 Background writer đi **trước kim**: nó ghi ra các buffer bẩn, không pin, có count 0, để khi kim tới nơi thì nạn nhân đã sạch. [P3]
 
@@ -140,11 +140,11 @@ Tài liệu MySQL khuyên [M11]: tải hỗn hợp có báo cáo định kỳ qu
 
 Ba thuật toán này cùng một nhận xét: **lần chạm đầu tiên là bằng chứng yếu**. Chúng khác nhau ở cách thu thập bằng chứng mạnh hơn.
 
-**2Q** (Johnson và Shasha, 1994 ◇). Ba hàng: `A1in` là FIFO cho page mới; khi rời `A1in`, khoá của page (không còn dữ liệu) vào hàng ma `A1out`; page bị trượt mà khoá còn trong `A1out` thì được nạp vào `Am`, một LRU cho page đã chứng minh mình được dùng lại. Điểm tinh tế: trúng trong `A1in` **không** thăng cấp, nên chuỗi chạm liên tiếp của một lượt scan chỉ được tính là một lần dùng.
+**2Q** (Johnson và Shasha, VLDB 1994 [Q2]). Ba hàng: `A1in` là FIFO cho page mới; khi rời `A1in`, khoá của page (không còn dữ liệu) vào hàng ma `A1out`; page bị trượt mà khoá còn trong `A1out` thì được nạp vào `Am`, một LRU cho page đã chứng minh mình được dùng lại. Điểm tinh tế: trúng trong `A1in` **không** thăng cấp, nên chuỗi chạm liên tiếp của một lượt scan chỉ được tính là một lần dùng.
 
 **ARC** (Megiddo và Modha, IBM Almaden). Bốn danh sách [W2]: `T1` chứa page mới dùng một lần, `T2` chứa page dùng ít nhất hai lần, `B1` và `B2` là hai danh sách ma chỉ giữ khoá của page vừa rời `T1` và `T2`. Một tham số mục tiêu cho kích thước `T1` tự điều chỉnh: trượt mà khoá nằm trong `B1` nghĩa là "lẽ ra nên giữ page mới lâu hơn", mục tiêu tăng; trượt mà khoá nằm trong `B2` thì mục tiêu giảm. ARC không có tham số chỉnh tay. IBM được cấp bằng sáng chế cho ARC năm 2006; PostgreSQL từng dùng ARC trong bản 8.0.0 rồi thay bằng thuật toán khác vì lo ngại bằng sáng chế đó. ZFS dùng một biến thể của ARC thay cho page cache truyền thống. [W2]
 
-**LIRS** (Jiang và Zhang, 2002). Không xếp hạng theo lần dùng cuối mà theo **khoảng cách giữa hai lần dùng gần nhất** (số page khác nhau được chạm ở giữa); page mới thấy lần đầu có khoảng cách vô hạn. [W3] Cache chia hai phần: *LIR* (khoảng cách nhỏ) chiếm phần lớn, *HIR* chiếm phần nhỏ còn lại. Một stack `S` ghi các page mới chạm gần đây; một hàng `Q` chứa các page HIR còn trong cache. Chạm một page HIR khi nó còn trong `S` thì nó thành LIR và page LIR ở đáy `S` bị giáng xuống HIR, chuyển sang `Q`; trượt thì đuổi page ở đầu `Q`. [W3] Nguồn [W3] liệt kê nơi dùng LIRS gồm MySQL (từ 5.1), H2, Infinispan; CLOCK-Pro là một xấp xỉ của LIRS.
+**LIRS** (Jiang và Zhang, 2002). Không xếp hạng theo lần dùng cuối mà theo **khoảng cách giữa hai lần dùng gần nhất** (số page khác nhau được chạm ở giữa); page mới thấy lần đầu có khoảng cách vô hạn. [W3] Cache chia hai phần: *LIR* (khoảng cách nhỏ) chiếm phần lớn, *HIR* chiếm phần nhỏ còn lại. Một stack `S` ghi các page mới chạm gần đây; một hàng `Q` chứa các page HIR còn trong cache. Chạm một page HIR khi nó còn trong `S` thì nó thành LIR và page LIR ở đáy `S` bị giáng xuống HIR, chuyển sang `Q`; trượt thì đuổi page ở đầu `Q`. [W3] Nguồn [W3] liệt kê nơi dùng LIRS gồm MySQL (từ 5.1), H2, Infinispan; riêng với MySQL, chỗ tôi kiểm được là page buffer cho dữ liệu trên đĩa của **NDB Cluster** [PGM], còn buffer pool của InnoDB là LRU chèn giữa ở mục 4; CLOCK-Pro là một xấp xỉ của LIRS.
 
 Cả ba đều phải **trả thêm bộ nhớ cho lịch sử**: các danh sách ma giữ khoá của page không còn trong cache.
 
@@ -197,13 +197,13 @@ Giới hạn của mô phỏng: một luồng, không có page bẩn, không có
 - *Kế hoạch tồi làm đẹp con số.* Một nested loop quét đi quét lại bảng nhỏ trong RAM sinh hàng triệu lần trúng.
 - *Trượt không đồng nghĩa với I/O.* Với PostgreSQL, trượt ở buffer pool có thể được page cache của kernel phục vụ. Hit ratio của database không thấy tầng đó.
 
-**Đo đúng.** Số trượt mỗi giây và thời gian đọc (`track_io_timing`, `pg_stat_io`, `pg_stat_statements` với `shared_blks_read` và `blk_read_time`) theo từng truy vấn; phân vị độ trễ. Hit ratio chỉ đáng xem khi nó **thay đổi**.
+**Đo đúng.** Số trượt mỗi giây và thời gian đọc (`track_io_timing`, `pg_stat_io`, `pg_stat_statements` với `shared_blks_read` và `shared_blk_read_time` (trước PostgreSQL 17 tên là `blk_read_time`) [PSS]) theo từng truy vấn; phân vị độ trễ. Hit ratio chỉ đáng xem khi nó **thay đổi**.
 
 ### 7.2 Scan cỡ vừa lọt lưới vòng buffer
 
 **Hiện tượng (Lab 1, chạy thật).** `shared_buffers = 32MB` (4096 buffer). Sau khi chạy `pgbench -S`, bảng `pgbench_accounts` có 2627 buffer trong cache. Quét tuần tự ba bảng, mỗi bảng 824 page (6,4 MB), xong thì `pgbench_accounts` chỉ còn **320** buffer.
 
-**Nguyên nhân.** Vòng buffer chỉ dùng cho bảng lớn; ba bảng này dưới ngưỡng nên đi qua clock-sweep bình thường ◇ (ngưỡng một phần tư `shared_buffers` theo mã nguồn, chưa đối chiếu). Các page heap của tải chính có usage count trung bình 0,60, tức phần lớn ở mức 0 hoặc 1, nên bị chọn làm nạn nhân trước.
+**Nguyên nhân.** Vòng buffer chỉ dùng cho bảng lớn; ba bảng này dưới ngưỡng nên đi qua clock-sweep bình thường (ngưỡng là một phần tư `shared_buffers` [HP]). Các page heap của tải chính có usage count trung bình 0,60, tức phần lớn ở mức 0 hoặc 1, nên bị chọn làm nạn nhân trước.
 
 **Điều clock-sweep làm đúng.** Index `pgbench_accounts_pkey` (count trung bình 3,19) chỉ giảm từ 1340 xuống 1164 buffer: page thật sự nóng sống sót. Nhưng count trung bình của nó tụt còn 1,79 và không còn buffer nào ở mức 5: một lượt scan nữa là tới lượt chúng.
 
@@ -213,9 +213,9 @@ Giới hạn của mô phỏng: một luồng, không có page bẩn, không có
 
 **Hiện tượng.** Hệ thống dùng một thuật toán "kháng scan" vẫn bị scan làm nguội cache.
 
-**Nguyên nhân.** Thuật toán coi lần chạm thứ hai là bằng chứng page nóng. Nhưng đọc 50 hàng trên một page là 50 lần chạm trong vài micro-giây, không phải 50 lần "dùng lại". Bài báo LRU-K (O'Neil và cộng sự, 1993 ◇) gọi đây là *correlated references* và đề xuất bỏ qua các lần chạm trong một khoảng thời gian ngắn.
+**Nguyên nhân.** Thuật toán coi lần chạm thứ hai là bằng chứng page nóng. Nhưng đọc 50 hàng trên một page là 50 lần chạm trong vài micro-giây, không phải 50 lần "dùng lại". Bài báo LRU-K (O'Neil và cộng sự, SIGMOD 1993 [LK]) gọi đây là *correlated references* và đề xuất bỏ qua các lần chạm trong một khoảng thời gian ngắn.
 
-**Ai xử lý thế nào.** InnoDB: `innodb_old_blocks_time`. [M11] Oracle: touch count chỉ tăng mỗi ba giây. [O3] 2Q: trúng trong `A1in` không thăng cấp. PostgreSQL: trong một lần quét, backend giữ pin trên page đang đọc nên nhiều hàng cùng page chỉ là một lần pin ◇; nhưng các lần pin riêng rẽ sát nhau vẫn đẩy count lên.
+**Ai xử lý thế nào.** InnoDB: `innodb_old_blocks_time`. [M11] Oracle: touch count chỉ tăng mỗi ba giây. [O3] 2Q: trúng trong `A1in` không thăng cấp. PostgreSQL: trong một lần quét, backend giữ pin trên page đang đọc nên nhiều hàng cùng page chỉ là một lần pin [HP]; nhưng các lần pin riêng rẽ sát nhau vẫn đẩy count lên.
 
 **Bài học thiết kế.** Khi tự viết cache ở tầng ứng dụng với ARC hay LRU-2, cùng một yêu cầu đọc một khoá nhiều lần sẽ lừa được thuật toán; cần khử trùng lặp trong phạm vi một yêu cầu.
 
@@ -251,11 +251,11 @@ Giới hạn của mô phỏng: một luồng, không có page bẩn, không có
 
 ## 8. Working set và chọn kích thước buffer pool
 
-**Working set** (Denning, 1968 ◇) là tập page được tham chiếu trong một cửa sổ thời gian gần nhất. Buffer pool nhỏ hơn working set thì hệ thống **thrash**: liên tục đuổi page sắp cần. Lớn hơn working set thì phần dư không đem lại gì, và với engine buffered còn lấy RAM của page cache.
+**Working set** (Denning, 1968 [DN]) là tập page được tham chiếu trong một cửa sổ thời gian gần nhất. Buffer pool nhỏ hơn working set thì hệ thống **thrash**: liên tục đuổi page sắp cần. Lớn hơn working set thì phần dư không đem lại gì, và với engine buffered còn lấy RAM của page cache.
 
 Cách ước lượng thực dụng trên PostgreSQL:
 
-1. Chụp `pg_buffercache_usage_counts()` nhiều lần ở giờ cao điểm. [P13] Số buffer có count ≥ 2 là một ước lượng dưới của working set.
+1. Chụp `pg_buffercache_usage_counts()` nhiều lần ở giờ cao điểm. [P13] Theo đánh giá của tôi, số buffer có count ≥ 2 là một chỉ dấu thô cho phần working set đang nóng (không phải một cận đúng đắn về toán).
 2. Theo dõi tốc độ cấp phát buffer mới (`buffers_alloc`) so với kích thước pool: mỗi giây thay bao nhiêu phần trăm pool?
 3. Thay đổi `shared_buffers` có kiểm soát và đo **số đọc mỗi giây và độ trễ**, không đo hit ratio.
 
@@ -547,7 +547,12 @@ for name,mk in POL:
 | LIRS: xếp hạng theo khoảng cách giữa hai lần dùng; LIR/HIR; stack S và hàng Q; nơi triển khai; CLOCK-Pro | W3 |
 | Bảng mô phỏng ở mục 6 và mọi con số trích từ nó | Trình mô phỏng do tôi viết, chạy ngày 2026-12-23 (mã ở phụ lục) |
 | Số liệu Lab 1 | Tôi chạy trực tiếp trên PostgreSQL 16.16 ngày 2026-12-23 |
-| ◇ Thuật toán Belady; chi tiết 2Q (Kin 25%, Kout 50%) và LRU-K; định nghĩa working set của Denning; ngưỡng dùng vòng buffer; hành vi pin trong một lần quét page | Kiến thức nền từ bài báo gốc, **chưa mở nguồn đối chiếu trong đợt này** |
+| Thuật toán tối ưu của Belady | ARP |
+| 2Q; LRU-K và correlated references; working set | Q2, LK, DN |
+| Kim tiến bằng phép cộng nguyên tử; kích thước vòng theo phiên bản; trạng thái 64-bit ở nhánh 19 | FL, P19 |
+| Ngưỡng dùng vòng buffer; một lần pin cho mỗi page khi quét | HP |
+| LIRS trong NDB | PGM |
+| Tên cột thời gian đọc của `pg_stat_statements` | PSS |
 
 ### Danh mục nguồn
 
@@ -560,9 +565,18 @@ for name,mk in POL:
 - **O3** — Oracle Database Concepts 19c, *Memory Architecture*: https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/memory-architecture.html
 - **W2** — Wikipedia, *Adaptive replacement cache*: https://en.wikipedia.org/wiki/Adaptive_replacement_cache
 - **W3** — Wikipedia, *LIRS caching algorithm*: https://en.wikipedia.org/wiki/LIRS_caching_algorithm
-- Bài báo gốc (trích theo tên, không mở trong đợt này): Johnson & Shasha, *2Q: A Low Overhead High Performance Buffer Management Replacement Algorithm*, VLDB 1994; Megiddo & Modha, *ARC: A Self-Tuning, Low Overhead Replacement Cache*, FAST 2003; Jiang & Zhang, *LIRS: An Efficient Low Inter-reference Recency Set Replacement Policy*, SIGMETRICS 2002; O'Neil, O'Neil & Weikum, *The LRU-K Page Replacement Algorithm for Database Disk Buffering*, SIGMOD 1993; Denning, *The Working Set Model for Program Behavior*, CACM 1968.
+- **FL** — PostgreSQL source `freelist.c` (REL_16_STABLE; đối chiếu thêm REL_18_STABLE, REL_19_STABLE): https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/storage/buffer/freelist.c
+- **P19** — `buf_internals.h` (REL_19_STABLE): https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/include/storage/buf_internals.h
+- **HP** — `heapam.c` (REL_16_STABLE): https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/heap/heapam.c
+- **PGM** — MySQL source `pgman.hpp` (NDB, nhánh 8.4): https://raw.githubusercontent.com/mysql/mysql-server/8.4/storage/ndb/src/kernel/blocks/pgman.hpp
+- **PSS** — tài liệu `pg_stat_statements` (mã nguồn SGML): https://raw.githubusercontent.com/postgres/postgres/master/doc/src/sgml/pgstatstatements.sgml
+- **ARP** — Megiddo & Modha, *ARC: A Self-Tuning, Low Overhead Replacement Cache*, FAST 2003: https://www.usenix.org/legacy/events/fast03/tech/full_papers/megiddo/megiddo.pdf
+- **Q2** — Johnson & Shasha, *2Q*, VLDB 1994: https://www.vldb.org/conf/1994/P439.PDF
+- **LK** — O'Neil, O'Neil & Weikum, *The LRU-K Page Replacement Algorithm*, SIGMOD 1993: https://pages.cs.wisc.edu/~yxy/cs764-f20/papers/LRU-k.pdf
+- **DN** — P. Denning, *Thrashing: Its Causes and Prevention*, 1968: https://cs.uwaterloo.ca/~brecht/courses/epfl/Possible-Readings/vm-and-gc/thrashing-denning-afips-1968.pdf
+- Bài báo trích theo tên, không mở trong đợt này: Jiang & Zhang, *LIRS: An Efficient Low Inter-reference Recency Set Replacement Policy*, SIGMETRICS 2002.
 
-> Lưu ý trung thực: (1) Bảng mô phỏng là kết quả của **mã do tôi viết**, không phải số liệu từ bài báo hay từ sản phẩm; các bản cài ARC và LIRS của tôi dựa trên hiểu biết về thuật toán và mô tả ở [W2][W3], chưa được đối chiếu từng dòng với bài báo gốc. Kết luận định tính (ai bị lừa bởi mẫu nào) đáng tin hơn con số tuyệt đối. (2) Trong mô phỏng, "cửa sổ 50" của chèn giữa tính bằng số lần truy cập, không phải mili-giây; và clock-sweep cho page mới vào với count 1 là giả định của tôi về hành vi PostgreSQL. (3) Mô phỏng clock-sweep **không** gồm vòng buffer, nên nó cho thấy điểm yếu của riêng thuật toán, không phải hành vi của PostgreSQL trước scan lớn. (4) Trang [W3] không nêu tỷ lệ HIR 1%; con số đó là tham số tôi chọn theo khuyến nghị thường gặp. (5) Trang [W2] không nêu năm công bố ARC; năm 2003 lấy từ tên hội nghị của bài báo gốc. (6) Lab 1 dùng buffer pool rất nhỏ (32 MB) để hiện tượng dễ thấy; tỷ lệ trên hệ thống thật sẽ khác.
+> Lưu ý trung thực: (1) Bảng mô phỏng là kết quả của **mã do tôi viết**, không phải số liệu từ bài báo hay từ sản phẩm; các bản cài ARC và LIRS của tôi dựa trên hiểu biết về thuật toán và mô tả ở [W2][W3], chưa được đối chiếu từng dòng với bài báo gốc. Kết luận định tính (ai bị lừa bởi mẫu nào) đáng tin hơn con số tuyệt đối. (2) Trong mô phỏng, "cửa sổ 50" của chèn giữa tính bằng số lần truy cập, không phải mili-giây; và clock-sweep cho page mới vào với count 1 là giả định của tôi về hành vi PostgreSQL. (3) Mô phỏng clock-sweep **không** gồm vòng buffer, nên nó cho thấy điểm yếu của riêng thuật toán, không phải hành vi của PostgreSQL trước scan lớn. (4) Trang [W3] không nêu tỷ lệ HIR 1%; con số đó là tham số tôi chọn theo khuyến nghị thường gặp. (5) Trang [W2] không nêu năm công bố ARC; năm 2003 lấy từ bài báo gốc [ARP]. (6) Lab 1 dùng buffer pool rất nhỏ (32 MB) để hiện tượng dễ thấy; tỷ lệ trên hệ thống thật sẽ khác.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

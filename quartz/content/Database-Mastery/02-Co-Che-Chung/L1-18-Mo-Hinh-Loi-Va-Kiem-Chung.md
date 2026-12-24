@@ -60,12 +60,12 @@ aliases: [Mô hình lỗi, Crash-stop, Crash-recovery, Gray failure, Byzantine, 
 | Mô hình | Giả định | Cơ chế đáp ứng |
 |---|---|---|
 | Crash-stop ◇ | Nút chạy đúng hoặc dừng hẳn | Bản sao, bầu chủ |
-| Crash-recovery ◇ | Dừng rồi quay lại, mất bộ nhớ, còn đĩa | Ghi bền trước khi hứa (WAL, phiếu bầu, term) |
+| Crash-recovery [RF] | Dừng rồi quay lại, mất bộ nhớ, còn đĩa | Ghi bền trước khi hứa (WAL, phiếu bầu, term) |
 | Omission ◇ | Thông điệp mất hoặc trễ tuỳ ý | Gửi lại, idempotency, quorum |
 | Gray / partial | Hỏng một phần, quan sát không nhất quán | Đo từ góc người dùng |
 | Byzantine | Hành vi tuỳ ý, kể cả nói dối | BFT, chữ ký, 3m+1 |
 
-Về Byzantine: với thông điệp không ký, không thể đồng thuận nếu n < 3m+1 khi có m kẻ phản; có chữ ký không giả được thì giải được với số kẻ phản bất kỳ đã biết trước. [BG] Database trong một trung tâm dữ liệu thường **không** chịu lỗi Byzantine ◇: một nút hỏng bộ nhớ gửi dữ liệu sai có thể được sao chép đi như dữ liệu đúng. Vì thế vẫn cần checksum, ECC và đối soát. PostgreSQL nói rõ nó không bảo vệ trước lỗi bộ nhớ sửa được và giả định dùng ECC. [WR]
+Về Byzantine: với thông điệp không ký, không thể đồng thuận nếu n < 3m+1 khi có m kẻ phản; có chữ ký không giả được thì giải được với số kẻ phản bất kỳ đã biết trước. [BG][LS] Cả hai kết quả giả định mạng **đồng bộ**: việc thiếu một thông điệp phải phát hiện được bằng timeout với độ trễ có chặn. [LS] Các giao thức như Raft chỉ hứa an toàn dưới lỗi **không** Byzantine [RF], nên database dựng trên chúng không chịu được loại lỗi này: một nút hỏng bộ nhớ gửi dữ liệu sai có thể được sao chép đi như dữ liệu đúng. Vì thế vẫn cần checksum, ECC và đối soát. PostgreSQL nói rõ nó không bảo vệ trước lỗi bộ nhớ sửa được và giả định dùng ECC. [WR]
 
 **Thời gian** là trục thứ hai. Thuật toán đồng thuận như Raft, Paxos giữ an toàn không phụ thuộc thời gian; thời gian chỉ ảnh hưởng khả năng tiến triển. Giao thức dựa vào chặn trên của độ trễ, thời gian dừng tiến trình và sai lệch đồng hồ để **an toàn** thì yếu hơn nhiều. [KL]
 
@@ -92,7 +92,7 @@ Một nghiên cứu 136 sự cố do partition ở 25 hệ phân tán [NP]:
 
 Dư thừa không tự cứu: định tuyến đi vòng được switch chết hẳn nhưng không vòng được switch âm thầm rơi gói; với yêu cầu toả ra nhiều nơi, thêm thiết bị làm tăng xác suất chạm phải một cái đang gray. [GF] Hướng xử lý được đề xuất: giám sát đa chiều thay một tín hiệu, probe mô phỏng đúng đường đi của ứng dụng, tổng hợp quan sát từ nhiều nơi. [GF]
 
-Với database ◇: `SELECT 1` thành công không nói gì về đĩa đang chậm 2 giây mỗi fsync. Health check nên gồm một lần ghi thật có đo thời gian, và so sánh độ trễ giữa các replica.
+Với database (gợi ý của tôi): `SELECT 1` thành công không nói gì về đĩa đang chậm 2 giây mỗi fsync. Health check nên gồm một lần ghi thật có đo thời gian, và so sánh độ trễ giữa các replica.
 
 ---
 
@@ -102,19 +102,19 @@ Với database ◇: `SELECT 1` thành công không nói gì về đĩa đang ch�
 
 **Split-brain**: hai nút cùng tin mình là chủ và cùng nhận ghi. Hai lớp phòng:
 
-1. **Chọn chủ bằng đa số** ◇: phía thiểu số của partition không bầu được chủ mới.
+1. **Chọn chủ bằng đa số** [RF]: phía thiểu số của partition không bầu được chủ mới.
 2. **Vô hiệu chủ cũ**: quorum không làm chủ cũ *biết* mình đã bị thay. Nó có thể vừa tỉnh sau một lần dừng dài.
 
 Ví dụ của Kleppmann: client giữ khoá, bị GC dừng, khoá hết hạn, client khác lấy khoá; client đầu tỉnh dậy vẫn tưởng mình giữ. **Fencing token** là số tăng dần cấp theo mỗi lần lấy khoá, và **nơi lưu trữ** từ chối token nhỏ hơn token đã thấy. [KL] Ông cũng phân biệt khoá để **hiệu quả** (làm trùng chỉ tốn thêm chút) với khoá để **đúng đắn** (sai là hỏng dữ liệu); loại sau cần hệ đồng thuận hoặc database có giao dịch, kèm fencing. [KL]
 
-Trong SQL, fencing là một điều kiện trên câu ghi:
+Trong SQL, fencing là một điều kiện trên câu ghi. Dùng `<=` để chủ hiện tại ghi được nhiều lần với cùng token; chỉ token **cũ hơn** bị từ chối [KL]:
 
 ```sql
-UPDATE res SET owner = 'client1', token = 33 WHERE id = 1 AND token < 33;
+UPDATE res SET owner = 'client1', token = 33 WHERE id = 1 AND token <= 33;
 -- UPDATE 0 khi token 34 đã ghi trước: người đến muộn bị từ chối
 ```
 
-Các cách khác ◇: STONITH (tắt nguồn nút cũ), thu hồi quyền ghi storage, chặn ở proxy. Điểm chung: cơ chế chặn nằm **ngoài** nút bị nghi ngờ.
+Các cách khác: STONITH (tắt nguồn nút cũ; tài liệu PostgreSQL coi việc báo cho primary cũ biết mình không còn là primary là bắt buộc [HA]), thu hồi quyền ghi storage, chặn ở proxy (hai cách sau ◇). Điểm chung: cơ chế chặn nằm **ngoài** nút bị nghi ngờ.
 
 ---
 
@@ -124,7 +124,7 @@ Một `COMMIT` đi qua: bộ đệm của database → page cache của hệ đi
 
 | Thiết lập / điều kiện | Mất gì khi mất điện hoặc OS crash |
 |---|---|
-| `synchronous_commit = on` (mặc định ◇) | Chờ flush WAL cục bộ [WC] |
+| `synchronous_commit = on` (mặc định [WC]) | Chờ flush WAL cục bộ [WC] |
 | `synchronous_commit = off` | Có thể mất vài giao dịch đã báo thành công (tối đa 3 lần `wal_writer_delay`), **không** gây bất nhất [WC] |
 | `fsync = off` | Có thể hỏng dữ liệu không cứu được [WC] |
 | `full_page_writes = off` | Có thể hỏng, kể cả hỏng im lặng [WC] |
@@ -159,7 +159,7 @@ def check(h, realtime=True):          # rút gọn
     return None
 ```
 
-Sequential consistency bỏ yêu cầu thời gian thực giữa các client nên chấp nhận H1, H3. H4 cho thấy quy tắc hay bị quên: thao tác **không rõ kết quả** phải được xét cả hai khả năng. Vét cạn tăng theo giai thừa; công cụ thật (Knossos cho linearizability, Elle cho giao dịch) dùng thuật toán khác. ◇
+Sequential consistency bỏ yêu cầu thời gian thực giữa các client nên chấp nhận H1, H3. H4 cho thấy quy tắc hay bị quên: thao tác **không rõ kết quả** phải được xét cả hai khả năng. Vét cạn tăng theo giai thừa; công cụ thật làm khác đi: Knossos tìm một thứ tự tuyến tính hoá cho lịch sử [KN], Elle suy ra đồ thị phụ thuộc giữa các giao dịch rồi tìm chu trình, chạy gần tuyến tính theo độ dài lịch sử [EL].
 
 ### 6.1 Đọc một báo cáo Jepsen
 
@@ -184,7 +184,7 @@ Khi đọc báo cáo bất kỳ: (1) so phiên bản và **cấu hình** với c
 
 ### 7.1 Timeout bao nhiêu là đúng?
 
-**Cơ chế.** Trong hệ bất đồng bộ không có giá trị đúng: ngắn thì failover nhầm khi GC hoặc I/O giật; dài thì thời gian gián đoạn lớn. Failover nhầm có thể **khuếch đại** sự cố vì dồn tải và chép lại dữ liệu. **Xử lý** ◇: đo phân bố độ trễ thật; phát hiện thích nghi; hỏi nhiều người quan sát; giới hạn số lần failover tự động trong một khoảng.
+**Cơ chế.** Trong hệ bất đồng bộ không có giá trị đúng: ngắn thì failover nhầm khi GC hoặc I/O giật; dài thì thời gian gián đoạn lớn. Failover nhầm có thể **khuếch đại** sự cố vì dồn tải và chép lại dữ liệu. **Xử lý** (khuyến nghị của tôi): đo phân bố độ trễ thật; phát hiện thích nghi; hỏi nhiều người quan sát; giới hạn số lần failover tự động trong một khoảng.
 
 ### 7.2 Chủ cũ không biết mình cũ
 
@@ -229,6 +229,7 @@ INSERT INTO log VALUES ('old', ...);                  -- trên primary cũ: thà
 INSERT INTO log VALUES ('new', ...);                  -- trên primary mới: thành công
 UPDATE res SET owner='client2', token=34 WHERE id=1 AND token < 34;  -- UPDATE 1
 UPDATE res SET owner='client1', token=33 WHERE id=1 AND token < 33;  -- UPDATE 0
+-- lab dùng `<`; bản `<=` ở mục 4 đã chạy lại: chủ cùng token ghi tiếp được, token cũ vẫn UPDATE 0
 ```
 
 Gợi ý mở rộng (chưa chạy): dùng `iptables` hoặc Toxiproxy để tạo partition một phần giữa ba nút, ghi lịch sử phía client rồi đưa qua checker.
@@ -318,8 +319,13 @@ Gợi ý mở rộng (chưa chạy): dùng `iptables` hoặc Toxiproxy để t�
 - **JM** — https://jepsen.io/consistency/models
 - **JL** — https://jepsen.io/consistency/models/linearizable
 - **J12** — Jepsen, *PostgreSQL 12.3*: https://jepsen.io/analyses/postgresql-12.3
+- **LS** — Lamport, Shostak, Pease, *The Byzantine Generals Problem*, 1982: https://lamport.azurewebsites.net/pubs/byz.pdf
+- **RF** — Ongaro & Ousterhout, *In Search of an Understandable Consensus Algorithm* (Raft): https://raft.github.io/raft.pdf
+- **HA** — tài liệu PostgreSQL, *High Availability* (mã nguồn SGML): https://raw.githubusercontent.com/postgres/postgres/master/doc/src/sgml/high-availability.sgml
+- **KN** — Knossos README: https://raw.githubusercontent.com/jepsen-io/knossos/master/README.md
+- **EL** — Kingsbury & Alvaro, *Elle*: https://arxiv.org/pdf/2003.10554
 
-> Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn: định nghĩa crash-stop, crash-recovery, omission; database thường không chịu lỗi Byzantine; gợi ý health check; bầu chủ đa số; STONITH và các cách chặn khác; mặc định của `synchronous_commit`; Knossos và Elle dùng thuật toán khác vét cạn; cách chọn timeout; vòng lặp bầu chủ khi partition một phần; mất ghi do last-write-wins. (2) Phần Byzantine dẫn theo ghi chú bài giảng, không phải bài báo gốc. (3) Checker là đồ chơi vét cạn, chỉ cho một thanh ghi. (4) Lab split-brain chạy hai instance trên một máy, mô phỏng bằng promote thủ công, không có partition thật.
+> Lưu ý trung thực: (1) Điểm ◇ chưa đối chiếu nguồn: định nghĩa crash-stop, omission; thu hồi quyền storage và chặn ở proxy; vòng lặp bầu chủ khi partition một phần; mất ghi do last-write-wins. (2) Gợi ý health check và cách chọn timeout là khuyến nghị của tôi. (3) Checker là đồ chơi vét cạn, chỉ cho một thanh ghi. (4) Lab split-brain chạy hai instance trên một máy, mô phỏng bằng promote thủ công, không có partition thật.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

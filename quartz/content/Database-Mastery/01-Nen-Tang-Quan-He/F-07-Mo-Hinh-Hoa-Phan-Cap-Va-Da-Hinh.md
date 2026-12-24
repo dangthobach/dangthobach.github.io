@@ -28,7 +28,7 @@ aliases: [Mô hình hoá phân cấp, Closure table, Nested set, Materialized pa
 > 1. **Adjacency list** là bản ghi gốc tốt nhất: một cột, FK thật, chuyển nhánh sửa một row. Đọc sâu tốn một vòng lặp mỗi tầng.
 > 2. Path, nested set, closure là **dữ liệu dẫn xuất** đổi chi phí đọc lấy chi phí ghi.
 > 3. Số row closure = tổng (độ sâu + 1) của mọi node: cân bằng thì O(n log n), chuỗi dài thì O(n²).
-> 4. "Không có chu trình" là invariant liên row: kiểm tra bằng trigger ở `READ COMMITTED` **không đủ**.
+> 4. "Không có chu trình" là invariant liên row: trigger kiểm tra đơn thuần ở `READ COMMITTED` **không đủ**; còn ở `REPEATABLE READ` thì thêm advisory lock hay `FOR UPDATE` trên gốc cũng **vẫn không đủ**.
 > 5. Với đa hình, ưu tiên thiết kế mà FK vẫn khai báo được.
 > 6. EAV mất kiểu, mất ràng buộc và làm optimizer ước lượng sai; `jsonb` gọn hơn nhưng không tự sửa chuyện ước lượng.
 
@@ -160,9 +160,9 @@ Lab: 200.000 thực thể, 3 thuộc tính mỗi cái; lọc `color='c3' AND siz
 |---|---|---|
 | Kích thước gồm index | 46 MB | 23 MB (đã gồm cả hai cột thường lặp lại) |
 | Thời gian | 26,9 ms (hai bitmap scan + hash join) | 5,5 ms (một GIN scan) |
-| Ước lượng row (thật: 2.858) | 346 | **20** |
+| Ước lượng row (thật: 2.858) | 346 | **20** ở lần chạy đầu; chạy lại ra 1.982–4.040 |
 
-Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ ở đây nhưng ước lượng **lệch hơn 100 lần**. Trong một join lớn, sai số đó có thể khiến planner chọn nested loop thảm hoạ. Thuộc tính thường xuyên lọc hoặc join nên là **cột thật** (hoặc generated column), để có thống kê và ràng buộc; `jsonb` cho phần đuôi thưa. Với các cột tương quan, `CREATE STATISTICS (dependencies, mcv)` giúp planner; nó áp dụng cho cột và biểu thức, không tự "nhìn vào" mọi khoá JSON ◇ (phạm vi cột và biểu thức: [S6]).
+Dòng cuối là điều hay bị bỏ qua: planner không có thống kê theo từng khoá cho `jsonb @>`. Nó thử toán tử trên mẫu giá trị `jsonb` nguyên khối (MCV và histogram) rồi kẹp kết quả vào khoảng [0,0001; 0,9999] [S10]; con số 20 = 200.000 × 0,0001 chính là sàn kẹp. Chạy lại trên 16.16 với vài cách sinh dữ liệu khác, ước lượng nằm trong 1.982–4.040. Vì vậy đừng đọc thành "`jsonb` luôn lệch 100 lần": sai số phụ thuộc dữ liệu và mẫu `ANALYZE`, khó đoán trước, và khi lệch lớn trong một join thì planner có thể chọn nested loop thảm hoạ. Thuộc tính thường xuyên lọc hoặc join nên là **cột thật** (hoặc generated column), để có thống kê và ràng buộc; `jsonb` cho phần đuôi thưa. Với các cột tương quan, `CREATE STATISTICS (dependencies, mcv)` giúp planner; nó áp dụng cho cột và biểu thức [S6], không tự "nhìn vào" mọi khoá JSON. Lab: khai statistics trên `(data->>'color'), (data->>'size')` giúp câu `data->>'color'='c3' AND data->>'size'='s3'` được ước lượng 2.667 (thật 2.858), còn `data @> ...` vẫn đi theo cơ chế mẫu nguyên khối ở trên.
 
 ---
 
@@ -179,6 +179,9 @@ Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ 
 **Lab (đã chạy).** Trigger `BEFORE UPDATE OF parent_id` đi ngược tổ tiên, báo lỗi nếu gặp chính mình. Đơn luồng: `UPDATE cat SET parent_id=2 WHERE id=1` bị chặn đúng. Hai phiên song song ở `READ COMMITTED`: cả hai commit, kết quả `(2,3)` và `(3,2)`, **chu trình thật**. Ở `SERIALIZABLE`: phiên B nhận `could not serialize access due to read/write dependencies`.
 
 **Xử lý.** Chọn một: (a) `SERIALIZABLE` cho mọi đường ghi cây và retry; (b) `pg_advisory_xact_lock(tree_id)` trước khi kiểm tra, đơn giản và thường đủ vì chuyển nhánh hiếm; (c) `FOR UPDATE` trên gốc của cây. Khoá chỉ node đang chuyển là **không đủ**.
+
+> [!warning] (b) và (c) chỉ đúng ở `READ COMMITTED`
+> Lab trên 16.16: ở `REPEATABLE READ`, cả advisory lock lẫn `FOR UPDATE` trên gốc (đặt trong trigger) đều cho hai phiên cùng commit và sinh **chu trình thật**. Phiên chờ khoá xong vẫn kiểm tra bằng snapshot cũ, và vì không ai sửa row gốc nên không có lỗi serialization. Gọi `SELECT pg_advisory_xact_lock(...)` ngay đầu giao dịch cũng không cứu, vì chính câu `SELECT` đó đã chụp snapshot. Đường ghi cây phải chạy ở `READ COMMITTED` (ví dụ kiểm tra `current_setting('transaction_isolation')` trong function) hoặc dùng (a).
 
 **Phát hiện.** Định kỳ tìm node không tới được từ gốc: `SELECT id FROM node EXCEPT SELECT id FROM (recursive từ gốc) t`.
 
@@ -229,7 +232,7 @@ Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ 
 > Chuyển nhánh sửa nhiều row; một lệnh chèn con song song có thể ghép vào path cha **cũ**.
 
 > [!question]- "Trigger chặn chu trình là đủ"
-> Chỉ đúng khi các writer được tuần tự hoá.
+> Chỉ đúng khi các writer được tuần tự hoá **và** phép kiểm tra đọc được dữ liệu mới nhất sau khi chờ (`READ COMMITTED`), hoặc khi chạy `SERIALIZABLE`.
 
 > [!question]- "`jsonb` thay EAV là xong chuyện hiệu năng"
 > Tốc độ quét tốt hơn, ước lượng có thể còn tệ.
@@ -252,7 +255,7 @@ Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ 
 
 - [ ] Có đúng một nguồn sự thật cho quan hệ cha con.
 - [ ] `parent_id` có index; truy vấn đệ quy có `CYCLE` hoặc giới hạn.
-- [ ] Mọi đường ghi cây được tuần tự hoá, không chỉ có trigger.
+- [ ] Mọi đường ghi cây được tuần tự hoá, không chỉ có trigger; dùng khoá thì chạy ở `READ COMMITTED`, không phải `REPEATABLE READ`.
 - [ ] Cấu trúc dẫn xuất có job đối soát.
 - [ ] Không còn quan hệ đa hình nội bộ thiếu FK.
 - [ ] Thuộc tính lọc thường xuyên là cột thật.
@@ -272,6 +275,7 @@ Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ 
 | Ba ánh xạ kế thừa `SINGLE_TABLE`, `JOINED`, `TABLE_PER_CLASS` | S7 |
 | `SERIALIZABLE` báo lỗi serialization và phải retry | S8 |
 | Advisory lock mức transaction | S9 |
+| Cách ước lượng của `@>` (`matchingsel`), mức kẹp | S10 |
 | Mọi số đo, hành vi chu trình, ước lượng row | Lab chạy trên PostgreSQL 16.16 |
 
 - **S1** — https://www.postgresql.org/docs/current/queries-with.html
@@ -283,9 +287,10 @@ Dòng cuối là điều hay bị bỏ qua: `jsonb @>` thắng về tốc độ 
 - **S7** — https://jakarta.ee/specifications/persistence/3.1/jakarta-persistence-spec-3.1.html
 - **S8** — https://www.postgresql.org/docs/current/transaction-iso.html
 - **S9** — https://www.postgresql.org/docs/current/explicit-locking.html
+- **S10** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/utils/adt/selfuncs.c
 - Đọc thêm, không có link mở được và không dùng làm dẫn chứng cho khẳng định nào: J. Celko, *Trees and Hierarchies in SQL for Smarties*; B. Karwin, *SQL Antipatterns*; M. Fowler, *Patterns of Enterprise Application Architecture*.
 
-> Lưu ý trung thực: ◇ việc extended statistics không tự nhìn vào khoá JSON là suy luận từ cú pháp ở S6, trang đó không nói trực tiếp. Nested set chưa được lab. Thời gian đo với cache nóng, một máy, một lần chạy; chỉ nên đọc theo bậc độ lớn.
+> Lưu ý trung thực: con số ước lượng 20 không tái hiện được khi chạy lại (xem mục 4). Nested set chưa được lab. Thời gian đo với cache nóng, một máy, một lần chạy; chỉ nên đọc theo bậc độ lớn.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

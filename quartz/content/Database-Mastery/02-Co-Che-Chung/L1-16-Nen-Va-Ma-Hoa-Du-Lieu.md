@@ -91,11 +91,11 @@ Biến thể *delta-of-delta* (ClickHouse gọi là `DoubleDelta`) lưu hiệu c
 
 ### 2.4 Frame of reference (FOR)
 
-Chọn một mốc cho cả khối (thường là min), lưu `giá_trị − mốc`. Lấy ngẫu nhiên một phần tử là O(1): đọc đúng số bit ở vị trí `k × w` rồi cộng mốc. Điểm yếu: **một** giá trị ngoại lai làm cả khối phải dùng độ rộng lớn. Họ PFOR tách ngoại lệ ra lưu riêng ◇.
+Chọn một mốc cho cả khối (thường là min), lưu `giá_trị − mốc`. Lấy ngẫu nhiên một phần tử là O(1): đọc đúng số bit ở vị trí `k × w` rồi cộng mốc. Điểm yếu: **một** giá trị ngoại lai làm cả khối phải dùng độ rộng lớn. Họ PFOR tách ngoại lệ ra lưu riêng, không nén. [PF]
 
 ### 2.5 Bit-packing
 
-Mọi giá trị trong khối dùng đúng *w* bit, xếp sát nhau. Tám số 0..7 ở int32 tốn 32 byte; ở 3 bit tốn 3 byte. [PQ] Vì mọi phần tử cùng độ rộng, vòng giải mã không rẽ nhánh theo dữ liệu và chạy tốt với SIMD ◇. Đây là bước cuối của dictionary, delta và FOR.
+Mọi giá trị trong khối dùng đúng *w* bit, xếp sát nhau. Tám số 0..7 ở int32 tốn 32 byte; ở 3 bit tốn 3 byte. [PQ] Vì mọi phần tử cùng độ rộng, vòng giải mã không rẽ nhánh theo dữ liệu và chạy tốt với SIMD [LB]. Đây là bước cuối của dictionary, delta và FOR.
 
 ### 2.6 Số đo trên một triệu hàng
 
@@ -172,7 +172,7 @@ Một page của row store trộn id, thời gian, trạng thái, số tiền c�
 
 Dòng thứ ba nhỏ hơn dòng thứ hai là điều ngược trực giác, giải thích ở mục 6.6.
 
-Column store còn có lợi ích thứ hai: truy vấn chỉ đọc cột nó cần, và có thể lọc trên mã trước rồi mới dựng lại giá trị cho những hàng còn lại (*late materialization*) ◇. Cái giá: đọc hoặc ghi **một hàng đầy đủ** phải đụng nhiều vùng.
+Column store còn có lợi ích thứ hai: truy vấn chỉ đọc cột nó cần, và có thể lọc trên mã trước rồi mới dựng lại giá trị cho những hàng còn lại (*late materialization*) [AB]. Cái giá: đọc hoặc ghi **một hàng đầy đủ** phải đụng nhiều vùng.
 
 ### 4.2 PostgreSQL: nén theo giá trị, không theo page
 
@@ -236,7 +236,7 @@ Lần chạy trước đó trên cùng sandbox cho 88 ms, 0,95 ms và 53 µs. Co
 
 **Giới hạn.** Dữ liệu đã nén sẵn (ảnh JPEG) không nén thêm được, chỉ tốn CPU và gây hỏng nén. [MY2]
 
-**Đo.** Tỷ lệ thao tác nén thành công trong `INFORMATION_SCHEMA.INNODB_CMP` ◇.
+**Đo.** Tỷ lệ thao tác nén thành công trong `INFORMATION_SCHEMA.INNODB_CMP` (cột `compress_ops` và `compress_ops_ok`; đã xem trên MySQL 8.0.46).
 
 **Xử lý.** Dành cho bảng đọc nhiều, chuỗi dài lặp nhiều; thử bằng dữ liệu và tải thật trước; tăng `KEY_BLOCK_SIZE` nếu hỏng nén nhiều.
 
@@ -270,7 +270,7 @@ Lần chạy trước đó trên cùng sandbox cho 88 ms, 0,95 ms và 53 µs. Co
 
 **Cơ chế.** RLE và delta sống nhờ giá trị kề nhau giống hoặc gần nhau. Trong bảng đo ở mục 2.6, `status` chưa sắp cho 539 210 run (2,7 MB), đã sắp cho 5 run. Nhưng bảng chỉ có **một** thứ tự vật lý: sắp theo `status` thì `id` và `ts` mất tính tăng dần trên toàn bảng.
 
-**Cách hệ thống xử lý.** Sắp theo khoá nhiều cột, **cardinality thấp đứng trước**: `(status, ts)` cho `status` thành vài run dài, còn `ts` vẫn tăng dần bên trong mỗi run. Một số hệ giữ thêm bản sao với thứ tự khác (projection), trả bằng dung lượng và chi phí ghi ◇.
+**Cách hệ thống xử lý.** Sắp theo khoá nhiều cột, **cardinality thấp đứng trước**: `(status, ts)` cho `status` thành vài run dài, còn `ts` vẫn tăng dần bên trong mỗi run. Một số hệ giữ thêm bản sao với thứ tự khác (projection) [AB], trả bằng dung lượng và chi phí ghi (phần chi phí ghi là suy luận của tôi).
 
 **Giới hạn.** Cột không nằm trong khoá sắp và không tương quan với khoá gần như không được hưởng gì.
 
@@ -292,7 +292,9 @@ Lần chạy trước đó trên cùng sandbox cho 88 ms, 0,95 ms và 53 µs. Co
 
 **Kỳ vọng thông thường** là ngược lại, vì cả file cho bộ nén cửa sổ rộng hơn.
 
-**Nguyên nhân (đã kiểm bằng thực nghiệm).** "Mức nén" của zstd không phải một bộ tham số cố định: thư viện chọn tham số **theo kích thước đầu vào**. Ở mức 3, đầu vào lớn dùng độ dài khớp tối thiểu `min_match = 5`, đầu vào cỡ 8 kB dùng 4. Ép bộ tham số của đầu vào 8 kB lên **cả file** cho 11,16 MB, nhỏ hơn cả hai. Mức 1 (`min_match = 7` cho đầu vào lớn) cũng cho 11,88 MB, tốt hơn mức 3. Dữ liệu ở đây là int64 xen kẽ nhiều byte 0, nên tham số khớp ảnh hưởng mạnh.
+**Nguyên nhân (đã kiểm bằng thực nghiệm).** "Mức nén" của zstd không phải một bộ tham số cố định: thư viện chọn tham số **theo kích thước đầu vào** [CL]. Ở mức 3, đầu vào lớn và đầu vào cỡ 8 kB khác nhau ở cửa sổ (`window_log` 21 so với 13), hai bảng băm, `search_log` và `min_match` (5 so với 4). Ép cả bộ tham số của đầu vào 8 kB lên **cả file** cho 11,16 MB, nhỏ hơn cả hai.
+
+Đổi từng tham số một cho thấy yếu tố chính là **cửa sổ**: giữ nguyên bộ tham số lớn và chỉ hạ `window_log` xuống 13 đã cho 11,16 MB; nâng dần 15, 17, 19, 21 cho 11,40, 11,85, 12,76, 12,91 MB. Ngược lại, chỉ đổi `min_match` từ 5 thành 4 làm kết quả **tệ hơn** (13,00 MB). Cách hiểu của tôi ◇: cửa sổ rộng cho bộ nén chọn những đoạn khớp ở rất xa, mã hoá khoảng cách đó tốn hơn phần tiết kiệm được.
 
 | Kích thước khúc | zstd-3, tổng |
 |---|---|
@@ -471,6 +473,11 @@ print("light", delta_for(ids)+delta_for(ts)+packed(N,3)+50+for_bp(amount)+for_bp
 # muc 6.6: tham so cua dau vao 8 kB ap len ca file
 p=zstandard.ZstdCompressionParameters.from_level(3,source_size=8192)
 print("ca file, tham so 8k", len(zstandard.ZstdCompressor(compression_params=p).compress(rb)))
+# chi ha window_log, giu cac tham so khac cua dau vao lon
+P=zstandard.ZstdCompressionParameters; big=P.from_level(3,source_size=len(rb))
+kw={n:getattr(big,n) for n in ("chain_log","hash_log","search_log","min_match","target_length","strategy")}
+for w in (13,15,17,19,21):
+    print(w, len(zstandard.ZstdCompressor(compression_params=P(window_log=w,**kw)).compress(rb)))
 ```
 
 ---
@@ -510,8 +517,12 @@ print("ca file, tham so 8k", len(zstandard.ZstdCompressor(compression_params=p).
 - **MY2** — MySQL 8.4, *How Compression Works for InnoDB Tables*: https://dev.mysql.com/doc/refman/8.4/en/innodb-compression-internals.html
 - **C1** — ClickHouse, *CREATE TABLE*: https://clickhouse.com/docs/sql-reference/statements/create/table
 - **C2** — ClickHouse, *Column compression codecs*: https://clickhouse.com/docs/reference/statements/create/table/codec.md
+- **PF** — Zukowski, Héman, Nes, Boncz, *Super-Scalar RAM-CPU Cache Compression*, ICDE 2006: https://core.ac.uk/download/301631126.pdf
+- **LB** — Lemire & Boytsov, *Decoding billions of integers per second through vectorization*: https://arxiv.org/pdf/1209.2137v5.pdf
+- **AB** — Abadi và cộng sự, *The Design and Implementation of Modern Column-Oriented Database Systems*: https://ir.cwi.nl/pub/21772/1900000024-Abadi-Vol5-DBS-024.pdf
+- **CL** — Zstandard 1.5.7, `lib/compress/clevels.h`: https://raw.githubusercontent.com/facebook/zstd/v1.5.7/lib/compress/clevels.h
 
-> Lưu ý trung thực: (1) Dữ liệu đo là dữ liệu **tổng hợp**; `id` liên tục tuyệt đối là trường hợp đẹp nhất của delta. (2) Kích thước ở Lab 1 là kích thước tính theo công thức đóng gói cho các encoding nhẹ (chưa gồm metadata của một định dạng file thật), còn số zstd/zlib là nén thật. (3) Tốc độ lz4 và snappy lấy từ README zstd, không đo ở đây. (4) Mô hình ngưỡng ở mục 5 bỏ qua pipeline đọc và giải song song. (5) Các điểm ◇ chưa mở nguồn đối chiếu: PFOR, SIMD khi giải bit-packing, late materialization, projection, hành vi công cụ sao chép và phân mảnh với sparse file, `INNODB_CMP`, lợi ích độ trễ của WAL compression trên đường chậm. (6) Giải thích mục 6.6 dựa trên tham số mà thư viện python-zstandard trả về trên máy này; phiên bản libzstd khác có thể chọn khác.
+> Lưu ý trung thực: (1) Dữ liệu đo là dữ liệu **tổng hợp**; `id` liên tục tuyệt đối là trường hợp đẹp nhất của delta. (2) Kích thước ở Lab 1 là kích thước tính theo công thức đóng gói cho các encoding nhẹ (chưa gồm metadata của một định dạng file thật), còn số zstd/zlib là nén thật. (3) Tốc độ lz4 và snappy lấy từ README zstd, không đo ở đây. (4) Mô hình ngưỡng ở mục 5 bỏ qua pipeline đọc và giải song song. (5) Các điểm ◇ chưa mở nguồn đối chiếu: hành vi công cụ sao chép và phân mảnh với sparse file, lợi ích độ trễ của WAL compression trên đường chậm. (6) Giải thích mục 6.6 dựa trên tham số mà thư viện python-zstandard trả về và phép đổi từng tham số trên bộ dữ liệu này; phiên bản libzstd khác có thể chọn khác. Lý do vì sao cửa sổ rộng làm kết quả tệ đi chưa được kiểm chứng.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

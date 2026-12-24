@@ -30,7 +30,7 @@ aliases: [Thứ tự xử lý logic SQL, NULL và logic ba trị, NOT IN NULL, S
 > 3. NULL nghĩa là "không biết"; phép so sánh với nó cho **UNKNOWN**.
 > 4. `WHERE`, `HAVING`, `ON` chỉ giữ TRUE; `CHECK` chỉ chặn FALSE. Cùng một UNKNOWN, hai số phận.
 > 5. `NOT IN` với một NULL trong danh sách không bao giờ TRUE; `NOT EXISTS` không dính.
-> 6. Aggregate bỏ qua NULL (trừ `count(*)`, `array_agg`…); không có hàng thì trả NULL, riêng `count` trả 0.
+> 6. Aggregate bỏ qua NULL (trừ `count(*)`, `array_agg`…); không có hàng thì aggregate thông dụng trả NULL, riêng `count` trả 0.
 > 7. Thứ tự đánh giá biểu thức **không được bảo đảm**.
 
 ---
@@ -140,7 +140,7 @@ select count(*),count(v),sum(v),avg(v), sum(v)::numeric/count(*) from t;
 
 ### 3.2 Tập rỗng
 
-Ngoài `count` (trả 0), mọi aggregate trên không hàng trả **NULL**, kể cả `sum` và `array_agg` [S5]. `coalesce(sum(amount),0)` là thói quen đúng khi cộng tiền.
+Ngoài `count` (trả 0), các aggregate thông dụng (general-purpose) trên không hàng trả **NULL**, kể cả `sum` và `array_agg` [S5]. Không phải *mọi* aggregate: trên 16.16, `regr_count` trả 0 và `rank(1) within group (...)` trả 1. `coalesce(sum(amount),0)` là thói quen đúng khi cộng tiền.
 
 Tinh tế hơn: `select count(*) from t where false` trả **một hàng** chứa 0; thêm `group by v` thì trả **không hàng nào** (lab). Mã ứng dụng đọc "hàng đầu tiên" sẽ vỡ ở trường hợp sau.
 
@@ -191,7 +191,7 @@ select * from users u where not exists
 
 ### 4.2 `NOT IN` còn là bẫy hiệu năng
 
-**Hiện tượng.** Một câu chạy vài chục mili-giây bỗng chạy hàng phút khi dữ liệu lớn hơn một chút.
+**Hiện tượng.** Một câu chạy vài chục mili-giây bỗng chạy hơn một phút khi tập trong không còn vừa bộ nhớ.
 
 ```sql
 create table u(id int not null primary key); create table b(user_id int not null);
@@ -214,7 +214,7 @@ Quan sát trên 16.16 (`max_parallel_workers_per_gather=0`):
 
 ![[Database-Mastery/assets/dbm-f-02-not-in-ke-hoach.svg]]
 
-**Giới hạn còn lại.** Trên 16.16, khai `NOT NULL` hay thêm `where user_id is not null` **không** đổi được kế hoạch của `NOT IN` (đã kiểm: vẫn là SubPlan). Trên 19, hành vi khi cột nullable hoặc khi thêm điều kiện `IS NOT NULL` chưa được chạy ◇. Con số 64kB là để tái hiện; trên production ngưỡng phụ thuộc `work_mem` và kích thước tập.
+**Giới hạn còn lại.** Trên 16.16, khai `NOT NULL` hay thêm `where user_id is not null` **không** đổi được kế hoạch của `NOT IN` (đã kiểm: vẫn là SubPlan). Theo mã nguồn PostgreSQL 19 (chưa chạy) [S18], chỉ chuyển thành anti-join khi planner chứng minh được **cả hai vế** không NULL: vế ngoài dựa trên ràng buộc (`NOT NULL`), không xét điều kiện `IS NOT NULL` trong `WHERE`; cột của subquery thì ràng buộc hoặc điều kiện `IS NOT NULL` trong subquery đều được. Con số 64kB là để tái hiện; trên production ngưỡng phụ thuộc `work_mem` và kích thước tập.
 
 **Phát hiện.** `EXPLAIN` thấy `SubPlan` (không có chữ `hashed`) nằm trong `Filter` của một bảng lớn. **Xử lý:** viết `NOT EXISTS`, không dựa vào tăng `work_mem`.
 
@@ -262,7 +262,7 @@ Kết quả trên 16.16: `(1,100)`, `(2,99)`, `last_value = 2`. PostgreSQL hoãn
 
 ### 4.6 `LIMIT` không `ORDER BY` và phân trang
 
-`LIMIT` không `ORDER BY` trả một tập con **không đoán được**, và các `OFFSET` khác nhau có thể không nhất quán [S1]. Ngay cả có `ORDER BY created_at`, nếu nhiều hàng cùng `created_at` thì ranh giới trang vẫn trôi. Sắp theo khoá duy nhất [S1], và ưu tiên keyset pagination ◇:
+`LIMIT` không `ORDER BY` trả một tập con **không đoán được**, và các `OFFSET` khác nhau có thể không nhất quán [S1]. Ngay cả có `ORDER BY created_at`, nếu nhiều hàng cùng `created_at` thì ranh giới trang vẫn trôi. Sắp theo khoá duy nhất [S1], và ưu tiên keyset pagination [S10]:
 
 ```sql
 select * from orders
@@ -271,7 +271,7 @@ select * from orders
  limit 20;
 ```
 
-Keyset còn giữ chi phí theo cỡ trang ◇, trong khi hàng bị `OFFSET n` bỏ qua vẫn phải được tính trong server [S14][S10]. Nếu cột nullable, so sánh bộ `(a,b) < (x,y)` cho NULL khi NULL rơi vào cặp quyết định kết quả [S15], và hàng đó bị loại: khai `NOT NULL` cho cột phân trang.
+Khi có index khớp thứ tự sắp, keyset giữ chi phí theo cỡ trang, trong khi hàng bị `OFFSET n` bỏ qua vẫn phải được tính trong server [S14][S10] (lab 16.16, 200 000 hàng: `OFFSET 100000 LIMIT 20` đọc 100 020 entry index, keyset đọc 20). Nếu cột nullable, so sánh bộ `(a,b) < (x,y)` cho NULL khi NULL rơi vào cặp quyết định kết quả [S15], và hàng đó bị loại: khai `NOT NULL` cho cột phân trang.
 
 ---
 
@@ -317,7 +317,7 @@ Cơ sở: các mục 2–4 và nguồn ở bảng cuối bài.
 > Các hàng NULL, vì `DESC` mặc định `NULLS FIRST`. Thêm `NULLS LAST` (và index khai cùng thứ tự nếu cần).
 
 > [!question]- Câu 6. Trên PostgreSQL 19 (chưa chạy), điều kiện gì để `NOT IN` thành anti-join?
-> Release notes chỉ nói "khi không có NULL" [S7]; suy ra planner phải chứng minh được điều đó cho cả hai vế ◇ (chưa chạy trên 19).
+> Planner phải chứng minh cả biểu thức bên ngoài lẫn cột đầu ra của subquery không thể NULL [S18][S7] (đọc từ mã nguồn, chưa chạy trên 19).
 
 ---
 
@@ -363,6 +363,7 @@ Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24
 | S15 | So sánh row constructor có NULL | https://www.postgresql.org/docs/19/functions-comparisons.html |
 | S16 | Gộp CTE, `MATERIALIZED` | https://www.postgresql.org/docs/19/queries-with.html |
 | S17 | CTE được inline từ PostgreSQL 12 | https://www.postgresql.org/docs/release/12.0/ |
+| S18 | Điều kiện chuyển `NOT IN` thành anti-join (mã nguồn REL_19; chưa chạy) | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/optimizer/plan/subselect.c |
 | Lab | Mọi kết quả SQL, thời gian, kế hoạch | Tự chạy trên PostgreSQL 16.16 (gói Ubuntu), 2026-12-24 |
 | ◇ | Các chỗ đánh dấu ◇ trong bài | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 

@@ -102,6 +102,9 @@ Type 2 cần ngày hiệu lực, ngày hết hiệu lực và cờ hiện hành 
 Khó ở chỗ một thay đổi cần **hai** hành động trên hai row: đóng row cũ và chèn row mới. `MERGE` chỉ cho mỗi row nguồn một hành động, nên nhân đôi row nguồn của những khách đã tồn tại:
 
 ```sql
+-- dim_customer cần: valid_from date NOT NULL,
+--   valid_to date NOT NULL DEFAULT 'infinity', is_current boolean NOT NULL DEFAULT true,
+--   CHECK (valid_from < valid_to). Thiếu DEFAULT thì valid_to là NULL và point-in-time join mất row.
 CREATE UNIQUE INDEX one_current ON dim_customer(customer_nk) WHERE is_current;
 
 CREATE VIEW changed AS
@@ -159,7 +162,7 @@ Star schema giả định bạn đã biết cách tích hợp nguồn. Khi có n
  sat_customer_web ──┘
 ```
 
-Thêm nguồn mới là thêm satellite, không sửa bảng cũ. Giá phải trả: một câu hỏi đơn giản cần nhiều join, "trạng thái tại ngày D" phải chọn row mới nhất ở **từng** satellite. Vì vậy thực hành thường dựng bảng phụ PIT (point-in-time) [S5] và bridge ◇, rồi phát sinh star schema cho người dùng cuối. Data Vault 2.0 thường dùng hash của business key làm khoá để nạp song song không cần tra bảng ◇.
+Thêm nguồn mới là thêm satellite, không sửa bảng cũ. Giá phải trả: một câu hỏi đơn giản cần nhiều join, "trạng thái tại ngày D" phải chọn row mới nhất ở **từng** satellite. Vì vậy thực hành thường dựng bảng phụ PIT (point-in-time) và bridge [S5], rồi phát sinh star schema cho người dùng cuối. Data Vault 2.0 thường dùng hash của business key làm khoá để nạp song song không cần tra bảng [S7]; đổi lại join trên khoá hash chậm hơn khoá số nguyên [S8].
 
 | Tiêu chí | Star (Kimball) | Data vault |
 |---|---|---|
@@ -178,6 +181,8 @@ Thêm nguồn mới là thêm satellite, không sửa bảng cũ. Giá phải tr
 **Hiện tượng.** Tổng doanh thu trong dashboard gấp nhiều lần kế toán; thêm một join "vô hại" là số đổi.
 
 **Nguyên nhân.** Join một-nhiều nhân bản row phía "một". Hai fact cùng nối vào một dimension tạo tích Descartes theo từng giá trị khoá.
+
+Tên hai bẫy không thống nhất giữa các tài liệu: [[Database-Mastery/01-Nen-Tang-Quan-He/F-11-Mo-Hinh-Hoa-Khai-Niem-Tu-ER-Toi-Schema]] §3.5 dùng định nghĩa phía mô hình ER, ở đó hai nhánh 1-N xoè ra được gọi là fan trap còn chasm trap là đường đi bị đứt. Hãy nhớ hình dạng join, đừng chỉ nhớ tên.
 
 ![[Database-Mastery/assets/dbm-f-08-chasm-trap.svg]]
 
@@ -200,7 +205,7 @@ FULL JOIN (SELECT customer_nk, sum(paid) paid FROM fact_pay GROUP BY 1) p USING 
 
 **Nguyên nhân.** Nguồn không đồng bộ. Fact muộn phải lấy khoá dimension có hiệu lực **lúc sự kiện xảy ra** [S1]; nếu pipeline lấy `is_current`, lịch sử bị gán sai.
 
-**Xử lý.** Luôn tra theo khoảng hiệu lực. Dimension muộn: chèn row "tạm" (inferred member) với natural key và thuộc tính `unknown`, sau đó điền **tại chỗ** (type 1), giữ surrogate key [S1]. Thay đổi dimension muộn khó hơn: phải chèn phiên bản vào **giữa** lịch sử, tách khoảng, rồi cập nhật surrogate key của các fact rơi vào đoạn đó. Ghi số lượng row bị ảnh hưởng thành metric.
+**Xử lý.** Luôn tra theo khoảng hiệu lực. Dimension muộn: chèn row "tạm" (inferred member) với natural key và thuộc tính `unknown`, sau đó điền **tại chỗ** (type 1), giữ surrogate key [S1]. Thay đổi dimension muộn khó hơn: phải chèn phiên bản vào **giữa** lịch sử, tách khoảng, rồi cập nhật surrogate key của các fact rơi vào đoạn đó (đã lab: cắt `valid_to` của phiên bản cũ, chèn phiên bản giữa, rồi `UPDATE` fact, tất cả trong một transaction). Ghi số lượng row bị ảnh hưởng thành metric.
 
 **Giới hạn.** Báo cáo đã phát hành sẽ đổi số. Cần tái lập số cũ thì phải bitemporal hoặc đóng băng snapshot.
 
@@ -239,7 +244,7 @@ Cùng kết quả. BRIN lossy (15.548 row bị loại khi recheck) nhưng rẻ, 
 
 **Nguyên nhân.** Fact chỉ `INSERT` không có khoá tự nhiên; SCD2 so với row hiện hành nên nạp một lô **cũ** sau lô mới sẽ tạo phiên bản "lùi thời gian".
 
-**Xử lý.** Fact: nạp theo đơn vị thay thế được (xoá rồi chèn cả ngày/partition trong một transaction) hoặc unique trên grain + `ON CONFLICT`. Dimension: từ chối `changed_on` cũ hơn `valid_from` hiện hành và đưa vào đường xử lý dữ liệu muộn; CHECK `valid_from < valid_to`. Một lô chứa hai thay đổi của cùng khoá phải được xử lý tuần tự theo thời gian, nếu không `MERGE` báo lỗi tác động một row hai lần [S6].
+**Xử lý.** Fact: nạp theo đơn vị thay thế được (xoá rồi chèn cả ngày/partition trong một transaction) hoặc unique trên grain + `ON CONFLICT`. Dimension: từ chối `changed_on` cũ hơn `valid_from` hiện hành và đưa vào đường xử lý dữ liệu muộn; CHECK `valid_from < valid_to`. Một lô chứa hai thay đổi của cùng khoá phải được xử lý tuần tự theo thời gian: với khoá đã tồn tại, `MERGE` báo lỗi tác động một row hai lần [S6]; với khoá mới, hai row cùng được chèn và vỡ ở unique index `one_current` (lab 16.16).
 
 ---
 
@@ -293,6 +298,8 @@ Cùng kết quả. BRIN lossy (15.548 row bị loại khi recheck) nhưng rẻ, 
 | Inferred member (dòng tạm rồi ghi đè type 1), đổi type 2 lùi thời gian và chỉnh lại key của fact, bridge cho dimension nhiều giá trị | S1 |
 | Bảng PIT (nguồn của hãng, thứ cấp) | S5 |
 | `MERGE` báo lỗi khi tác động một row hai lần | S6 |
+| Hash key của Data Vault 2.0 để nạp song song (bài chuyên gia, thứ cấp) | S7 |
+| Join khoá hash chậm hơn khoá số nguyên | S8 |
 | Mọi con số và hành vi lab | Chạy trên PostgreSQL 16.16 |
 
 - **S1** — https://www.kimballgroup.com/wp-content/uploads/2013/08/2013.09-Kimball-Dimensional-Modeling-Techniques11.pdf
@@ -301,9 +308,11 @@ Cùng kết quả. BRIN lossy (15.548 row bị loại khi recheck) nhưng rẻ, 
 - **S4** — https://en.wikipedia.org/wiki/Data_vault_modeling (nguồn thứ cấp)
 - **S5** — https://www.snowflake.com/en/blog/point-in-time-constructs-and-join-trees/ (bài của hãng, nguồn thứ cấp)
 - **S6** — https://www.postgresql.org/docs/current/sql-merge.html
+- **S7** — https://roelantvos.com/blog/?p=1063 (nguồn thứ cấp)
+- **S8** — https://www.snowflake.com/en/blog/tips-for-optimizing-the-data-vault-architecture-on-snowflake/?lang=ar (bài của hãng, đo trên Snowflake)
 - Đọc thêm, không có link mở được và không dùng làm dẫn chứng cho khẳng định nào: Kimball & Ross, *The Data Warehouse Toolkit*; Linstedt & Olschimke, *Building a Scalable Data Warehouse with Data Vault 2.0*.
 
-> Lưu ý trung thực: ◇ bridge table của Data Vault, việc dùng hash key để nạp song song và các bước tách khoảng khi chèn phiên bản giữa lịch sử là kiến thức nền; chưa có nguồn chính thức mở được. Hành vi `MERGE` báo lỗi khi tác động một row hai lần chưa được lab riêng ở bài này. Số đo thời gian là một lần chạy trên một máy.
+> Lưu ý trung thực: phần Data Vault dựa trên nguồn thứ cấp (S4, S5, S7, S8). Chênh lệch tốc độ join khoá hash (S8) chưa được lab ở đây. Số đo thời gian là một lần chạy trên một máy.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

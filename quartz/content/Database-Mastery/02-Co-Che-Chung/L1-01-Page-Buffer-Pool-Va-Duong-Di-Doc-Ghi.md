@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, storage-engine, page, slotted-page, buffer-pool, toast, postgresql, innodb, oracle, rocksdb, learning]
@@ -135,10 +135,10 @@ Trong PostgreSQL, `UPDATE` không sửa tại chỗ mà viết một tuple mới
 | | PostgreSQL heap | InnoDB | Oracle |
 |---|---|---|---|
 | Tổ chức bảng | Heap: tuple nằm ở page nào còn chỗ; mọi index trỏ tới CTID | Bảng **là** clustered index theo primary key; lá B-tree chứa cả hàng [M2] | Heap; index trỏ tới rowid |
-| Lớp gián tiếp trong page | Mảng line pointer | ◇ Page directory thưa + danh sách liên kết các record theo thứ tự khoá | Row directory: ba ký tự cuối của rowid là chỉ số vào đó [O1] |
+| Lớp gián tiếp trong page | Mảng line pointer | Page directory thưa (mỗi slot quản một nhóm khoảng 4–8 record) + danh sách liên kết các record theo thứ tự khoá [M6] | Row directory: ba ký tự cuối của rowid là chỉ số vào đó [O1] |
 | Hàng dời trong page | CTID không đổi [P1] | Index phụ trỏ tới giá trị primary key, không trỏ tới vị trí vật lý | Chỉ con trỏ trong row directory đổi, rowid giữ nguyên [O1] |
 | Phiên bản cũ | Trong chính heap | Trong undo log | Trong undo segment |
-| Chỗ trống dự trữ | `fillfactor` ◇ | Chèn tuần tự để lại một phần page (xem [M3] về `innodb_segment_reserve_factor`) | `PCTFREE` [O1] |
+| Chỗ trống dự trữ | `fillfactor` (mặc định 100, tức xếp kín) [P6] | Chèn tuần tự để lại một phần page (xem [M3] về `innodb_segment_reserve_factor`) | `PCTFREE` [O1] |
 
 Ghi chú: Oracle cho biết phần quản trị của một block trung bình 84 tới 107 byte, và chỗ trong row directory **không** được thu hồi khi hàng bị xoá mà chỉ được dùng lại khi có hàng mới chèn vào block. [O1] Hiện tượng tương đương ở PostgreSQL là vấn đề hóc búa số 2 bên dưới.
 
@@ -187,7 +187,7 @@ Quy tắc truy cập của PostgreSQL [P3]: quét tuple cần pin và ít nhất
 
 1. Băm tag, tra bảng băm.
 2. **Trúng:** tăng pin, tăng bộ đếm sử dụng (có trần), nhả khoá partition, lấy shared content lock. Không có system call nào. Trong `EXPLAIN (BUFFERS)` đây là `shared hit`.
-3. **Trượt:** chọn một khung nạn nhân. PostgreSQL dùng *clock-sweep*: một kim quay vòng trên mảng khung; khung đang pin hoặc có bộ đếm khác 0 thì giảm bộ đếm và đi tiếp; khung có bộ đếm 0 và không pin được chọn. [P3]
+3. **Trượt:** chọn một khung nạn nhân. PostgreSQL dùng *clock-sweep*: một kim quay vòng trên mảng khung; khung đang pin thì bỏ qua và **không** bị giảm bộ đếm; khung không pin có bộ đếm khác 0 thì giảm 1 rồi đi tiếp; khung không pin có bộ đếm 0 được chọn. [P3][P7]
 4. Nếu nạn nhân **bẩn**, phải ghi nó ra trước, và trước đó phải bảo đảm WAL đã bền tới `pd_lsn` của nó.
 5. Đọc page mới vào khung (`shared read`), kiểm checksum nếu bật, gắn tag mới vào bảng băm.
 
@@ -233,7 +233,7 @@ Hai cách đọc cùng 1000 page có chi phí khác nhau vì ba tầng đều th
 **InnoDB** tự làm readahead với hai heuristic [M4][M5]:
 
 - *Linear:* nếu số page đọc tuần tự trong một extent đạt `innodb_read_ahead_threshold` (mặc định 56, miền 0–64), đọc bất đồng bộ cả extent kế tiếp. Extent là 1 MB, tức 64 page 16 kB. [M3]
-- *Random:* nếu thấy 13 page liên tiếp của cùng extent đã ở trong buffer pool, đọc nốt phần còn lại của extent; phải bật `innodb_random_read_ahead`.
+- *Random:* nếu đủ 13 page của cùng extent đang ở trong buffer pool thì đọc nốt phần còn lại của extent (tài liệu viết là 13 page liên tiếp, còn mã nguồn 8.4 đếm số page đã được truy cập và còn ở phần trẻ của LRU, không đòi liền kề [M7]); phải bật `innodb_random_read_ahead`.
 
 Readahead là một canh bạc: đoán đúng thì biến nhiều lần chờ thành một; đoán sai thì kéo page vô dụng vào cache và đuổi page có ích ra. Vì thế InnoDB chèn page đọc trước vào **giữa** danh sách LRU chứ không vào đầu. [M1]
 
@@ -247,7 +247,7 @@ Readahead là một canh bạc: đoán đúng thì biến nhiều lần chờ th
 
 **Nguyên nhân.** Tuple chỉ lưu `xmin`/`xmax`. Để biết tuple có hiển thị không, người đọc phải biết transaction đó đã commit hay abort, tức phải tra nhật ký commit. Để khỏi tra lại mãi, người đọc đầu tiên ghi kết quả vào các bit gợi ý trong `t_infomask` của tuple. Ghi bit đó là sửa page, nên page thành bẩn. README của buffer manager nêu riêng trường hợp này: hint bit được phép đặt mà không cần exclusive lock vì mất chúng không gây sai. [P3]
 
-**Giới hạn còn lại.** Lượt đọc đầu sau một lần nạp lớn phải trả chi phí ghi. Khi bật data checksums (mặc định từ bản 18 [P5]) hoặc `wal_log_hints`, lần đặt hint bit đầu tiên trên một page sau checkpoint còn phải ghi cả ảnh page vào WAL ◇, nên một câu `SELECT` có thể sinh WAL.
+**Giới hạn còn lại.** Lượt đọc đầu sau một lần nạp lớn phải trả chi phí ghi. Khi bật data checksums (mặc định từ bản 18 [P5]) hoặc `wal_log_hints`, nếu lần sửa đầu tiên của một page sau checkpoint chỉ là đặt hint bit thì cả ảnh page vẫn được ghi vào WAL (khi `full_page_writes` bật) [P8], nên một câu `SELECT` có thể sinh WAL.
 
 **Phát hiện.** `EXPLAIN (ANALYZE, BUFFERS)` in `dirtied=`; `pg_stat_io` cho thấy `writes` tăng ở backend chỉ đọc.
 
@@ -269,7 +269,7 @@ Readahead là một canh bạc: đoán đúng thì biến nhiều lần chờ th
 
 **Hiện tượng mong đợi.** Một báo cáo quét cả bảng 26 MB trên buffer pool 32 MB lẽ ra đuổi phần lớn page nóng. **Thực tế đo được (Lab 4):** bảng 3344 page, sau `count(*)` chỉ có 681 page của nó trong buffer pool, tăng 69 so với trước.
 
-**Nguyên nhân.** PostgreSQL cấp cho các thao tác quét lớn một **vòng buffer riêng** (buffer ring): sequential scan dùng vòng 256 kB và quay vòng trong đó, nên chỉ chiếm một lượng khung cố định. `VACUUM` có vòng riêng theo `vacuum_buffer_usage_limit`; ghi hàng loạt (`COPY`, `CREATE TABLE AS`) dùng vòng 16 MB, không quá 1/8 `shared_buffers`. [P3] ◇ Vòng chỉ áp dụng khi bảng lớn hơn một phần tư `shared_buffers` (theo mã nguồn heap access method, chưa mở đối chiếu trong đợt này).
+**Nguyên nhân.** PostgreSQL cấp cho các thao tác quét lớn một **vòng buffer riêng** (buffer ring): sequential scan quay vòng trong một vòng nhỏ, nên chỉ chiếm một lượng khung giới hạn. Vòng này là 256 kB tới bản 17; từ bản 18 nó được cộng thêm `io_combine_limit × effective_io_concurrency` và bị chặn bởi số page một backend được phép pin, nên thường lớn hơn 256 kB. [P7] `VACUUM` có vòng riêng theo `vacuum_buffer_usage_limit`; ghi hàng loạt (`COPY`, `CREATE TABLE AS`) dùng vòng 16 MB, không quá 1/8 `shared_buffers`. [P3] Vòng chỉ áp dụng khi bảng lớn hơn một phần tư `shared_buffers`. [P9]
 
 **Giới hạn.** Vòng không bảo vệ **page cache của hệ điều hành**: kernel vẫn nạp cả bảng vào cache của nó và có thể đuổi dữ liệu nóng ở tầng đó. Bảng nhỏ hơn ngưỡng thì không có vòng. InnoDB giải cùng bài toán bằng chèn giữa danh sách LRU. [M1]
 
@@ -291,7 +291,7 @@ Readahead là một canh bạc: đoán đúng thì biến nhiều lần chờ th
 
 **Nguyên nhân.** Dồn page cần cleanup lock: exclusive lock **và** số pin bằng 1. Một cursor mở dở, hoặc một truy vấn đang dừng giữa chừng trên client, vẫn giữ pin trên page nó đang đứng. Bản chờ của `LockBufferForCleanup` nhả exclusive lock rồi đợi tới khi chỉ còn một pin; chỉ hỗ trợ một người chờ mỗi buffer. Ngoài recovery và `VACUUM`, mã gọi phải dùng bản *conditional* (không được thì bỏ qua). [P3]
 
-**Xử lý.** Không giữ cursor mở qua thời gian chờ người dùng; đặt `idle_in_transaction_session_timeout`; theo dõi `pg_stat_activity` với `wait_event = 'BufferPin'` ◇.
+**Xử lý.** Không giữ cursor mở qua thời gian chờ người dùng; đặt `idle_in_transaction_session_timeout`; theo dõi `pg_stat_activity` với `wait_event = 'BufferPin'` [P10].
 
 ### 6.6 Hàng "gần 2 kB": vùng tệ nhất của TOAST
 
@@ -437,7 +437,7 @@ Mặc định `default_toast_compression` trên bản 16 là `pglz`.
 > Cả hai muốn page chứa nhiều hơn một hàng. Với InnoDB, lá B-tree chứa hàng, và một page B-tree chỉ có một record thì cây suy biến thành danh sách liên kết. PostgreSQL chọn ngưỡng 2 kB cho TOAST, tương ứng khoảng bốn tuple một page.
 
 > [!question]- Câu 6. Bảng 20 GB, buffer pool 8 GB, một báo cáo quét toàn bộ bảng mỗi giờ. Buffer pool bị ảnh hưởng thế nào ở PostgreSQL?
-> Gần như không: sequential scan dùng vòng 256 kB. Ảnh hưởng nằm ở page cache của kernel và ở băng thông I/O.
+> Gần như không: sequential scan chỉ quay trong một vòng buffer nhỏ (mục 6.3). Ảnh hưởng nằm ở page cache của kernel và ở băng thông I/O.
 
 ---
 
@@ -479,7 +479,7 @@ Mặc định `default_toast_compression` trên bản 16 là `pglz`.
 | Cấu trúc block Oracle; phần quản trị 84–107 byte; row directory không thu hồi; chaining, migration, rowid không đổi; `PCTFREE`; `DB_BLOCK_SIZE` | O1 |
 | Bố cục file SST: data block, meta block, metaindex, index, footer; block có thể nén | K1 |
 | Mọi số liệu ở mục 7 và các con số 42/48/52, 885, 612/681, 928/28, 1932/1156/46 | Tôi chạy trực tiếp trên PostgreSQL 16.16 ngày 2026-12-23 |
-| ◇ Ngưỡng 1/4 `shared_buffers` để dùng vòng buffer; ảnh page vào WAL khi đặt hint bit với checksum; page directory của InnoDB; `fillfactor`; wait event `BufferPin` | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Page directory của InnoDB; `fillfactor`; clock-sweep bỏ qua khung đang pin; cỡ vòng buffer theo phiên bản; ảnh page khi đặt hint bit; ngưỡng 1/4 `shared_buffers`; điều kiện random readahead; wait event `BufferPin` | M6, M7, P6–P10 (đối chiếu ngày 2026-12-24) |
 
 ### Danh mục nguồn
 
@@ -495,9 +495,16 @@ Mặc định `default_toast_compression` trên bản 16 là `pglz`.
 - **M5** — MySQL 8.4, *InnoDB Disk I/O*: https://dev.mysql.com/doc/refman/8.4/en/innodb-disk-io.html
 - **O1** — Oracle Database Concepts 19c, *Logical Storage Structures*: https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/logical-storage-structures.html
 - **K1** — RocksDB wiki, *BlockBasedTable Format*: https://github.com/facebook/rocksdb/wiki/Rocksdb-BlockBasedTable-Format
+- **P6** — PostgreSQL docs source, `CREATE TABLE`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/ref/create_table.sgml
+- **P7** — PostgreSQL source, `freelist.c`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/storage/buffer/freelist.c
+- **P8** — PostgreSQL source, `bufmgr.c` (`MarkBufferDirtyHint`): https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/storage/buffer/bufmgr.c
+- **P9** — PostgreSQL source, `heapam.c` (`initscan`): https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/access/heap/heapam.c
+- **P10** — PostgreSQL source, `wait_event_names.txt`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/utils/activity/wait_event_names.txt
+- **M6** — MySQL source 8.4, `page0page.h`: https://raw.githubusercontent.com/mysql/mysql-server/8.4/storage/innobase/include/page0page.h
+- **M7** — MySQL source 8.4, `buf0rea.cc`: https://raw.githubusercontent.com/mysql/mysql-server/8.4/storage/innobase/buf/buf0rea.cc
 - Sách nền (trích theo tên): Hellerstein, Stonebraker, Hamilton, *Architecture of a Database System* (2007); Petrov, *Database Internals* (2019), chương về file format và buffer management.
 
-> Lưu ý trung thực: (1) Lab chạy trên PostgreSQL **16.16**, không phải 19; README [P3] là nhánh master nên có chi tiết (chế độ share-exclusive) chưa có ở bản tôi chạy. (2) Trang tham số InnoDB quá dài, công cụ đọc không lấy được, nên bài **không** nêu mặc định của `innodb_buffer_pool_size`, `innodb_old_blocks_pct`, `innodb_random_read_ahead`. (3) Trang wiki RocksDB không nêu kích thước block mặc định hay mã hoá khoá trong block; bài không khẳng định các điểm đó. (4) Tài liệu Oracle nói kích thước block mặc định phụ thuộc hệ điều hành, không phải cố định 8 kB. (5) Mức tăng 612 → 681 buffer ở Lab 4 đo khi truy vấn chạy song song (có worker), mỗi tiến trình có vòng riêng; tôi không tách riêng đóng góp của từng tiến trình. (6) Các mục đánh dấu ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này.
+> Lưu ý trung thực: (1) Lab chạy trên PostgreSQL **16.16**, không phải 19; README [P3] là nhánh master nên có chi tiết (chế độ share-exclusive) chưa có ở bản tôi chạy. (2) Trang tham số InnoDB quá dài, công cụ đọc không lấy được, nên bài **không** nêu mặc định của `innodb_buffer_pool_size`, `innodb_old_blocks_pct`, `innodb_random_read_ahead`. (3) Trang wiki RocksDB không nêu kích thước block mặc định hay mã hoá khoá trong block; bài không khẳng định các điểm đó. (4) Tài liệu Oracle nói kích thước block mặc định phụ thuộc hệ điều hành, không phải cố định 8 kB. (5) Mức tăng 612 → 681 buffer ở Lab 4 đo khi truy vấn chạy song song (có worker), mỗi tiến trình có vòng riêng; tôi không tách riêng đóng góp của từng tiến trình. (6) Đợt rà soát 2026-12-24 đã đối chiếu các mục trước đây đánh dấu chưa kiểm chứng.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

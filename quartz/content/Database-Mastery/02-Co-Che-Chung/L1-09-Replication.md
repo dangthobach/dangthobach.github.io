@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 40 min
 tags: [database, database-mastery, replication, single-leader, multi-leader, leaderless, quorum, replication-lag, failover, split-brain, crdt, learning]
@@ -84,7 +84,7 @@ Câu hỏi phân loại duy nhất: **nút nào được nhận lệnh ghi?**
 | Replica | Bản sao giống hệt từng byte; chỉ đọc | Một database độc lập, có thể có index, bảng và lệnh ghi riêng |
 | Phạm vi | Cả cụm | Chọn bảng (publication/subscription) |
 | Khác phiên bản lớn | Không | Được |
-| Rủi ro | Hỏng dữ liệu mức trang cũng được chép theo ◇ | Có thể xung đột nếu subscriber cũng nhận ghi |
+| Rủi ro | Lỗi đã đi vào WAL (bug, page hỏng lọt vào full-page image) cũng được chép theo; hỏng riêng trên đĩa của primary thì không tự lan sang ◇ | Có thể xung đột nếu subscriber cũng nhận ghi |
 
 Tài liệu PostgreSQL mô tả đúng sự phân biệt này: physical chép theo địa chỉ block, từng byte; logical chép đối tượng dữ liệu và thay đổi của chúng dựa trên replica identity. Logical replication dùng mô hình publish/subscribe, bắt đầu bằng một ảnh chụp bảng rồi gửi liên tục các thay đổi theo đúng thứ tự commit ở publisher; dùng được để chép một phần database, gộp nhiều database, và chép giữa các phiên bản lớn. [W2]
 
@@ -100,8 +100,8 @@ Trong PostgreSQL, tham số `synchronous_commit` chọn điểm dừng chờ; n�
 
 | `synchronous_commit` | Commit trả về khi | Primary chết ngay sau đó | Đọc trên standby thấy ngay? |
 |---|---|---|---|
-| `off` | Chưa chắc WAL cục bộ đã fsync ◇ | Có thể mất vài giao dịch gần nhất kể cả khi không failover | Không |
-| `local` | WAL đã fsync trên primary ◇ | Mất nếu phải failover sang standby | Không |
+| `off` | Chưa chắc WAL cục bộ đã fsync [W3] | Có thể mất vài giao dịch gần nhất kể cả khi không failover | Không |
+| `local` | WAL đã fsync trên primary [W3] | Mất nếu phải failover sang standby | Không |
 | `remote_write` | Standby đã nhận và ghi ra hệ điều hành, chưa fsync | An toàn nếu chỉ tiến trình PostgreSQL của standby chết; mất nếu máy standby sập | Không |
 | `on` (mặc định) | Standby đã ghi bản ghi commit xuống lưu trữ bền | Không mất khi một trong hai máy chết | **Không** |
 | `remote_apply` | Standby đã replay giao dịch | Như `on` | Có |
@@ -152,7 +152,7 @@ Khi hai leader cùng nhận ghi lên một khoá trước khi kịp trao đổi,
 
 **Giữ cả hai rồi gộp.** Dynamo gắn *vector clock* (danh sách cặp nút và bộ đếm) cho mỗi phiên bản. Nếu mọi bộ đếm của phiên bản A không lớn hơn của B thì A là tổ tiên của B và bị loại; ngược lại hai phiên bản **đồng thời** và cả hai được trả cho client để gộp theo nghĩa nghiệp vụ. Ví dụ của bài báo là giỏ hàng: gộp hai giỏ thì thao tác "thêm vào giỏ" không bao giờ mất, nhưng món đã xoá có thể xuất hiện lại. [D1]
 
-**CRDT.** Thiết kế kiểu dữ liệu sao cho phép gộp có tính giao hoán, kết hợp và luỹ đẳng, nên áp các cập nhật theo thứ tự nào cũng ra cùng kết quả: bộ đếm chỉ tăng theo từng nút, tập hợp có ghi nhận "đã xoá", văn bản cộng tác. Hội tụ tự động và không mất cập nhật **trong phạm vi ngữ nghĩa của kiểu**; đổi lại phải lưu thêm siêu dữ liệu, và không phải bất biến nghiệp vụ nào cũng biểu diễn được (ví dụ "số dư không âm" cần phối hợp). ◇ (Shapiro et al., 2011.)
+**CRDT.** Thiết kế kiểu dữ liệu để các replica tự hội tụ. Loại *state-based* đòi phép gộp trạng thái giao hoán, kết hợp và luỹ đẳng; loại *operation-based* đòi các cập nhật đồng thời giao hoán, và kênh truyền giao mỗi thao tác đúng một lần theo thứ tự nhân quả [S1]. Ví dụ: bộ đếm chỉ tăng theo từng nút, tập hợp có ghi nhận "đã xoá", văn bản cộng tác. Hội tụ tự động và không mất cập nhật **trong phạm vi ngữ nghĩa của kiểu**; đổi lại phải lưu thêm siêu dữ liệu, và không phải bất biến nghiệp vụ nào cũng biểu diễn được (ví dụ "số dư không âm" cần phối hợp ◇). (Shapiro et al., 2011. [S1])
 
 Lưu ý với logical replication của PostgreSQL: nếu subscriber chỉ được đọc thì một subscription không sinh xung đột; khi ứng dụng hoặc subscription khác cũng ghi vào cùng bảng thì xung đột có thể xảy ra. [W2]
 
@@ -168,7 +168,7 @@ Ba cơ chế kéo các replica lệch về lại:
 
 - **Read repair.** Khi một lần đọc thấy replica trả bản cũ, coordinator ghi bản mới nhất cho nó. Chỉ sửa được dữ liệu **được đọc**. [D1][C2]
 - **Hinted handoff.** Nếu một replica đang chết lúc ghi, một nút khác giữ hộ bản ghi kèm "lời nhắn" và chuyển lại khi nút kia sống dậy. [D1][C2]
-- **Anti-entropy.** Mỗi nút giữ một *Merkle tree* cho từng dải khoá; hai nút so hash gốc, nếu khác thì đi xuống các nhánh để tìm đúng những khoá lệch. [D1][C2]
+- **Anti-entropy.** Mỗi nút giữ một *Merkle tree* cho từng dải khoá; hai nút so hash gốc, nếu khác thì đi xuống các nhánh để tìm đúng những khoá lệch (Cassandra dựng các cây này khi chạy repair). [D1][C2]
 
 **Sloppy quorum.** Quorum chặt làm hệ thống từ chối ghi khi không đủ W trong N nút "nhà" của khoá. Dynamo nới ra: ghi tới **N nút khoẻ đầu tiên** trong danh sách ưu tiên, kể cả nút không thuộc nhà của khoá, kèm hint. [D1] Tăng khả năng nhận ghi; nhưng một lần đọc với R nút nhà có thể không gặp nút nào trong W nút đã nhận ghi, nên `R + W > N` không còn bảo đảm giao nhau cho tới khi hint được chuyển về.
 
@@ -209,7 +209,7 @@ WARNING:  canceling wait for synchronous replication due to user request
 DETAIL:  The transaction has already committed locally, but might not have been replicated to the standby.
 ```
 
-**Cơ chế.** Giao dịch đã được commit vào WAL cục bộ **trước** khi bắt đầu chờ. Việc chờ chỉ trì hoãn câu trả lời cho client. Vì thế "huỷ" không rollback được gì: hàng đã nằm đó, và mọi phiên khác trên primary đều thấy. Tài liệu xác nhận hai nửa của hành vi này: commit có thể không bao giờ hoàn tất nếu standby đồng bộ chết; và nếu primary khởi động lại trong lúc có giao dịch đang chờ, các giao dịch đó được coi là đã commit hoàn toàn khi primary hồi phục. [W1] Còn việc `statement_timeout` không cắt được giai đoạn chờ là **quan sát thực nghiệm của tôi trên 16.16**; tôi chưa tìm đoạn tài liệu nói rõ điều này.
+**Cơ chế.** Giao dịch đã được commit vào WAL cục bộ **trước** khi bắt đầu chờ. Việc chờ chỉ trì hoãn câu trả lời cho client. Vì thế "huỷ" không rollback được gì. Tuy vậy, **trong lúc còn đang chờ**, các phiên khác trên primary **chưa** thấy thay đổi đó, vì backend chỉ rời danh sách transaction đang chạy sau khi chờ xong [W4]; khi việc chờ kết thúc (có xác nhận, bị huỷ, hoặc server khởi động lại) thì thay đổi mới hiện ra. Đo khi rà soát: đang chờ `SyncRep`, phiên khác đếm 0 hàng; sau `pg_cancel_backend`, đếm 1. Tài liệu xác nhận hai nửa của hành vi này: commit có thể không bao giờ hoàn tất nếu standby đồng bộ chết; và nếu primary khởi động lại trong lúc có giao dịch đang chờ, các giao dịch đó được coi là đã commit hoàn toàn khi primary hồi phục. [W1] Còn việc `statement_timeout` không cắt được giai đoạn chờ là quan sát trên 16.16, khớp với mã nguồn: `finish_xact_command()` tắt timer `statement_timeout` **trước** khi gọi commit. [W5]
 
 **Hệ quả cho ứng dụng.** Client nhận timeout ở tầng driver sẽ tưởng giao dịch thất bại và thử lại, trong khi nó đã thành công cục bộ. Mọi lệnh ghi qua cấu hình đồng bộ phải **idempotent**.
 
@@ -237,7 +237,7 @@ Cả hai nút nhận ghi cho cùng một hàng, mỗi bên một giá trị. Nú
 
 **Cơ chế.** Promote là quyết định cục bộ của standby. Không thành phần nào của PostgreSQL thông báo hay ngăn primary cũ. Timeline cho phép **phát hiện** hai lịch sử khi cố nối lại, nhưng không ngăn chúng hình thành.
 
-**Xử lý.** Failover tự động phải gồm bước fencing **trước** khi promote, do một thành phần có quan điểm duy nhất về ai là leader (thường dựa trên đồng thuận). Sau split-brain, một trong hai lịch sử phải bị bỏ: nút thua được tua lại hoặc dựng lại từ nút thắng, và các ghi trên nó phải được đối soát bằng tay. ◇ (`pg_rewind` là công cụ tua lại của PostgreSQL; tôi chưa chạy nó trong lab này.)
+**Xử lý.** Failover tự động phải gồm bước fencing **trước** khi promote, do một thành phần có quan điểm duy nhất về ai là leader (thường dựa trên đồng thuận). Sau split-brain, một trong hai lịch sử phải bị bỏ: nút thua được tua lại hoặc dựng lại từ nút thắng, và các ghi trên nó phải được đối soát bằng tay. ◇ (`pg_rewind` là công cụ tua lại của PostgreSQL [W6]; tôi chưa chạy nó trong lab này.)
 
 ### 8.5 Last-write-wins và đồng hồ
 
@@ -325,7 +325,7 @@ Phần leaderless (quorum, read repair, hinted handoff) tôi **chưa chạy lab*
 > Mất read-your-writes: lần đọc tới replica chưa áp dụng thay đổi. Sửa: (a) đọc từ primary cho các thao tác ngay sau khi chính người đó ghi; (b) lưu LSN của lần ghi trong phiên và chỉ dùng replica có `replay_lsn` không nhỏ hơn giá trị đó.
 
 > [!question]- Câu 2. `synchronous_standby_names = 'ANY 1 (a, b)'`, `synchronous_commit = on`. Máy `a` sập. Ghi có dừng không? Có mất dữ liệu nếu primary sập ngay sau đó không?
-> Không dừng: `b` vẫn xác nhận. Không mất: mọi commit đã trả về đều nằm bền trên `b`, và `b` là ứng viên duy nhất để đưa lên.
+> Không dừng: `b` vẫn xác nhận. Mất hay không thì **chưa chắc**: một commit trước lúc `a` sập có thể mới chỉ được `a` xác nhận trong khi `b` còn tụt. Commit đó an toàn khi `b` đã nhận tới LSN của nó, chẳng hạn sau khi có một commit mới hơn được `b` xác nhận (WAL được nhận tuần tự). Primary sập trước đó thì đưa `b` lên có thể mất. Vì vậy với `ANY`, lúc failover phải so LSN giữa các ứng viên, và nếu không đọc được `a` thì coi đoạn cuối là cần đối soát.
 
 > [!question]- Câu 3. N = 3, W = 2, R = 1. Một lần đọc ngay sau một lần ghi thành công có chắc thấy giá trị mới?
 > Không. R + W = 3 không lớn hơn N; lần đọc có thể rơi vào đúng replica chưa nhận ghi.
@@ -374,9 +374,14 @@ Phần leaderless (quorum, read repair, hinted handoff) tôi **chưa chạy lab*
 - **Y2** — MySQL 8.4 Reference Manual, *Semisynchronous Replication*: https://dev.mysql.com/doc/refman/8.4/en/replication-semisync.html
 - **D1** — DeCandia et al., *Dynamo: Amazon's Highly Available Key-value Store*, SOSP 2007: https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
 - **C2** — Apache Cassandra docs, *Dynamo* (kiến trúc): https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html
-- Trích theo tên, không mở: Kleppmann, *Designing Data-Intensive Applications*, chương 5; Shapiro, Preguiça, Baquero, Zawirski, *Conflict-free Replicated Data Types*, SSS 2011.
+- **W3** — PostgreSQL docs source, `config.sgml` (`synchronous_commit`): https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/config.sgml
+- **W4** — PostgreSQL source, `xact.c`: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/access/transam/xact.c
+- **W5** — PostgreSQL source, `postgres.c`: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/tcop/postgres.c
+- **W6** — PostgreSQL docs source, `pg_rewind`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/ref/pg_rewind.sgml
+- **S1** — Shapiro et al., *Conflict-free Replicated Data Types*, SSS 2011: https://www.cs.tufts.edu/~nr/cs257/archive/marc-shapiro/CRDTs_SSS-2011.pdf
+- Trích theo tên, không mở: Kleppmann, *Designing Data-Intensive Applications*, chương 5.
 
-> Lưu ý trung thực: (1) Các điểm ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: ý nghĩa chính xác của `synchronous_commit = off` và `local` (trang tôi đọc chỉ mô tả ba mức có standby); thuật ngữ và cách xử lý ba hiện tượng đọc; mô tả CRDT; danh sách tình huống ở 8.6 ngoài sloppy quorum; fencing và `pg_rewind`; hệ quả với sequence và hệ thống ngoài ở 8.3; nhận định về hỏng trang được chép theo trong physical replication. (2) Việc `statement_timeout` không cắt được giai đoạn chờ xác nhận đồng bộ là quan sát của tôi trên 16.16; tôi chưa có nguồn tài liệu cho nó và chưa thử trên bản 19. (3) Số đo độ trễ ở 3.3 lấy trên một máy, không có mạng; chỉ cho thấy chi phí của fsync, không cho thấy chi phí thật của replication đồng bộ. (4) Tôi không chạy lab cho MySQL semisync, Cassandra hay bất kỳ hệ leaderless nào. (5) Trang logical replication tôi đọc có mục lục nhắc tới việc chép sequence nhưng không có nội dung, nên bài không khẳng định gì về việc này.
+> Lưu ý trung thực: (1) Các điểm ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: thuật ngữ và cách xử lý ba hiện tượng đọc; giới hạn của CRDT với bất biến nghiệp vụ; danh sách tình huống ở 8.6 ngoài sloppy quorum; fencing; hệ quả với sequence và hệ thống ngoài ở 8.3; nhận định về hỏng trang được chép theo trong physical replication. (2) Việc `statement_timeout` không cắt được giai đoạn chờ xác nhận đồng bộ được quan sát trên 16.16 và đối chiếu mã nguồn bản 16; chưa thử trên bản 19. (3) Số đo độ trễ ở 3.3 lấy trên một máy, không có mạng; chỉ cho thấy chi phí của fsync, không cho thấy chi phí thật của replication đồng bộ. (4) Tôi không chạy lab cho MySQL semisync, Cassandra hay bất kỳ hệ leaderless nào. (5) Trang logical replication tôi đọc có mục lục nhắc tới việc chép sequence nhưng không có nội dung, nên bài không khẳng định gì về việc này.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

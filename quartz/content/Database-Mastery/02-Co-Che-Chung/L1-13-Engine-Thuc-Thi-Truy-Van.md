@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 35 min
 tags: [database, database-mastery, query-execution, volcano, vectorization, jit, hash-join, sort-merge, external-sort, aggregation, parallel-query, learning]
@@ -64,7 +64,7 @@ Một dây chuyền có ba công nhân: người lấy hàng từ kho, người 
 
 ![[Database-Mastery/assets/dbm-l1-13-ba-mo-hinh-thuc-thi.svg]]
 
-Mỗi toán tử (scan, filter, join, sort, aggregate) cài cùng một giao diện ba hàm: `open()` chuẩn bị trạng thái, `next()` trả về hàng kế tiếp hoặc báo hết, `close()` giải phóng. Toán tử gốc gọi `next()` của con, con gọi `next()` của cháu: dữ liệu được **kéo** từ lá lên gốc. Mô hình này được mô tả trong hệ Volcano của Goetz Graefe (1994), cùng với toán tử *exchange* để đóng gói song song hoá. ◇ [G1]
+Mỗi toán tử (scan, filter, join, sort, aggregate) cài cùng một giao diện ba hàm: `open()` chuẩn bị trạng thái, `next()` trả về hàng kế tiếp hoặc báo hết, `close()` giải phóng. Toán tử gốc gọi `next()` của con, con gọi `next()` của cháu: dữ liệu được **kéo** từ lá lên gốc. Mô hình này được mô tả trong hệ Volcano của Goetz Graefe (1994), cùng với toán tử *exchange* để đóng gói song song hoá. [G1]
 
 Vì sao mô hình này thống trị các engine OLTP:
 
@@ -86,7 +86,7 @@ Kích thước lô là tham số then chốt: quá nhỏ thì chi phí diễn d�
 
 ### 3.2 Biên dịch (data-centric code generation)
 
-Bỏ hẳn ranh giới toán tử: sinh mã cho truy vấn cụ thể, trong đó mỗi *pipeline* (đoạn plan giữa hai toán tử chặn) thành **một vòng lặp chặt** xử lý từng tuple, dữ liệu được **đẩy** từ dưới lên qua cặp hàm produce/consume. Giá trị trung gian có thể nằm trong thanh ghi CPU thay vì trong bộ nhớ. [K1] Hướng này gắn với hệ HyPer (Neumann, 2011). ◇
+Bỏ hẳn ranh giới toán tử: sinh mã cho truy vấn cụ thể, trong đó mỗi *pipeline* (đoạn plan giữa hai toán tử chặn) thành **một vòng lặp chặt** xử lý từng tuple, dữ liệu được **đẩy** từ dưới lên qua cặp hàm produce/consume. Giá trị trung gian có thể nằm trong thanh ghi CPU thay vì trong bộ nhớ. [K1] Hướng này được cài trong hệ HyPer (Neumann, 2011). [N1]
 
 ### 3.3 Cái nào thắng
 
@@ -147,7 +147,7 @@ Lab xác nhận hệ số 2: với `work_mem = 4MB`, hash join báo `Memory Usag
 
 ### 5.2 Grace hash join
 
-Khi phía build không vừa giới hạn, hash join chia **cả hai phía** thành các batch theo cùng một hàm băm trên khoá join. Hai hàng có khoá bằng nhau chắc chắn rơi vào cùng số batch, nên chỉ cần ghép batch i của phía build với batch i của phía probe. Batch đầu được xử lý ngay trong bộ nhớ, các batch khác ghi ra file tạm rồi xử lý lần lượt. ◇ (Tên "Grace" đến từ máy cơ sở dữ liệu GRACE của Đại học Tokyo; biến thể giữ batch đầu trong RAM thường gọi là hybrid hash join.)
+Khi phía build không vừa giới hạn, hash join của PostgreSQL (biến thể *hybrid hash join* [NHJ]) chia **cả hai phía** thành các batch theo cùng một hàm băm trên khoá join. Hai hàng có khoá bằng nhau chắc chắn rơi vào cùng số batch, nên chỉ cần ghép batch i của phía build với batch i của phía probe. Batch đầu được xử lý ngay trong bộ nhớ, các batch khác ghi ra file tạm rồi xử lý lần lượt. (Grace hash join "thuần" chia xong cả hai phía ra đĩa rồi mới ghép từng cặp; việc giữ batch đầu trong RAM là phần thêm của hybrid. Tên "Grace" đến từ máy cơ sở dữ liệu GRACE của Đại học Tokyo. [GR])
 
 Số đo: cùng truy vấn join ở mục 4, đổi `work_mem`:
 
@@ -159,7 +159,7 @@ Số đo: cùng truy vấn join ở mục 4, đổi `work_mem`:
 
 ### 5.3 External merge sort
 
-Sort đọc đầu vào theo từng mẻ vừa bộ nhớ, sắp mỗi mẻ, ghi ra đĩa thành một *run* đã sắp; sau đó trộn k run cùng lúc bằng một heap k phần tử. Mỗi lượt đọc và ghi toàn bộ dữ liệu một lần; số lượt trộn xấp xỉ log cơ số k của số run. ◇
+Sort đọc đầu vào theo từng mẻ vừa bộ nhớ, sắp mỗi mẻ, ghi ra đĩa thành một *run* đã sắp; sau đó trộn k run cùng lúc bằng một heap k phần tử. Mỗi lượt đọc và ghi toàn bộ dữ liệu một lần; số lượt trộn xấp xỉ log cơ số k của số run. PostgreSQL từ bản 15 dùng kiểu trộn k đường cân bằng này (trước đó là polyphase merge). [TS]
 
 Ba chế độ quan sát được trong lab trên bảng `items` 4 triệu hàng:
 
@@ -184,7 +184,7 @@ Lab, `SELECT order_id, count(*) FROM items GROUP BY order_id` (2 triệu nhóm):
 | HashAggregate, `work_mem` 512MB | `Batches: 1  Memory Usage: 229393kB` | 3.1 s |
 | Sort + GroupAggregate, `work_mem` 4MB | `external merge  Disk: 47056kB` | 1.3 s |
 
-Khi hash aggregate vượt giới hạn, các nhóm chưa có chỗ trong hash table được ghi ra các partition trên đĩa và xử lý ở lượt sau, tương tự Grace hash join. ◇ (hành vi tràn đĩa của HashAggregate có từ PostgreSQL 13; tôi chưa mở release notes đối chiếu.)
+Khi hash aggregate vượt giới hạn, các nhóm chưa có chỗ trong hash table được ghi ra các partition trên đĩa và xử lý ở lượt sau, tương tự Grace hash join. HashAggregate tràn đĩa được từ PostgreSQL 13. [R13]
 
 ---
 
@@ -218,7 +218,7 @@ Hướng khác của các engine phân tích: ClickHouse chia plan thành các *
 
 **Giới hạn của hệ thống.** PostgreSQL không có ngân sách bộ nhớ cho cả truy vấn hay cả instance. `temp_file_limit` chỉ chặn dung lượng file tạm của một tiến trình (mặc định không giới hạn). [E1]
 
-**Đo.** `EXPLAIN (ANALYZE)` in `Memory Usage`, `Batches`, `Disk` cho từng node; `log_temp_files` ghi lại file tạm; `pg_stat_database.temp_bytes`. ◇
+**Đo.** `EXPLAIN (ANALYZE)` in `Memory Usage`, `Batches`, `Disk` cho từng node; `log_temp_files` ghi lại file tạm; `pg_stat_database.temp_bytes`.
 
 **Xử lý.** Giữ `work_mem` toàn cục thấp; nâng theo phiên hoặc theo role cho đúng các truy vấn cần (`SET LOCAL work_mem` trong transaction báo cáo); giới hạn số kết nối bằng pooler.
 
@@ -226,7 +226,7 @@ Hướng khác của các engine phân tích: ClickHouse chia plan thành các *
 
 **Hiện tượng.** `Batches` tăng lên hàng nghìn, file tạm phình, hoặc bộ nhớ vượt xa giới hạn dù đã chia batch.
 
-**Cơ chế.** Chia batch dựa trên giá trị băm của khoá. Mọi hàng có **cùng khoá** có cùng giá trị băm, nên luôn rơi vào cùng một batch; tăng số batch gấp đôi không tách được chúng. Nếu một giá trị khoá chiếm 30% phía build, có một batch không bao giờ nhỏ hơn 30% phía build. ◇ (PostgreSQL có tối ưu riêng cho các giá trị phổ biến nhất của phía probe, và khi thấy việc tăng batch không còn hiệu quả thì ngừng chia và chấp nhận vượt giới hạn; tôi chưa mở mã nguồn `nodeHash.c` trong đợt này.)
+**Cơ chế.** Chia batch dựa trên giá trị băm của khoá. Mọi hàng có **cùng khoá** có cùng giá trị băm, nên luôn rơi vào cùng một batch; tăng số batch gấp đôi không tách được chúng. Nếu một giá trị khoá chiếm 30% phía build, có một batch không bao giờ nhỏ hơn 30% phía build. PostgreSQL có tối ưu riêng cho các giá trị phổ biến nhất của phía probe (skew hash table); còn khi một lần nhân đôi số batch đẩy đi toàn bộ hoặc không đẩy được tuple nào, nó tắt việc chia tiếp và chấp nhận vượt giới hạn. [NH]
 
 **Phát hiện.** Dữ liệu trong lab có sẵn độ lệch này: khách số 1 chiếm 30% bảng `orders`. Khi tôi join `orders` với chính nó theo `customer_id`, kết quả là 90 triệu hàng từ 1 000 hàng đầu vào; truy vấn chạy 29 giây. Dấu hiệu cần tìm: số hàng đầu ra của node join lớn hơn nhiều bậc so với cả hai đầu vào.
 
@@ -261,7 +261,7 @@ jit = on, ép mọi ngưỡng về 0      : Execution Time: 1251 ms
 
 Thời gian biên dịch 339 ms; phần còn lại (khoảng 911 ms) vẫn không nhanh hơn bản không JIT.
 
-**Cơ chế.** Biên dịch là chi phí cố định trả trước cho mỗi lần chạy; mã sinh ra không được cache giữa các lần chạy. ◇ JIT chỉ tăng tốc biểu thức và tuple deforming [E2], nên truy vấn mà thời gian nằm ở quét trang và điều khiển giữa các node không hưởng lợi nhiều. Quyết định bật JIT dựa vào cost ước lượng [P3]: ước lượng cao giả tạo (ví dụ do sai số cardinality) làm một truy vấn ngắn phải trả vài trăm mili-giây biên dịch.
+**Cơ chế.** Biên dịch là chi phí cố định trả trước cho mỗi lần chạy; mã sinh ra không được cache giữa các lần chạy. [JR] JIT chỉ tăng tốc biểu thức và tuple deforming [E2], nên truy vấn mà thời gian nằm ở quét trang và điều khiển giữa các node không hưởng lợi nhiều. Quyết định bật JIT dựa vào cost ước lượng [P3]: ước lượng cao giả tạo (ví dụ do sai số cardinality) làm một truy vấn ngắn phải trả vài trăm mili-giây biên dịch.
 
 **Phát hiện.** Khối `JIT:` cuối `EXPLAIN ANALYZE`; so `Timing … Total` với `Execution Time`. Trong lab L1-07, một truy vấn có `Functions: 47`.
 
@@ -315,7 +315,7 @@ SET jit = on; SET jit_above_cost = 0; SET jit_inline_above_cost = 0; SET jit_opt
 EXPLAIN (ANALYZE) SELECT sum(sku*2 + id%7), count(*) FILTER (WHERE sku%3 = 1) FROM items WHERE order_id%5 <> 0;
 ```
 
-Các tham số `enable_*` chỉ dùng để học và chẩn đoán; chúng không cấm hẳn một loại node mà gán cho nó một cost phạt rất lớn. ◇
+Các tham số `enable_*` chỉ dùng để học và chẩn đoán; chúng không cấm hẳn một loại node. Đến PostgreSQL 17, node bị tắt bị cộng một cost phạt rất lớn (`disable_cost` = 1e10, áp cho bản 16.16 của lab); từ PostgreSQL 18, planner đếm số node bị tắt (`disabled_nodes`) và ưu tiên đường có ít node bị tắt hơn thay vì cộng cost. [CS]
 
 ---
 
@@ -399,10 +399,18 @@ Các tham số `enable_*` chỉ dùng để học và chẩn đoán; chúng khô
 - **P5** — PostgreSQL docs, *Planner/Optimizer*: https://www.postgresql.org/docs/current/planner-optimizer.html
 - **K1** — Kersten, Leis, Kemper, Neumann, Pavlo, Boncz, *Everything You Always Wanted to Know About Compiled and Vectorized Queries But Were Afraid to Ask*, PVLDB 11(13), 2018: https://www.vldb.org/pvldb/vol11/p2209-kersten.pdf
 - **C1** — ClickHouse docs, *Architecture overview* (bản web của bài VLDB 2024): https://clickhouse.com/docs/academic_overview
-- **G1** — Graefe, *Volcano: An Extensible and Parallel Query Evaluation System*, IEEE TKDE 1994. Bản PDF có trong kết quả tìm kiếm (https://15721.courses.cs.cmu.edu/spring2016/papers/graefe-ieee1994.pdf) nhưng tôi **chưa mở** trong đợt này.
-- Trích theo tên, không mở: Boncz, Zukowski, Nes, *MonetDB/X100: Hyper-Pipelining Query Execution*, CIDR 2005; Neumann, *Efficiently Compiling Efficient Query Plans for Modern Hardware*, PVLDB 2011; Leis et al., *Morsel-Driven Parallelism*, SIGMOD 2014.
+- **G1** — Graefe, *Volcano: An Extensible and Parallel Query Evaluation System*, IEEE TKDE 1994. https://15721.courses.cs.cmu.edu/spring2016/papers/graefe-ieee1994.pdf
+- **N1** — Neumann, *Efficiently Compiling Efficient Query Plans for Modern Hardware*, PVLDB 4(9), 2011: https://faculty.cc.gatech.edu/~jarulraj/courses/4420-s19/papers/03-compilation/p539-neumann.pdf
+- **NHJ** — PostgreSQL source `nodeHashjoin.c` (REL_16_STABLE): https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/executor/nodeHashjoin.c
+- **NH** — `nodeHash.c` (cùng nhánh): https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/executor/nodeHash.c
+- **GR** — IPSJ Computer Museum, *GRACE Parallel Relational Database Machine*: https://museum.ipsj.or.jp/en/computer/other/0014.html
+- **TS** — `tuplesort.c`: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/utils/sort/tuplesort.c
+- **R13** — PostgreSQL 13 release notes (mã nguồn SGML): https://raw.githubusercontent.com/postgres/postgres/REL_13_STABLE/doc/src/sgml/release-13.sgml
+- **JR** — `src/backend/jit/README`: https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/jit/README
+- **CS** — `costsize.c` ở REL_16_STABLE và REL_18_STABLE: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/src/backend/optimizer/path/costsize.c
+- Trích theo tên, không mở: Boncz, Zukowski, Nes, *MonetDB/X100: Hyper-Pipelining Query Execution*, CIDR 2005; Leis et al., *Morsel-Driven Parallelism*, SIGMOD 2014.
 
-> Lưu ý trung thực: (1) Các điểm ◇ là kiến thức nền chưa đối chiếu nguồn trong đợt này: chi tiết bài báo Volcano; nguồn gốc tên Grace và hybrid hash join; phân tích số lượt của external sort; cơ chế tràn đĩa và phiên bản của HashAggregate; tối ưu khoá lệch và việc ngừng chia batch trong hash join của PostgreSQL; việc mã JIT không được cache; hành vi "cost phạt" của `enable_*`; tên các view/tham số đo file tạm. (2) Thời gian trong lab đo trên máy ảo 2 vCPU dùng chung, mỗi cấu hình 1–3 lần; chỉ nên đọc như chiều hướng. Riêng mức tăng 3 lần của plan song song trên máy 2 vCPU cao hơn mức tôi kỳ vọng và có thể do nhiễu. (3) Giải thích ở 7.3 về cache CPU là suy luận; tôi không đo bằng `perf`. (4) Trang tài liệu DuckDB về vector tôi mở chỉ là trang chuyển hướng, nên bài không nêu con số kích thước vector của DuckDB. (5) Trong hình, "Oracle (row mode)" và "Umbra" là kiến thức nền.
+> Lưu ý trung thực: (1) Các điểm trước đây đánh dấu ◇ đã được đối chiếu với bài báo, mã nguồn hoặc release notes (2026-12-24). (2) Thời gian trong lab đo trên máy ảo 2 vCPU dùng chung, mỗi cấu hình 1–3 lần; chỉ nên đọc như chiều hướng. Riêng mức tăng 3 lần của plan song song trên máy 2 vCPU cao hơn mức tôi kỳ vọng và có thể do nhiễu. (3) Giải thích ở 7.3 về cache CPU là suy luận; tôi không đo bằng `perf`. (4) Trang tài liệu DuckDB về vector tôi mở chỉ là trang chuyển hướng, nên bài không nêu con số kích thước vector của DuckDB. (5) Trong hình, "Oracle (row mode)" và "Umbra" là kiến thức nền.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

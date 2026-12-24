@@ -3,8 +3,8 @@ type: guide
 domain: database
 status: active
 created: 2026-12-23
-updated: 2026-12-23
-source_checked: 2026-12-23
+updated: 2026-12-24
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 45 min
 tags: [database, database-mastery, wal, checkpoint, crash-recovery, aries, durability, torn-page, doublewrite, group-commit, postgresql, innodb, oracle, learning]
@@ -134,11 +134,13 @@ Ba page P1, P2, P3 chứa ba số dư A = 100, B = 50, C = 5. Log trước crash
 | 10 | T1 sửa P1: A 100 → 90 | — |
 | 20 | T2 sửa P3: C 5 → 6 | — |
 | 30 | CHECKPOINT: TT = {T1: 10, T2: 20}, DPT = {P1: 10, P3: 20} | |
-| 40 | T1 sửa P2: B 50 → 70 | 10 |
+| 40 | T1 sửa P2: B 50 → 70 (cộng 20) | 10 |
 | 50 | T2 COMMIT | 20 |
-| 60 | T3 sửa P2: B 70 → 80 | — |
+| 60 | T3 sửa P2: B 70 → 80 (cộng 10) | — |
 | 70 | T1 sửa P1: A 90 → 85 | 40 |
 | | **CRASH** | |
+
+> T1 và T3 đều chưa commit mà cùng sửa B chỉ hợp lệ vì đây là phép **cộng dồn** dưới khoá increment: hai phép cộng giao hoán, nên khoá cho phép chạy đồng thời, và undo là trừ lại đúng lượng đã cộng. [A1] Với khoá ghi độc quyền thông thường, T3 phải chờ T1 (không có dirty write).
 
 Trước crash, buffer manager đã kịp ghi P2 ra đĩa (sau LSN 60). P1 và P3 chưa từng được ghi. Trên đĩa: A = 100 (pageLSN 0), B = 80 (pageLSN 60), C = 5 (pageLSN 0). Hai điều sai cùng lúc: B chứa thay đổi của T1 và T3 chưa commit (hệ quả của *steal*), C thiếu thay đổi của T2 đã commit (hệ quả của *no-force*).
 
@@ -151,7 +153,7 @@ Trước crash, buffer manager đã kịp ghi P2 ra đĩa (sau LSN 60). P1 và P
 
 Kết quả: kẻ thua = {T1: 70, T3: 60}; DPT = {P1: 10, P3: 20, P2: 40}. DPT là tập **bao trùm**: nó có thể chứa page thực ra đã sạch (như P2), không bao giờ thiếu page bẩn.
 
-**Pha 2 — Redo** (từ recLSN nhỏ nhất = 10 tới cuối log). Với mỗi bản ghi sửa page, kiểm ba điều theo thứ tự rẻ dần [W1]: page có trong DPT không; LSN bản ghi có ≥ recLSN của page không; cuối cùng mới đọc page và so `pageLSN < LSN`.
+**Pha 2 — Redo** (từ recLSN nhỏ nhất = 10 tới cuối log). Với mỗi bản ghi sửa page, kiểm ba điều, phép rẻ làm trước [W1]: page có trong DPT không; LSN bản ghi có ≥ recLSN của page không; cuối cùng mới đọc page và so `pageLSN < LSN`.
 
 | LSN | Page | pageLSN hiện có | Quyết định |
 |---|---|---|---|
@@ -178,13 +180,13 @@ Kết quả cuối: A = 100, B = 50, C = 6. Chỉ còn tác động của T2.
 
 - **Vì sao redo cả kẻ thua?** Để page ở đúng trạng thái mà bản ghi undo giả định. Bản ghi physiological "huỷ thay đổi ở ô 2 của page 0" chỉ có nghĩa khi page đang ở trạng thái ngay sau thay đổi đó. Lặp lại lịch sử trước, huỷ sau thì undo lúc phục hồi và rollback lúc bình thường là **cùng một đoạn mã**.
 - **Vì sao CLR?** CLR mô tả thao tác huỷ theo dạng redo-only và mang `undoNextLSN` trỏ tới bản ghi kế tiếp cần huỷ. [W1] Nếu crash sau bước 2 ở trên, lần phục hồi sau sẽ redo CLR 80 và 90, rồi undo tiếp từ `undoNextLSN = 40` của T1; bản ghi 70 và 60 không bị huỷ lần thứ hai. Lượng việc undo vì thế có trần dù crash lặp lại bao nhiêu lần.
-- **Vì sao huỷ theo LSN giảm dần trên toàn cục?** Trên P2, T1 rồi T3 lần lượt sửa B. Huỷ ngược thứ tự (60 rồi 40) đưa B về 70 rồi 50. Huỷ sai thứ tự sẽ ghi đè lẫn nhau.
+- **Vì sao huỷ theo LSN giảm dần trên toàn cục?** Để một lượt đọc lùi duy nhất trên log phục vụ mọi kẻ thua cùng lúc [A1], thay vì quét riêng cho từng transaction. Trong mỗi transaction, thứ tự ngược là bắt buộc; giữa hai kẻ thua, khoá đã bảo đảm chúng không ghi đè giá trị của nhau (ở đây phép cộng trên B giao hoán: trừ 10 và trừ 20 theo thứ tự nào cũng ra 50).
 
 ---
 
 ## 4. Checkpoint
 
-Không có checkpoint thì phục hồi phải đọc log từ đầu. Checkpoint là điểm mà hệ thống cam kết: **mọi thay đổi trước đây đã nằm trong file dữ liệu**.
+Không có checkpoint thì phục hồi phải đọc log từ đầu. Checkpoint là một mốc ghi vào log để phục hồi không phải bắt đầu từ đầu. Nó cam kết điều gì thì tuỳ loại: với sharp checkpoint và với PostgreSQL, mọi thay đổi trước **điểm redo** đã nằm trong file dữ liệu; còn fuzzy checkpoint của ARIES **không** ép ghi page bẩn ra đĩa, nó ghi lại bảng transaction và bảng page bẩn để biết redo phải bắt đầu từ đâu. [A1]
 
 - **Sharp checkpoint:** dừng mọi ghi, đẩy hết page bẩn, ghi dấu. Đơn giản, nhưng hệ thống đứng hình.
 - **Fuzzy checkpoint:** ghi dấu bắt đầu, vừa chụp bảng vừa cho hệ thống chạy tiếp, rồi ghi dấu kết thúc. [W1]
@@ -246,12 +248,12 @@ RocksDB dùng WAL cho mục đích hẹp hơn: bảo vệ memtable. Mỗi lần 
 
 | | Redo | Undo khi phục hồi | Mở cho kết nối khi |
 |---|---|---|---|
-| ARIES chuẩn | Lặp lại lịch sử | Có, ghi CLR | Sau undo (bản gốc) |
+| ARIES chuẩn | Lặp lại lịch sử | Có, ghi CLR | Không bắt buộc chờ undo: bài báo đặt mục tiêu nhận transaction mới trước khi undo xong [A1] |
 | InnoDB | Áp redo lúc khởi tạo, **trước** khi nhận kết nối | Rollback transaction dở bằng undo log, do luồng nền chạy **song song** với kết nối mới; kết nối mới có thể vướng lock của transaction đang được phục hồi | Ngay sau redo [M8] |
 | Oracle | *Cache recovery* (rolling forward): áp mọi thay đổi trong online redo log, kể cả chưa commit; redo cũng tái tạo undo segment | *Transaction recovery* (rolling back) bằng undo; transaction mới có thể tự rollback từng block nó cần thay vì chờ SMON | [O2] |
 | PostgreSQL | Áp WAL từ vị trí redo | **Không có** | Sau redo và checkpoint cuối phục hồi |
 
-**Vì sao PostgreSQL không cần undo.** `UPDATE` không ghi đè mà tạo tuple mới; tuple cũ còn nguyên trong heap. Một transaction "bị huỷ" chỉ cần **không được đánh dấu commit** trong nhật ký trạng thái transaction: mọi tuple nó tạo ra tự động vô hình với mọi snapshot, và sẽ được `VACUUM` dọn sau. Phục hồi vì thế chỉ là redo. Lab 2 xác nhận: log khởi động chỉ có `redo starts at` và `redo done at`, và thay đổi chưa commit không hiện ra. Cái giá được trả ở nơi khác: rác trong heap và nhu cầu `VACUUM`. ◇ Lập luận này là kiến thức nền về thiết kế MVCC của PostgreSQL; tài liệu tôi mở trong đợt này không có câu nào nói thẳng "không có pha undo".
+**Vì sao PostgreSQL không cần undo.** `UPDATE` không ghi đè mà tạo tuple mới; tuple cũ còn nguyên trong heap. Một transaction "bị huỷ" chỉ cần **không được đánh dấu commit** trong nhật ký trạng thái transaction: mọi tuple nó tạo ra tự động vô hình với mọi snapshot, và sẽ được `VACUUM` dọn sau. Phục hồi vì thế chỉ là redo. Lab 2 xác nhận: log khởi động chỉ có `redo starts at` và `redo done at`, và thay đổi chưa commit không hiện ra. Cái giá được trả ở nơi khác: rác trong heap và nhu cầu `VACUUM`. Tài liệu PostgreSQL mô tả phục hồi từ WAL là *roll-forward*, tức REDO [P9]; lời giải thích vì sao không cần undo ở trên là suy ra từ cơ chế MVCC và khớp với Lab 2.
 
 Hệ quả vận hành với engine có undo: tài liệu MySQL cho biết rollback một transaction dở có thể mất **gấp ba tới bốn lần** thời gian nó đã chạy trước khi bị ngắt, và không huỷ được việc rollback đó. [M8]
 
@@ -509,7 +511,9 @@ Máy lab có 2 CPU và `fsync` rất rẻ (mục 8.6), nên tỷ lệ gom còn t
 | Oracle: vị trí checkpoint do buffer bẩn cũ nhất quyết định; incremental checkpoint mỗi 3 giây; cache recovery rồi transaction recovery; transaction mới tự rollback block | O2 |
 | RocksDB: WAL bảo vệ memtable; khi nào WAL bị xoá; mặc định flush WAL sau mỗi lần ghi | K2 |
 | Mọi số liệu ở mục 9 và các bảng số ở 8.1, 8.2, 8.6 | Tôi chạy trực tiếp trên PostgreSQL 16.16 ngày 2026-12-23 |
-| ◇ Thuật ngữ physiological; lý do PostgreSQL không có pha undo; kỳ vọng tỷ lệ group commit trên thiết bị `fsync` chậm | Kiến thức nền, **chưa mở nguồn đối chiếu trong đợt này** |
+| Một lượt đọc lùi khi undo; khoá increment; fuzzy checkpoint không ép ghi page; nhận transaction mới trước khi undo xong | A1 (đối chiếu ngày 2026-12-24) |
+| Phục hồi của PostgreSQL là roll-forward (REDO) | P9 |
+| ◇ Thuật ngữ physiological; kỳ vọng tỷ lệ group commit trên thiết bị `fsync` chậm | Kiến thức nền, **chưa mở nguồn đối chiếu** |
 
 ### Danh mục nguồn
 
@@ -523,9 +527,11 @@ Máy lab có 2 CPU và `fsync` rất rẻ (mục 8.6), nên tỷ lệ gom còn t
 - **O2** — Oracle Database Concepts 19c, *Oracle Database Instance*: https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/oracle-database-instance.html
 - **K2** — RocksDB wiki, *Write Ahead Log (WAL)*: https://github.com/facebook/rocksdb/wiki/Write-Ahead-Log-(WAL)
 - **W1** — Wikipedia, *Algorithms for Recovery and Isolation Exploiting Semantics*: https://en.wikipedia.org/wiki/Algorithms_for_Recovery_and_Isolation_Exploiting_Semantics
+- **A1** — C. Mohan et al., *ARIES* (ACM TODS 1992), toàn văn, đã đọc một phần: https://cs.uwaterloo.ca/%7Edavid/cs448/aries-mohan.pdf
+- **P9** — PostgreSQL docs source, `wal.sgml`: https://raw.githubusercontent.com/postgres/postgres/REL_18_STABLE/doc/src/sgml/wal.sgml
 - Bài báo và sách (trích theo tên): C. Mohan et al., *ARIES: A Transaction Recovery Method Supporting Fine-Granularity Locking and Partial Rollbacks Using Write-Ahead Logging*, ACM TODS 1992; Gray & Reuter, *Transaction Processing: Concepts and Techniques* (1993); Haerder & Reuter, *Principles of Transaction-Oriented Database Recovery* (1983) cho phân loại steal/force.
 
-> Lưu ý trung thực: (1) Ví dụ ARIES ở mục 3 do tôi tự dựng và tự lần theo quy tắc; nguồn [W1] không có ví dụ từng bước, và phát biểu của trang đó về phép so `pageLSN` khá rối nên tôi dùng quy tắc chuẩn (làm lại khi `pageLSN < LSN`). Tôi **không** mở toàn văn bài báo ARIES trong đợt này. (2) Lab chạy trên PostgreSQL 16.16 và đĩa ảo có `fsync` nhanh bất thường; số liệu group commit phản ánh môi trường đó. (3) "Crash" là dừng tiến trình tức thời, và torn page là do tôi ghi rác bằng `dd`; đây là giả lập, không phải mất điện thật. (4) Trang redo log của MySQL không nêu mặc định `innodb_redo_log_capacity`; trang doublewrite không nêu giá trị mặc định tường minh ngoài "bật trong đa số trường hợp"; bài không nêu các con số đó, và cũng không bàn `innodb_flush_log_at_trx_commit` vì chưa mở được trang tham số. (5) Bảng mục 7 ghi PostgreSQL mở kết nối "sau redo và checkpoint cuối phục hồi" dựa trên thứ tự dòng log quan sát ở Lab 2.
+> Lưu ý trung thực: (1) Ví dụ ARIES ở mục 3 do tôi tự dựng và tự lần theo quy tắc; nguồn [W1] không có ví dụ từng bước, và phát biểu của trang đó về phép so `pageLSN` khá rối nên tôi dùng quy tắc chuẩn (làm lại khi `pageLSN < LSN`). Đợt rà soát 2026-12-24 đã đối chiếu một phần toàn văn bài báo ARIES [A1]. (2) Lab chạy trên PostgreSQL 16.16 và đĩa ảo có `fsync` nhanh bất thường; số liệu group commit phản ánh môi trường đó. (3) "Crash" là dừng tiến trình tức thời, và torn page là do tôi ghi rác bằng `dd`; đây là giả lập, không phải mất điện thật. (4) Trang redo log của MySQL không nêu mặc định `innodb_redo_log_capacity`; trang doublewrite không nêu giá trị mặc định tường minh ngoài "bật trong đa số trường hợp"; bài không nêu các con số đó, và cũng không bàn `innodb_flush_log_at_trx_commit` vì chưa mở được trang tham số. (5) Bảng mục 7 ghi PostgreSQL mở kết nối "sau redo và checkpoint cuối phục hồi" dựa trên thứ tự dòng log quan sát ở Lab 2.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery

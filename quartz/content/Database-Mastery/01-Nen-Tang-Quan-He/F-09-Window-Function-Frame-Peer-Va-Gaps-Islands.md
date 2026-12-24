@@ -4,7 +4,7 @@ domain: database
 status: active
 created: 2026-12-23
 updated: 2026-12-24
-source_checked: 2026-12-23
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 28 min
 tags: [database, database-mastery, sql, window-function, frame, gaps-and-islands, performance, postgresql, learning]
@@ -106,7 +106,7 @@ Window chạy sau grouping và `HAVING`; nếu truy vấn có aggregate, window 
 
 ## 4. Thực thi và chi phí
 
-Plan điển hình là `Sort -> WindowAgg`. `WindowAgg` đọc row đã xếp, giữ partition hiện tại trong một tuplestore (tràn đĩa khi vượt `work_mem` ◇) và cập nhật trạng thái aggregate.
+Plan điển hình là `Sort -> WindowAgg`. `WindowAgg` đọc row đã xếp, giữ partition hiện tại trong một tuplestore (tràn đĩa khi vượt `work_mem`; lab 16.16: `work_mem = 64kB` thì node `WindowAgg` có `temp read`/`written`) và cập nhật trạng thái aggregate.
 
 Nhiều window có cùng `PARTITION BY`/`ORDER BY` thấy cùng thứ tự; khác đặc tả thường cần thêm bước sort, và không có bảo đảm thứ tự giữa chúng [S2]. Gộp các định nghĩa bằng `WINDOW w AS (...)`.
 
@@ -191,7 +191,7 @@ FROM (SELECT ts, v, count(v) OVER (ORDER BY ts) AS grp FROM sensor) t;
 
 **Hiện tượng.** "3 đơn mới nhất của mỗi khách" mất gần một giây dù có index hoàn hảo và chỉ trả 3.000 row.
 
-**Nguyên nhân.** `WindowAgg` vẫn phải đi qua mọi row của mọi partition. PostgreSQL có **Run Condition** (15+ ◇) giúp ngừng tính `row_number` khi đã vượt ngưỡng, nhưng index scan bên dưới vẫn đọc tiếp để tìm partition kế.
+**Nguyên nhân.** `WindowAgg` vẫn phải đi qua mọi row của mọi partition. PostgreSQL có **Run Condition** (từ bản 15 [S8][S5]) giúp ngừng tính `row_number` khi đã vượt ngưỡng, nhưng index scan bên dưới vẫn đọc tiếp để tìm partition kế.
 
 **Lab (đã chạy), 1.000.000 row, 1.000 khách, index `(cust, at DESC)`:**
 
@@ -210,7 +210,7 @@ FROM (SELECT ts, v, count(v) OVER (ORDER BY ts) AS grp FROM sensor) t;
 
 **Lab (đã chạy), 50.000 row, `ROWS BETWEEN 1000 PRECEDING AND CURRENT ROW`:** `numeric` 78 ms; `float8` **2.988 ms**, chậm khoảng 38 lần.
 
-**Xử lý.** Ép sang `numeric` hoặc số nguyên đơn vị nhỏ nếu chấp nhận được; rút ngắn frame; hoặc tính hiệu hai tổng luỹ kế (chấp nhận sai số dấu phẩy động một cách có ý thức). `max`/`min` trên frame trượt cũng thuộc nhóm phải tính lại ◇.
+**Xử lý.** Ép sang `numeric` hoặc số nguyên đơn vị nhỏ nếu chấp nhận được; rút ngắn frame; hoặc tính hiệu hai tổng luỹ kế (chấp nhận sai số dấu phẩy động một cách có ý thức). `max`/`min` trên frame trượt cũng thuộc nhóm phải tính lại, vì không có hàm nghịch đảo (`pg_aggregate.aggminvtransfn` trống trên 16.16).
 
 **Phát hiện.** `EXPLAIN ANALYZE`: toàn bộ thời gian nằm ở `WindowAgg`, không phải `Sort`.
 
@@ -279,14 +279,16 @@ FROM (SELECT ts, v, count(v) OVER (ORDER BY ts) AS grp FROM sensor) t;
 | Thứ tự sau grouping/`HAVING`, chia sẻ thứ tự giữa window | S2 |
 | Inverse transition, `float8`, độ phức tạp | S3 |
 | `IGNORE NULLS` ở PostgreSQL 19 | S4 |
+| Tối ưu window function từ PostgreSQL 15 | S8 |
 | Bảng frame, plan, thời gian, buffer | Lab PostgreSQL 16.16 |
 
 - **S1** — https://www.postgresql.org/docs/current/sql-expressions.html
 - **S2** — https://www.postgresql.org/docs/current/queries-table-expressions.html
 - **S3** — https://www.postgresql.org/docs/current/xaggr.html
 - **S4** — https://www.postgresql.org/docs/release/19.0/
+- **S8** — https://www.postgresql.org/docs/release/15.0/
 
-> Lưu ý trung thực: ◇ tuplestore tràn đĩa, phiên bản đầu có Run Condition, hành vi `max`/`min` trên frame trượt là kiến thức nền chưa đối chiếu. Mẫu forward-fill và `IGNORE NULLS` chưa chạy (lab là 16.16). Số đo là một lần chạy trên một máy, cache nóng phần lớn.
+> Lưu ý trung thực: mẫu forward-fill đã chạy trên 16.16; `IGNORE NULLS` chưa chạy (cần bản 19). Số đo là một lần chạy trên một máy, cache nóng phần lớn.
 
 ---
 

@@ -19,7 +19,7 @@ aliases: [Phi chuẩn hoá, Denormalization, Bảng tổng hợp, Materialized v
 > [!question] Đọc xong bạn trả lời được 6 câu này
 > 1. Generated column, materialized view, trigger, delta table khác nhau ở độ tươi và ai chịu trách nhiệm đúng?
 > 2. `REFRESH MATERIALIZED VIEW` chặn ai?
-> 3. Vì sao một hàng tổng làm thông lượng ghi giảm hàng chục lần?
+> 3. Vì sao một hàng tổng có thể làm thông lượng ghi giảm khoảng mười lần?
 > 4. Vì sao "tính lại tổng từ bảng gốc" vẫn có thể ghi số sai?
 > 5. Trigger theo hàng có thể chậm theo bình phương trong trường hợp nào?
 > 6. Phát hiện và sửa lệch (drift) thế nào?
@@ -75,7 +75,7 @@ alter table g add column v int generated always as (a*2) virtual;  -- tính lúc
 
 Giới hạn biểu thức: chỉ hàm immutable, chỉ cột của chính hàng, không subquery, không tham chiếu generated column khác; riêng virtual còn không được dùng hàm hay kiểu do người dùng định nghĩa [S3].
 
-Mã nguồn PostgreSQL 18 và 19 từ chối index trên cột virtual với lỗi `indexes on virtual generated columns are not supported` [S9] (chưa chạy; https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/commands/indexcmds.c). Planner có khai triển `v` thành `a*2` rồi khớp expression index hay không thì chưa kiểm ◇. Nếu cần lưu giá trị tốn CPU để khỏi tính lại, dùng `STORED` hoặc expression index.
+Mã nguồn PostgreSQL 18 và 19 từ chối index trên cột virtual với lỗi `indexes on virtual generated columns are not supported` [S9] (chưa chạy; https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/commands/indexcmds.c). Mã nguồn PostgreSQL 19 khai triển cột virtual thành biểu thức của nó trước khi lập kế hoạch [S17], nên về nguyên tắc expression index trên `a*2` khớp được; chưa chạy kiểm ◇. Nếu cần lưu giá trị tốn CPU để khỏi tính lại, dùng `STORED` hoặc expression index.
 
 ## 3. Materialized view
 
@@ -106,9 +106,9 @@ Nguồn: [S1].
 | Thường | 165 – 208 ms | 99 kB |
 | Concurrently | 152 – 214 ms | 27 – 48 kB |
 
-Hai khoảng thời gian chồng lên nhau; lần đo đầu ngay sau khi tạo view cho 100 ms (thường) và 177 ms (concurrently), nên đừng kỳ vọng `CONCURRENTLY` nhanh hơn. Phần đắt là **chạy lại truy vấn trên 2 triệu hàng** ◇; thứ giảm rõ là WAL. Khoá: khi refresh thường còn mở giao dịch, `select` trên view với `lock_timeout='500ms'` bị huỷ với `canceling statement due to lock timeout`; với `CONCURRENTLY` đọc được ngay.
+Hai khoảng thời gian chồng lên nhau; lần đo đầu ngay sau khi tạo view cho 100 ms (thường) và 177 ms (concurrently), nên đừng kỳ vọng `CONCURRENTLY` nhanh hơn. Phần đắt chủ yếu là **chạy lại truy vấn trên 2 triệu hàng** (đo lại trên cùng cỡ bảng: truy vấn riêng khoảng 120 ms, refresh thường khoảng 200 ms); thứ giảm rõ khi dùng `CONCURRENTLY` là WAL. Khoá: khi refresh thường còn mở giao dịch, `select` trên view với `lock_timeout='500ms'` bị huỷ với `canceling statement due to lock timeout`; với `CONCURRENTLY` đọc được ngay.
 
-Lưu ý thêm: truy vấn tạo materialized view chạy trong ngữ cảnh hạn chế bảo mật với `search_path` tạm là `pg_catalog, pg_temp` [S2]: tham chiếu schema tường minh trong hàm được gọi.
+Lưu ý thêm: **từ PostgreSQL 17**, `CREATE`/`REFRESH MATERIALIZED VIEW` chạy với `search_path` tạm là `pg_catalog, pg_temp` [S2][S18], nên hàm được gọi phải tham chiếu schema tường minh (hoặc đặt `search_path` cho hàm). Trên 16.16 trong lab, hàm vẫn thấy `search_path` của phiên: nâng cấp từ 16 trở xuống cần rà điểm này.
 
 ---
 
@@ -275,7 +275,7 @@ Chạy một câu lệnh duy nhất nên hai phía dùng cùng snapshot; với c
 
 **Hiện tượng.** Đổi tên khách hàng kéo theo cập nhật hàng triệu dòng đơn đã chép tên, sinh bloat và WAL.
 
-**Cơ chế.** Một sự kiện đổi ở nguồn thành N lần ghi ở bản sao (*write fan-out*). Nếu cột chép có index, hoặc trang không còn chỗ, `UPDATE` không phải HOT nên phải ghi thêm mọi index [S7].
+**Cơ chế.** Một sự kiện đổi ở nguồn thành N lần ghi ở bản sao (*write fan-out*). Nếu cột chép được một index tham chiếu (trừ index tóm tắt như BRIN), hoặc trang không còn chỗ, `UPDATE` không phải HOT nên phải ghi thêm index [S7].
 
 **Xử lý.** ◇ Chỉ chép thứ **hiếm đổi** hoặc thứ là sự kiện lịch sử (giá lúc đặt: không bao giờ cập nhật, xem F-04 mục 4.6). Cập nhật fan-out lớn thì chia lô. Cân nhắc `fillfactor` thấp hơn cho bảng bị cập nhật nhiều [S7].
 
@@ -319,7 +319,7 @@ Ghi ra trước khi viết code:
 ## 7. Tự kiểm tra
 
 > [!question]- Câu 1. Dashboard chấp nhận cũ 5 phút, truy vấn 8 join chạy 40 giây. Chọn gì?
-> Materialized view, refresh `CONCURRENTLY` theo lịch 5 phút, có khoá ngăn chồng lịch; theo dõi thời gian refresh so với chu kỳ.
+> Materialized view, refresh `CONCURRENTLY` theo lịch **ngắn hơn** 5 phút (độ cũ tối đa xấp xỉ chu kỳ cộng thời gian refresh, ví dụ chu kỳ 4 phút), có khoá ngăn chồng lịch; theo dõi thời gian refresh so với chu kỳ.
 
 > [!question]- Câu 2. Số dư tài khoản phải đúng tuyệt đối, 500 ghi/giây trên một tài khoản?
 > Sổ cái append-only là nguồn; số dư là tổng có checkpoint cộng delta. Nếu cần chặn âm thì buộc phải tuần tự hoá trên một điểm (khoá hàng), và phải thiết kế giao dịch thật ngắn: slot không tự giữ được ràng buộc "tổng không âm".
@@ -367,7 +367,7 @@ Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24
 | S3 | Virtual/stored, mặc định, giới hạn biểu thức | https://www.postgresql.org/docs/19/ddl-generated-columns.html |
 | S4 | Trigger theo hàng/câu lệnh, transition table, `TRUNCATE` | https://www.postgresql.org/docs/19/sql-createtrigger.html |
 | S5 | Materialized view: dữ liệu chỉ mới tới lần refresh | https://www.postgresql.org/docs/19/rules-materializedviews.html |
-| S6 | pg_ivm: phiên bản, cơ chế, khoá, giới hạn | https://github.com/sraoss/pg_ivm |
+| S6 | pg_ivm: phiên bản, cơ chế, khoá, giới hạn (README và `createas.c`) | https://raw.githubusercontent.com/sraoss/pg_ivm/main/README.md ; https://raw.githubusercontent.com/sraoss/pg_ivm/main/createas.c |
 | S7 | Điều kiện HOT, `fillfactor` | https://www.postgresql.org/docs/19/storage-hot.html |
 | S8 | PostgreSQL 18: virtual generated column mặc định (chưa chạy) | https://www.postgresql.org/docs/release/18.0/ |
 | S9 | Không index được cột virtual (mã nguồn REL_19; chưa chạy) | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/commands/indexcmds.c |
@@ -378,6 +378,8 @@ Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24
 | S14 | Wait event `transactionid`, `tuple` | https://www.postgresql.org/docs/19/monitoring-stats.html |
 | S15 | `READ COMMITTED` và `REPEATABLE READ` khi cập nhật đồng thời | https://www.postgresql.org/docs/19/transaction-iso.html |
 | S16 | Ngày phát hành PostgreSQL 19 | https://www.postgresql.org/docs/19/release-19.html |
+| S17 | Planner khai triển virtual generated column (mã nguồn REL_19; chưa chạy) | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/optimizer/prep/prepjointree.c |
+| S18 | PostgreSQL 17: `search_path` an toàn khi bảo trì, gồm materialized view | https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/doc/src/sgml/release-17.sgml |
 | Lab | Số đo, lỗi, pgbench | Tự chạy trên PostgreSQL 16.16 (gói Ubuntu), 2026-12-24 |
 | ◇ | Các chỗ đánh dấu ◇; trần thông lượng theo thời gian giữ khoá; lời giải thích bậc hai | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 

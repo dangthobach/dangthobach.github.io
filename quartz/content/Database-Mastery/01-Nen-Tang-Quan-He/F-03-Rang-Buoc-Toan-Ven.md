@@ -127,9 +127,9 @@ Kết quả: **2 hàng**.
 
 ![[Database-Mastery/assets/dbm-f-03-kiem-tra-roi-chen.svg]]
 
-**Xử lý.** `UNIQUE` + `INSERT ... ON CONFLICT`, hoặc bắt lỗi `23505`. Với quy tắc "duy nhất trong số bản ghi còn hiệu lực" dùng partial unique index `(email) where deleted_at is null` ◇.
+**Xử lý.** `UNIQUE` + `INSERT ... ON CONFLICT`, hoặc bắt lỗi `23505`. Với quy tắc "duy nhất trong số bản ghi còn hiệu lực" dùng partial unique index `(email) where deleted_at is null` [S18].
 
-**Giới hạn.** `UNIQUE` không so được "gần giống" (hoa thường, khoảng trắng) ◇ trừ khi index trên biểu thức chuẩn hoá [S10]. Trên bảng partition, unique phải chứa mọi cột partition key [S2]:
+**Giới hạn.** Mặc định `UNIQUE` không coi các giá trị "gần giống" (khác hoa thường, thừa khoảng trắng) là trùng. Muốn vậy phải dùng index trên biểu thức chuẩn hoá [S10], hoặc với hoa thường có thể dùng collation *nondeterministic* [S19] (lab 16.16 với ICU: `A@x.vn` và `a@x.vn` bị coi là trùng). Trên bảng partition, unique phải chứa mọi cột partition key [S2]:
 
 ```
 ERROR:  UNIQUE constraint on partitioned table must include all partitioning columns
@@ -267,9 +267,9 @@ select pg_sleep(1); commit;
 
 **Cơ chế.** Hai phiên đọc cùng tập nhưng ghi **hàng khác nhau**, không có xung đột ghi-ghi để phát hiện. `SERIALIZABLE` theo dõi phụ thuộc đọc-ghi [S16]; khoá hàng cha biến xung đột thành tường minh.
 
-**Giới hạn.** Với `SERIALIZABLE`, **mọi** giao dịch liên quan phải dùng nó và ứng dụng phải retry; bảo vệ này chưa mở rộng tới hot standby và logical replica [S5]. Với khoá tường minh, chỉ đúng khi mọi đường ghi đều khoá cùng một hàng, và ở `REPEATABLE READ` phải khoá **trước** khi snapshot bị đóng băng [S5]. Trigger đếm hàng cũng gặp đúng vấn đề này nếu không khoá.
+**Giới hạn.** Với `SERIALIZABLE`, **mọi** giao dịch liên quan phải dùng nó và ứng dụng phải retry; bảo vệ này chưa mở rộng tới hot standby và logical replica [S5]. Với khoá tường minh, chỉ đúng khi mọi đường ghi đều khoá cùng một hàng, và ở `REPEATABLE READ` phải khoá **trước** khi snapshot bị đóng băng [S5]. Lưu ý chính câu `SELECT ... FOR UPDATE` cũng chốt snapshot, nên dòng cuối bảng trên **chỉ đúng ở `READ COMMITTED`**: lab hai phiên `repeatable read` cùng khoá hàng `shift` như vậy vẫn còn **0** người trực. Trigger đếm hàng cũng gặp đúng vấn đề này nếu không khoá.
 
-**Cách thiết kế khác.** ◇ Biến bất biến thành một hàng: cột `on_call_count` trên `shift` với `CHECK (on_call_count >= 1)`, cập nhật cùng giao dịch. Ràng buộc một hàng cộng khoá hàng tự nhiên của `UPDATE` làm phần còn lại; đổi lại hàng đó thành điểm nóng.
+**Cách thiết kế khác.** Biến bất biến thành một hàng: cột `on_call_count` trên `shift` với `CHECK (on_call_count >= 1)`, cập nhật cùng giao dịch. Ràng buộc một hàng cộng khoá hàng tự nhiên của `UPDATE` làm phần còn lại (lab 16.16, `read committed`: phiên sau nhận lỗi vi phạm `CHECK`); đổi lại hàng đó thành điểm nóng.
 
 ### 3.6 Chống chồng lấn thời gian
 
@@ -306,7 +306,7 @@ create table line(sku int, during daterange,
 ```sql
 create table ne(x int check (x>0) not enforced);
 insert into ne values (-5);                             -- được phép, vì không kiểm
-alter table ne alter constraint ne_x_check enforced;    -- PG19; kỳ vọng lỗi do hàng -5 ◇
+alter table ne alter constraint ne_x_check enforced;    -- PG19; phải lỗi vì hàng -5 (theo tài liệu: kiểm dữ liệu cũ [S3])
 ```
 
 **Dùng để làm gì.** Ghi lại quy tắc (cho người đọc, công cụ) khi việc kiểm do nơi khác đảm nhiệm. **Nguy hiểm:** database không kiểm, nhưng optimizer **vẫn có thể giả định** dữ liệu thoả ở những quyết định tối ưu không ảnh hưởng tính đúng của kết quả [S2]. Dù vậy, chỉ nên dùng khi có đối soát chứng minh được ◇.
@@ -399,6 +399,8 @@ Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24
 | S15 | `CREATE INDEX CONCURRENTLY` thất bại để lại index invalid | https://www.postgresql.org/docs/19/sql-createindex.html |
 | S16 | Serialization failure do phụ thuộc đọc-ghi | https://www.postgresql.org/docs/19/transaction-iso.html |
 | S17 | Mã lỗi SQLSTATE | https://www.postgresql.org/docs/19/errcodes-appendix.html |
+| S18 | Partial unique index | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/indices.sgml |
+| S19 | Collation nondeterministic | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/charset.sgml |
 | Lab | Kết quả lab, mức khoá quan sát bằng `pg_locks`, `pgrowlocks`, thời gian | Tự chạy trên PostgreSQL 16.16 (gói Ubuntu), 2026-12-24 |
 | ◇ | Các chỗ đánh dấu ◇ trong bài | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 

@@ -58,7 +58,7 @@ Quy định: phải luôn có ít nhất một bác sĩ trực. Hai bác sĩ đa
 
 Một **lịch** (schedule) là dãy thao tác `r(x)`, `w(x)`, `commit` của nhiều giao dịch theo thứ tự thực thi. Hai thao tác **xung đột** khi thuộc hai giao dịch khác nhau, cùng đụng một mục dữ liệu, và ít nhất một là ghi.
 
-Dựng đồ thị: mỗi giao dịch đã commit là một đỉnh; có cạnh T → U khi T bắt buộc đứng trước U. Lịch là **conflict serializable** khi và chỉ khi đồ thị không có chu trình; một thứ tự topo chính là thứ tự tuần tự tương đương. (Khái niệm rộng hơn, *view serializability*, khó kiểm tra về mặt tính toán nên không engine phổ biến nào dùng ◇.)
+Dựng đồ thị: mỗi giao dịch đã commit là một đỉnh; có cạnh T → U khi T bắt buộc đứng trước U. Lịch là **conflict serializable** khi và chỉ khi đồ thị không có chu trình; một thứ tự topo chính là thứ tự tuần tự tương đương. (Khái niệm rộng hơn, *view serializability*, có bài toán kiểm tra là NP-đầy đủ [PA]; theo đánh giá của tôi đó là lý do các engine phổ biến không dùng nó.)
 
 Với dữ liệu nhiều phiên bản, "đọc" trả về một bản cụ thể, nên cạnh được định nghĩa theo phiên bản:
 
@@ -167,7 +167,7 @@ SI chặn được dirty read, non-repeatable read, lost update. Nó **không** 
 
 ### 3.2 SSI
 
-*Serializable Snapshot Isolation* (Cahill và cộng sự, 2008 ◇) giữ SI nguyên vẹn và thêm một bộ dò. Cơ sở lý thuyết: mọi bất thường của SI ứng với một chu trình chứa **hai cạnh `rw` liên tiếp** `Tin → Tpivot → Tout` giữa các giao dịch chạy chồng nhau, trong đó `Tout` commit đầu tiên. [SSI]
+*Serializable Snapshot Isolation* (Cahill, Röhm, Fekete, SIGMOD 2008 [SSI][CA]) giữ SI nguyên vẹn và thêm một bộ dò. Cơ sở lý thuyết: mọi bất thường của SI ứng với một chu trình chứa **hai cạnh `rw` liên tiếp** `Tin → Tpivot → Tout` giữa các giao dịch chạy chồng nhau, trong đó `Tout` commit đầu tiên. [SSI]
 
 SSI không dựng và duyệt cả đồ thị. Thấy cấu trúc đó (gọi là *dangerous structure*) thì huỷ một bên. Không phải cấu trúc nào cũng nằm trong chu trình thật, nên có **false positive**, đổi lấy chi phí thấp. [SSI]
 
@@ -251,10 +251,10 @@ Với `FOR UPDATE`, T2 nhận **dữ liệu mới**, nhưng database không tự
 
 Các mức khoá hàng là `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR KEY SHARE`; mức yếu cho phép kiểm tra khoá ngoại chạy song song với update không đổi khoá. [PG2]
 
-### 5.2 MySQL InnoDB (chưa chạy, theo tài liệu)
+### 5.2 MySQL InnoDB (theo tài liệu 8.4; vài điểm đã chạy trên 8.0.46)
 
 - Mặc định `REPEATABLE READ`. `SELECT` thường đọc snapshot lập ở lần đọc đầu; **locking read, `UPDATE`, `DELETE` đọc bản commit mới nhất** và khoá. [M1]
-- Hệ quả suy ra: lịch A viết bằng `SELECT` thường rồi `UPDATE ... SET v = <số>` sẽ **mất update** ở `REPEATABLE READ`, khác PostgreSQL vốn báo lỗi ◇. Tài liệu cũng khuyên không trộn câu lệnh khoá với `SELECT` thường trong cùng giao dịch ở mức này. [M1]
+- Hệ quả: lịch A viết bằng `SELECT` thường rồi `UPDATE ... SET v = <số>` sẽ **mất update** ở `REPEATABLE READ`, khác PostgreSQL vốn báo lỗi. Đã chạy trên MySQL **8.0.46** (gói Ubuntu): cả hai commit, `x = 70`. Cùng lab, lịch A và B ở `SERIALIZABLE` đều kết thúc bằng lỗi deadlock `1213`. Tài liệu cũng khuyên không trộn câu lệnh khoá với `SELECT` thường trong cùng giao dịch ở mức này. [M1]
 - Trên điều kiện khoảng, InnoDB dùng gap và next-key lock; next-key là khoá record cộng khoảng trống phía trước, chặn phantom. Gap lock không xung đột với nhau, chỉ chặn insert. [M1][M2]
 - `SERIALIZABLE`: như `REPEATABLE READ`, nhưng khi tắt autocommit thì `SELECT` thường thành `SELECT ... FOR SHARE`. [M1] Đó là con đường **2PL**: lịch B sẽ kết thúc bằng deadlock thay vì lỗi serialization.
 
@@ -270,7 +270,7 @@ Các mức khoá hàng là `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR 
 - **Optimistic transaction:** không lấy khoá; mỗi khoá đụng tới được ghi lại kèm sequence number. Lúc commit, trong write thread, nó kiểm trên memtable xem khoá có bị đổi không; trả `Busy` nếu xung đột, `TryAgain` nếu lịch sử memtable không đủ để kết luận. [R1]
 - **Pessimistic transaction:** khoá từng khoá; nếu có snapshot thì sau khi khoá còn kiểm khoá đó có đổi sau snapshot không, đổi thì trả khoá và báo lỗi. Có tuỳ chọn lock timeout, phát hiện deadlock và hạn sống. [R2]
 
-Đó là OCC và khoá kiểu 2PL ở mức key–value. Ngữ nghĩa serializable phụ thuộc việc ứng dụng **đăng ký đủ read set** (bằng `GetForUpdate`) ◇; đọc thường không được theo dõi.
+Đó là OCC và khoá kiểu 2PL ở mức key–value. Ngữ nghĩa serializable phụ thuộc việc ứng dụng **đăng ký đủ read set** (bằng `GetForUpdate`); đọc thường bằng `Get` không được theo dõi. [R3]
 
 ---
 
@@ -303,7 +303,7 @@ Các mức khoá hàng là `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR 
 
 **Cách xử lý.** InnoDB khoá khoảng của index [M2]: chặn thật, có thể deadlock giữa hai insert intention. PostgreSQL SSI không chặn, ghi SIREAD trên page lá index rồi phát hiện khi có insert. [SSI] Cả hai đều phụ thuộc **đường truy cập**: thiếu index phù hợp thì phạm vi khoá phình ra cả bảng (hoặc mọi hàng đã quét).
 
-**Đo.** PostgreSQL: `pg_locks` với `mode = 'SIReadLock'`. [PG1] InnoDB: `performance_schema.data_locks` ◇.
+**Đo.** PostgreSQL: `pg_locks` với `mode = 'SIReadLock'`. [PG1] InnoDB: `performance_schema.data_locks` (đã xem trên 8.0.46: cột `lock_type`, `lock_mode`, `lock_data`).
 
 ### 6.3 False positive và sequential scan
 
@@ -353,7 +353,7 @@ Các mức khoá hàng là `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR 
 ## 7. Phòng thí nghiệm
 
 > [!info] Đã chạy thật
-> PostgreSQL 16.16 với psycopg 3.3.11, và trình mô phỏng Python (hạt giống cố định). InnoDB, Oracle, RocksDB **chưa chạy**.
+> PostgreSQL 16.16 với psycopg 3.3.11, và trình mô phỏng Python (hạt giống cố định). Oracle, RocksDB **chưa chạy**; InnoDB chỉ chạy một kiểm tra nhỏ trên MySQL 8.0.46 (lịch A và B, `data_locks`), không phải bản 8.4 mà tài liệu trích.
 
 ### Lab 1 — Write skew bằng hai cửa sổ `psql`
 
@@ -531,9 +531,12 @@ S2PL trong mô phỏng là bản strong strict (giữ cả S và X), phát hiệ
 - **O1** — Oracle Database Concepts 19c, *Data Concurrency and Consistency*: https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/data-concurrency-and-consistency.html
 - **R1** — `optimistic_transaction.cc` (bản sao trong Apache NiFi MiNiFi C++): https://apache.googlesource.com/nifi-minifi-cpp/+/18f2a7b59bd0845d97d1432f8f4f7b24b27edf05/thirdparty/rocksdb/utilities/transactions/optimistic_transaction.cc
 - **R2** — `pessimistic_transaction.cc` (cùng bản sao): https://apache.googlesource.com/nifi-minifi-cpp/+/18f2a7b59bd0845d97d1432f8f4f7b24b27edf05/thirdparty/rocksdb/utilities/transactions/pessimistic_transaction.cc
-- Trích theo tên, không mở trong phiên này: Cahill, Röhm, Fekete, *Serializable Isolation for Snapshot Databases*, SIGMOD 2008; Kung và Robinson, *On Optimistic Methods for Concurrency Control*, 1981; Bernstein, Hadzilacos, Goodman, *Concurrency Control and Recovery in Database Systems*.
+- **CA** — M. J. Cahill, *Serializable Isolation for Snapshot Databases*, luận án tiến sĩ, University of Sydney, 2009 (bản mở rộng của bài SIGMOD 2008): https://core.ac.uk/download/41233593.pdf
+- **PA** — C. Papadimitriou, *The Serializability of Concurrent Database Updates*, JACM 1979: https://www.cs.purdue.edu/homes/bb/cs542-16Spr/SCDU-Papa-79.pdf
+- **R3** — RocksDB, `include/rocksdb/utilities/transaction.h` (nhánh main): https://raw.githubusercontent.com/facebook/rocksdb/main/include/rocksdb/utilities/transaction.h
+- Trích theo tên, không mở trong phiên này: Kung và Robinson, *On Optimistic Methods for Concurrency Control*, 1981; Bernstein, Hadzilacos, Goodman, *Concurrency Control and Recovery in Database Systems*.
 
-> Lưu ý trung thực: (1) Trình mô phỏng do tôi viết và rút gọn: một mục dữ liệu mỗi lần, không có predicate, không mất điện, SSI chỉ xét cấu trúc tại lúc commit; hành vi PostgreSQL khớp ở bốn lịch đã thử, không phải bằng chứng cho mọi lịch. (2) Toàn văn bài báo Berenson không được mở; chỉ mở trang arXiv và một bản tóm tắt. (3) Phần RocksDB dựa trên mã **cũ**, có thể khác bản hiện hành. (4) Phần InnoDB, Oracle, RocksDB chưa chạy. (5) Các điểm ◇: view serializability, năm và nội dung bài báo Cahill, mất update ở InnoDB `REPEATABLE READ`, write skew ở Oracle `SERIALIZABLE`, `performance_schema.data_locks`, vai trò của `GetForUpdate`. (6) Chứng minh 2PL ở mục 2.1 là lập luận chuẩn trong sách, tôi trình bày lại.
+> Lưu ý trung thực: (1) Trình mô phỏng do tôi viết và rút gọn: một mục dữ liệu mỗi lần, không có predicate, không mất điện, SSI chỉ xét cấu trúc tại lúc commit; hành vi PostgreSQL khớp ở bốn lịch đã thử, không phải bằng chứng cho mọi lịch. (2) Toàn văn bài báo Berenson không được mở; chỉ mở trang arXiv và một bản tóm tắt. (3) Phần RocksDB dựa trên mã **cũ**, có thể khác bản hiện hành. (4) Phần Oracle và RocksDB chưa chạy; InnoDB chỉ chạy lịch A, B và `data_locks` trên MySQL 8.0.46. (5) Điểm ◇ còn lại: write skew ở Oracle `SERIALIZABLE` (suy luận từ cơ chế). (6) Chứng minh 2PL ở mục 2.1 là lập luận chuẩn trong sách, tôi trình bày lại.
 
 ---
 

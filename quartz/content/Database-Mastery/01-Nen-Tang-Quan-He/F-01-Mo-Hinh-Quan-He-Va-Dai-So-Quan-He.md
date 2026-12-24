@@ -60,6 +60,7 @@ aliases: [Mô hình quan hệ, Đại số quan hệ, Relational algebra, Relati
 
 - **Domain**: tập các giá trị hợp lệ của một thuộc tính (số nguyên dương, mã tỉnh, ngày).
 - **Relation** trên các domain S1…Sn: một **tập** các n-tuple, phần tử thứ i lấy từ Si. n là *degree*. [S1]
+- Định nghĩa trên đánh số thuộc tính theo **vị trí**. Chính Codd đề nghị người dùng làm việc với *relationship*, tức dạng không phụ thuộc thứ tự cột, trong đó thuộc tính được gọi theo tên [S1].
 - **Schema** là phần khai báo (tên, thuộc tính, domain, ràng buộc); **instance** là tập tuple tại một thời điểm. Ràng buộc nói về **mọi instance hợp lệ**, không về instance hiện tại.
 
 Vì relation là tập, ba tính chất kéo theo: không có tuple trùng, không có thứ tự giữa các tuple, và mỗi giá trị là "đơn" theo quan điểm của các phép toán (nền của 1NF, xem track chuẩn hoá trong cùng series) [S1].
@@ -68,18 +69,18 @@ Vì relation là tập, ba tính chất kéo theo: không có tuple trùng, khô
 
 | Khái niệm | Định nghĩa |
 |---|---|
-| Superkey | Tập thuộc tính xác định duy nhất tuple trong mọi instance hợp lệ ◇ |
+| Superkey | Tập thuộc tính xác định duy nhất tuple trong mọi instance hợp lệ [S16] |
 | Candidate key | Superkey **tối tiểu**: bỏ bất kỳ thuộc tính nào là mất tính duy nhất |
 | Primary key | Một candidate key được chọn làm định danh chính (Codd gọi bản tối tiểu là *nonredundant*) [S1] |
 | Foreign key | Thuộc tính của R mà giá trị của nó là giá trị khoá của một relation S (S có thể chính là R) [S1] |
 
-Điểm hay bị hiểu sai: **bạn không thể suy ra key bằng cách nhìn dữ liệu**. Cột `email` đang không trùng trong 10 triệu hàng chỉ bác bỏ được giả thuyết "không phải key" theo một chiều: dữ liệu có thể *bác bỏ* một key, không bao giờ *chứng minh* được nó. Key là quyết định nghiệp vụ, và muốn nó đúng thì phải khai báo thành ràng buộc.
+Điểm hay bị hiểu sai: **bạn không thể suy ra key bằng cách nhìn dữ liệu**. Cột `email` đang không trùng trong 10 triệu hàng chỉ nói rằng dữ liệu **chưa bác bỏ** giả thuyết "`email` là key": dữ liệu có thể *bác bỏ* một key, không bao giờ *chứng minh* được nó. Key là quyết định nghiệp vụ, và muốn nó đúng thì phải khai báo thành ràng buộc.
 
 *Surrogate key* ◇ (số tự tăng, UUID) không thay thế candidate key tự nhiên: nếu chỉ khai `id` làm primary key mà quên `UNIQUE (tenant_id, order_code)`, relation theo nghĩa nghiệp vụ vẫn có tuple trùng.
 
 ### 1.3 SQL lệch khỏi mô hình ở đâu
 
-Bảng đối chiếu dưới đây là kiến thức giáo trình ◇; trùng hàng và `ORDER BY` được thấy trong lab và [S15].
+Cột "SQL thực tế" là hành vi quan sát được trên PostgreSQL 16.16 (trùng hàng, bảng không key, `NULL = NULL` không cho TRUE); riêng thứ tự hàng theo [S15].
 
 | Mô hình quan hệ | SQL thực tế | Hệ quả |
 |---|---|---|
@@ -105,7 +106,7 @@ Ký hiệu và định nghĩa theo giáo trình ◇.
 | R − S | hiệu | Có ở R, không ở S | `EXCEPT` |
 | ρ | đổi tên | Để tự join | alias |
 
-Dẫn xuất từ sáu phép trên (công thức giáo trình ◇; phép chia được kiểm bằng ví dụ ở mục 4.3):
+Dẫn xuất từ sáu phép trên (công thức giáo trình; `∩`, semi-join, anti-join và phép chia đã được thử trên 20 000 bộ dữ liệu ngẫu nhiên nhỏ):
 
 ```
 R ⋈p S  = σp (R × S)                        theta join
@@ -124,7 +125,7 @@ Hai tính chất làm đại số này mạnh:
 
 ### 2.2 Luật tương đương: nguyên liệu của optimizer
 
-Các luật trong bảng là kiến thức giáo trình, chưa đối chiếu từng luật với nguồn ◇; phản ví dụ cho π qua hiệu nằm ở mục 6, câu 1, còn thứ tự outer join theo [S5].
+Các luật giáo trình trong bảng đã được thử trên 20 000 relation/bag ngẫu nhiên nhỏ (thử ngẫu nhiên không thay chứng minh); phản ví dụ cho π qua hiệu nằm ở mục 6, câu 1, còn thứ tự outer join theo [S5].
 
 | Luật | Đúng với | Ghi chú |
 |---|---|---|
@@ -146,7 +147,7 @@ Optimizer PostgreSQL biến cây này thành các *path* vật lý rồi tính c
 | 6 | 720 | 30 240 |
 | 10 | 3 628 800 | 17 643 225 600 |
 
-Vì thế PostgreSQL có ba van an toàn (mặc định): `from_collapse_limit` = 8, `join_collapse_limit` = 8, `geqo_threshold` = 12 [S6]. Vượt ngưỡng GEQO, planner chuyển sang tìm kiếm di truyền: nhanh hơn nhưng có thể không ra kế hoạch tốt nhất [S5]. (Đó là số đếm không gian đầy đủ. PostgreSQL ưu tiên các cặp có mệnh đề join và chỉ ghép cặp không có mệnh đề khi không còn lựa chọn [S11].)
+Vì thế PostgreSQL có ba van an toàn (mặc định): `from_collapse_limit` = 8, `join_collapse_limit` = 8, `geqo_threshold` = 12 [S6]. Từ ngưỡng GEQO trở lên (mặc định 12 mục trong `FROM`), planner chuyển sang tìm kiếm di truyền: nhanh hơn nhưng có thể không ra kế hoạch tốt nhất [S5]. (Đó là số đếm không gian đầy đủ. PostgreSQL ưu tiên các cặp có mệnh đề join và chỉ ghép cặp không có mệnh đề khi không còn lựa chọn [S11].)
 
 ---
 
@@ -200,7 +201,7 @@ select c.name from customer c
 
 **Cơ chế.** Câu đầu là semi-join ⋉: mỗi tuple của `customer` xuất hiện tối đa một lần. Câu sau là ⋈: mỗi *cặp khớp* thành một hàng. Trong đại số tập, `π_name(customer ⋈ orders)` khử trùng nên hai câu bằng nhau; trong bag thì không. Tương tự, `select count(city), count(distinct city) from customer` cho `3` và `2`.
 
-**Giới hạn còn lại.** `DISTINCT` không phải thuốc chữa tương đương: nếu hai khách cùng tên "An", `DISTINCT c.name` gộp cả hai, trong khi semi-join giữ hai hàng. Và ◇ `SUM` trên kết quả join một-nhiều bị **nhân bội** (fan-out), nặng nhất khi join hai nhánh một-nhiều từ cùng một cha (mỗi cha có 3 dòng hàng và 2 lần thanh toán → mỗi số tiền đếm lặp).
+**Giới hạn còn lại.** `DISTINCT` không phải thuốc chữa tương đương: nếu hai khách cùng tên "An", `DISTINCT c.name` gộp cả hai, trong khi semi-join giữ hai hàng. Và `SUM` trên kết quả join bị **nhân bội** (fan-out) khi join hai nhánh một-nhiều từ cùng một cha: lab cho một cha có 3 dòng hàng (tổng 60) và 2 lần thanh toán (tổng 300), `SUM` sau join ra 120 và 900.
 
 **Phát hiện.** So số hàng kết quả với số khoá phân biệt của thực thể bạn đang liệt kê: `count(*)` so với `count(distinct c.id)`. Trong `EXPLAIN`, `actual rows` của node join lớn hơn hẳn số hàng phía "một" là dấu hiệu fan-out.
 
@@ -238,7 +239,7 @@ select c.name,o.id from customer c left join orders o
 
 ### 4.3 Phép chia: câu hỏi "cho mọi"
 
-**Hiện tượng.** "Đơn nào đã nộp đủ mọi loại giấy tờ bắt buộc?" SQL không có toán tử chia, và ba cách viết phổ biến cho ba kết quả.
+**Hiện tượng.** "Đơn nào đã nộp đủ mọi loại giấy tờ bắt buộc?" SQL không có toán tử chia, và ba cách viết phổ biến có thể cho ba kết quả khác nhau (rõ nhất khi danh sách bắt buộc rỗng).
 
 ![[Database-Mastery/assets/dbm-f-01-phep-chia.svg]]
 
@@ -266,7 +267,7 @@ select s.app_id from submitted s join required_doc r using(doc_type)
 
 **Điều kiện biên quyết định.** `delete from required_doc;` rồi chạy lại: (A) trả **3** đơn (mọi phần tử của tập rỗng đều thoả, *vacuous truth*, kể cả đơn chưa nộp gì), (C) trả **0** đơn (join rỗng, không còn nhóm nào). Không cách nào "đúng hơn": phải quyết định theo nghiệp vụ. Một cấu hình bắt buộc bị xoá nhầm sẽ làm (A) duyệt mọi hồ sơ.
 
-**Giới hạn.** ◇ (A) thường thành hai anti-join lồng nhau, chi phí có thể cỡ số đơn × số loại; (C) thường là một hash join rồi hash aggregate. Đo bằng `EXPLAIN (ANALYZE, BUFFERS)` trên dữ liệu thật thay vì đoán.
+**Giới hạn.** Trên 16.16, (A) ra `Nested Loop Anti Join` với điều kiện là một *hashed SubPlan* (chỉ tầng ngoài thành anti-join), phải ghép từng đơn với từng loại; (C) ra `Hash Join` rồi `HashAggregate`. Kế hoạch đổi theo dữ liệu và phiên bản, hãy đo bằng `EXPLAIN (ANALYZE, BUFFERS)` trên dữ liệu thật thay vì đoán.
 
 ### 4.4 Join vòng: mọi thứ tự từng cặp đều tệ
 
@@ -330,7 +331,7 @@ explain (costs off) select o.id from orders o join customer c on c.id=o.customer
 
 **Hiện tượng.** `SELECT ... LIMIT 20` không `ORDER BY` "luôn đúng thứ tự" nhiều tháng, rồi đảo lộn sau khi bảng được cập nhật nhiều, chạy song song, hoặc đổi kế hoạch.
 
-**Cơ chế.** Relation không có thứ tự; thứ tự quan sát được là **hiệu ứng phụ** của kiểu scan, kiểu join và thứ tự trên đĩa [S15] (ví dụ hash aggregate hay parallel scan ◇). Đây đúng là *ordering dependence* mà Codd muốn loại [S1].
+**Cơ chế.** Relation không có thứ tự; thứ tự quan sát được là **hiệu ứng phụ** của kiểu scan, kiểu join và thứ tự trên đĩa [S15] (ví dụ node `Gather` của truy vấn song song đọc hàng từ các worker theo thứ tự tuỳ tiện [S17]). Đây đúng là *ordering dependence* mà Codd muốn loại [S1].
 
 **Xử lý.** Luôn `ORDER BY` khi thứ tự có ý nghĩa, và kết bằng một cột duy nhất (`ORDER BY created_at, id`) để phân trang không lặp hoặc sót. **Phát hiện** trong test: chạy với `set enable_seqscan=off` hoặc chèn dữ liệu xáo trộn xem test còn xanh không.
 
@@ -342,13 +343,13 @@ explain (costs off) select o.id from orders o join customer c on c.id=o.customer
 > Không. *Relation* là chính bảng theo nghĩa toán học: một tập tuple. Liên kết giữa các bảng là foreign key.
 
 > [!question]- "Viết subquery luôn chậm hơn join"
-> Planner thường biến `EXISTS`/`IN` thành semi-join ◇ (lab 16.16: câu `EXISTS` ở mục 4.1 chạy bằng Hash Join sau khi HashAggregate khoá phía trong). Hai cách còn **không tương đương** khi có trùng (mục 4.1), nên chọn theo nghĩa trước.
+> PostgreSQL có thể biến subquery `EXISTS`/`IN` trong `WHERE` thành semi-join [S18] (lab 16.16: câu `EXISTS` ở mục 4.1 chạy bằng Hash Join sau khi HashAggregate khoá phía trong, hoặc Hash Semi Join sau `ANALYZE`). Hai cách còn **không tương đương** khi có trùng (mục 4.1), nên chọn theo nghĩa trước.
 
 > [!question]- "Thứ tự viết JOIN quyết định thứ tự thực thi"
 > Với inner join thì không (tới ngưỡng `join_collapse_limit`). Với outer join, ngoặc và thứ tự có thể đổi **nghĩa**.
 
 > [!question]- "`DISTINCT` sửa được join bị nhân hàng"
-> ◇ Nó che triệu chứng, có thể gộp nhầm hai thực thể khác nhau, không cứu được `SUM` bị nhân bội, và tốn thêm một bước khử trùng.
+> Nó che triệu chứng, có thể gộp nhầm hai thực thể khác nhau, và tốn thêm một bước khử trùng. `SUM(DISTINCT ...)` cũng không cứu được tổng bị nhân bội: lab với hai dòng hàng cùng giá 10 cho 10 thay vì 20.
 
 > [!question]- "Database quan hệ không làm được cây/đồ thị"
 > `WITH RECURSIVE` làm được bao đóng bắc cầu [S9]. Giới hạn nằm ở **đại số thuần**, và ở hiệu năng với đồ thị dày, không phải ở SQL hiện đại.
@@ -373,7 +374,7 @@ explain (costs off) select o.id from orders o join customer c on c.id=o.customer
 > Toàn bộ `π_X(R)`. Lưu ý: đó là các X **có mặt trong R**. Cách (A) ở mục 4.3 duyệt `application` nên còn trả cả đơn chưa có hàng nào trong `submitted`.
 
 > [!question]- Câu 5. Vì sao khai `UNIQUE` có thể làm truy vấn nhanh hơn ngoài việc có thêm index?
-> Nó cho planner biết mỗi khoá khớp tối đa một hàng: bỏ được left join thừa (lab), gộp self-join (PG18+ [S8]), ước lượng join chính xác hơn ◇.
+> Nó cho planner biết mỗi khoá khớp tối đa một hàng: bỏ được left join thừa (lab), gộp self-join (PG18+ [S8]), ước lượng selectivity chính xác hơn (planner dùng thông tin unique) [S19].
 
 > [!question]- Câu 6. Ba bảng join theo A–B, B–C (không có A–C). Có rơi vào bẫy mục 4.4 không?
 > Đồ thị join là acyclic, nên về lý thuyết lọc semi-join trước giữ được trung gian không quá đầu ra. Kế hoạch nhị phân cụ thể vẫn có thể phình nếu chọn thứ tự xấu, nhưng **tồn tại** thứ tự và cách lọc tốt.
@@ -420,6 +421,10 @@ Mọi URL dưới đây đã được mở để đối chiếu ngày 2026-12-24
 | S13 | First-order không diễn đạt được bao đóng bắc cầu (Libkin) | https://homepages.inf.ed.ac.uk/libkin/papers/dbpl95b.pdf |
 | S14 | Thuật toán Yannakakis | https://pages.cs.wisc.edu/~paris/lecture-notes/lecture4.pdf |
 | S15 | Không `ORDER BY` thì thứ tự không được bảo đảm | https://www.postgresql.org/docs/19/queries-order.html |
+| S16 | Superkey, candidate key (slide CS480, UIC) | https://www.cs.uic.edu/~bglavic/cs480/2025-spring/pdfs/slides/ch06-db-design-handout.pdf |
+| S17 | `Gather` không giữ thứ tự (mã nguồn tài liệu, REL_19) | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/doc/src/sgml/parallel.sgml |
+| S18 | Chuyển `IN`/`EXISTS` thành join (mã nguồn REL_19) | https://raw.githubusercontent.com/postgres/postgres/REL_19_STABLE/src/backend/optimizer/plan/subselect.c |
+| S19 | Ước lượng selectivity dùng thông tin unique (mã nguồn REL_16) | https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/utils/adt/selfuncs.c |
 | Lab | Mọi kết quả SQL, kế hoạch, thời gian | Tự chạy trên PostgreSQL 16.16 (gói Ubuntu), 2026-12-24 |
 | ◇ | Các chỗ đánh dấu ◇ trong bài | Kiến thức nền hoặc khuyến nghị, chưa đối chiếu nguồn |
 

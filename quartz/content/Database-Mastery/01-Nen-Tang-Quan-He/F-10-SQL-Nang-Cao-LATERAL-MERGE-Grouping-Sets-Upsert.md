@@ -4,7 +4,7 @@ domain: database
 status: active
 created: 2026-12-23
 updated: 2026-12-24
-source_checked: 2026-12-23
+source_checked: 2026-12-24
 difficulty: ⭐⭐⭐⭐
 estimated-read: 30 min
 tags: [database, database-mastery, sql, lateral, merge, grouping-sets, upsert, on-conflict, concurrency, postgresql, learning]
@@ -85,7 +85,7 @@ Lab với dữ liệu có `product` là NULL thật:
 
 Hai dòng `N | NULL` trông y hệt. `GROUPING(region, product)` trả bitmask: bit bật nghĩa là cột đó **bị gộp**. Đừng dùng `COALESCE(product, 'Tổng')`.
 
-Về thực thi, planner có thể phục vụ các set lồng nhau bằng một lần sort, dùng nhiều bảng hash, hoặc kết hợp (`MixedAggregate`) ◇. `CUBE` trên n cột sinh 2ⁿ set.
+Về thực thi, planner có thể phục vụ các set lồng nhau bằng một lần sort, dùng nhiều bảng hash, hoặc kết hợp (`MixedAggregate`) [S9]. `CUBE` trên n cột sinh 2ⁿ set.
 
 ## 3. `ON CONFLICT`: bên trong
 
@@ -103,7 +103,7 @@ Cơ chế (**speculative insertion**) [S3]: dò index trước; không thấy th
 Hệ quả quan sát được trên lab:
 
 - **Đốt sequence.** `tag(id serial, name UNIQUE)`: chèn `a` (id 1), ba lần chèn trùng `a` với `DO NOTHING`, rồi chèn `b` nhận **id 5**. Giá trị mặc định được lấy trước khi biết có xung đột.
-- **`DO UPDATE` "vô hại" vẫn ghi.** `SET name = excluded.name` để ép `RETURNING id`: `ctid` đổi từ `(0,1)` sang `(0,4)`, tức thêm một phiên bản tuple, WAL, và việc cho vacuum.
+- **`DO UPDATE` "vô hại" vẫn ghi.** `SET name = excluded.name` để ép `RETURNING id`: `ctid` đổi từ `(0,1)` sang `(0,3)`, tức thêm một phiên bản tuple, WAL, và việc cho vacuum.
 - **Điều kiện `DO UPDATE ... WHERE`** false thì không ghi và **không trả row** [S2], nhưng row **vẫn bị khoá**: phiên khác `UPDATE` row đó đã hết `lock_timeout` trong khi phiên upsert còn mở.
 
 ## 4. `MERGE`
@@ -129,7 +129,7 @@ WHEN NOT MATCHED THEN INSERT VALUES (s.sku, s.d);
 
 > [!note] Ghi chú phiên bản (kiểm tra ngày 2026-12-23)
 > - PostgreSQL hỗ trợ `MERGE` từ bản 15; mức hỗ trợ ở các engine khác không đồng đều, còn MySQL/MariaDB dùng `ON DUPLICATE KEY` [S7].
-> - `WHEN NOT MATCHED BY SOURCE` là phần mở rộng ngoài chuẩn [S4][S7]. Theo kiến thức nền, nó cùng `RETURNING`/`merge_action()` xuất hiện từ bản 17 ◇.
+> - `WHEN NOT MATCHED BY SOURCE` là phần mở rộng ngoài chuẩn [S4][S7]. Nó cùng `RETURNING`/`merge_action()` xuất hiện từ bản 17 [S8].
 > - PostgreSQL 19 thêm `INSERT ... ON CONFLICT DO SELECT ... RETURNING`, có thể kèm `FOR UPDATE/SHARE` [S5][S2].
 > - Lab bài này chạy trên **16.16**; phần của 17 và 19 **chưa chạy**.
 
@@ -226,7 +226,7 @@ Với phép cộng dồn, ghi id sự kiện vào bảng `processed(event_id PRI
 > Chuẩn hơn về cú pháp, yếu hơn về đồng thời cho upsert.
 
 > [!question]- "`ON CONFLICT DO NOTHING` thì không tốn gì"
-> Vẫn đốt sequence, chạy trigger `BEFORE INSERT` ◇, và có thể phải chờ transaction kia.
+> Vẫn đốt sequence, vẫn chạy trigger `BEFORE INSERT` (lab 16.16), và có thể phải chờ transaction kia.
 
 > [!question]- "`SELECT ... FOR UPDATE` rồi `INSERT` là đủ"
 > Không khoá được row chưa tồn tại.
@@ -246,7 +246,7 @@ Với phép cộng dồn, ghi id sự kiện vào bảng `processed(event_id PRI
 > Cả hai lấy khoá theo cùng một thứ tự toàn cục nên không tạo được chu trình chờ.
 
 > [!question]- Câu 4. Xác định row được chèn hay cập nhật?
-> Với `MERGE` dùng `merge_action()`. Mẹo `xmax <> 0` sau `ON CONFLICT` không phải giao diện được tài liệu hoá ◇.
+> Với `MERGE` (17+) dùng `merge_action()`. Với `ON CONFLICT DO UPDATE` từ PostgreSQL 18, `RETURNING` đọc được `old.*`, và giá trị cũ chỉ khác NULL khi có xung đột [S2], nên `old.<khoá chính> IS NULL` nghĩa là row vừa được chèn (chưa chạy, lab là 16.16). Mẹo `xmax <> 0` không được trang `INSERT` nhắc tới, đừng dựa vào nó.
 
 ## 8. Checklist
 
@@ -271,6 +271,8 @@ Với phép cộng dồn, ghi id sự kiện vào bảng `processed(event_id PRI
 | `DO SELECT` mới ở 19 | S5 |
 | Hành vi `MERGE`/`ON CONFLICT` theo mức isolation | S6 |
 | `MERGE` từ PostgreSQL 15, khác biệt giữa engine | S7 |
+| `merge_action()`, `NOT MATCHED BY SOURCE` từ bản 17 | S8 |
+| Chiến lược thực thi grouping sets | S9 |
 | Đốt sequence, ghi phiên bản, khoá row, race, deadlock | Lab PostgreSQL 16.16 |
 
 - **S1** — https://www.postgresql.org/docs/current/queries-table-expressions.html
@@ -280,8 +282,10 @@ Với phép cộng dồn, ghi id sự kiện vào bảng `processed(event_id PRI
 - **S5** — https://www.postgresql.org/docs/release/19.0/
 - **S6** — https://www.postgresql.org/docs/current/transaction-iso.html
 - **S7** — https://modern-sql.com/caniuse/merge
+- **S8** — https://www.postgresql.org/docs/release/17.0/
+- **S9** — https://raw.githubusercontent.com/postgres/postgres/REL_16_STABLE/src/backend/executor/nodeAgg.c
 
-> Lưu ý trung thực: ◇ phiên bản đầu của `merge_action()`/`NOT MATCHED BY SOURCE`, chiến lược thực thi grouping sets, trigger `BEFORE INSERT` khi xung đột, mẹo `xmax` là kiến thức nền chưa đối chiếu. Tính năng 17 và 19 chưa chạy.
+> Lưu ý trung thực: khuyên không dựa vào `xmax` là đánh giá của tác giả. Tính năng 17, 18 và 19 chưa chạy.
 
 <!-- chain:start -->
 ## 🧭 Đọc tiếp trong Database Mastery
