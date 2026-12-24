@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Subtrans</title><desc>Subxid overflow va multixact</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line{stroke:#52606D;stroke-width:1.6}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.white{fill:#FFFFFF;stroke:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="400" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="30" font-size="17">Hai SLRU dễ nghẽn: pg_subtrans và pg_multixact</text>
+<rect class="amber" x="30" y="60" width="250" height="66" rx="8"/>
+<text class="s c" x="155" y="80.2">PGPROC của giao dịch ghi</text>
+<text class="m c" x="155" y="97.2">cache tối đa 64 subxid</text>
+<text class="m c" x="155" y="114.2">quá 64: cờ overflowed</text>
+<rect class="white" x="355" y="60" width="250" height="66" rx="8"/>
+<text class="s c" x="480" y="80.2">Snapshot của backend khác</text>
+<text class="m c" x="480" y="97.2">thấy overflowed: không tin</text>
+<text class="m c" x="480" y="114.2">danh sách subxid được nữa</text>
+<rect class="red" x="680" y="60" width="250" height="66" rx="8"/>
+<text class="s c" x="805" y="80.2">pg_subtrans (SLRU)</text>
+<text class="m c" x="805" y="97.2">xid con → xid cha</text>
+<text class="m c" x="805" y="114.2">2 048 xid mỗi trang</text>
+<line x1="280" y1="93" x2="355" y2="93" marker-end="url(#a)"/>
+<line x1="605" y1="93" x2="680" y2="93" marker-end="url(#a)"/>
+<text class="m c" x="642.5" y="87" font-size="11.5">tra cha</text>
+<text class="b" x="30" y="170" font-size="14">Row lock: xmax chỉ chứa được một ID</text>
+<rect class="green" x="30" y="190" width="270" height="60" rx="8"/>
+<text class="s c" x="165" y="215.6" font-size="13">1 người khoá</text>
+<text class="m c" x="165" y="233.6" font-size="13">xmax = xid của họ</text>
+<rect class="purple" x="360" y="190" width="270" height="60" rx="8"/>
+<text class="s c" x="495" y="215.6" font-size="13">người thứ 2 cùng khoá</text>
+<text class="m c" x="495" y="233.6" font-size="13">xmax = MultiXactId mới</text>
+<rect class="red" x="690" y="190" width="240" height="60" rx="8"/>
+<text class="s c" x="810" y="215.6" font-size="13">pg_multixact</text>
+<text class="m c" x="810" y="233.6" font-size="13">offsets → members</text>
+<line x1="300" y1="220" x2="360" y2="220" marker-end="url(#a)"/>
+<line x1="630" y1="220" x2="690" y2="220" marker-end="url(#a)"/>
+<rect class="white" x="30" y="290" width="900" height="76" rx="8"/>
+<text class="s c" x="480" y="323.6" font-size="13">Lab: giao dịch dài giữ 10 savepoint: Subtrans blks_hit 90 840, blks_read 0, 6 058 tps</text>
+<text class="m c" x="480" y="341.6" font-size="13">giữ 100 savepoint: blks_hit 7 706 567, blks_read 456 630, 4 141 tps</text>
+</svg>

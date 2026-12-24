@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 310" width="960" height="310" role="img" font-family="Segoe UI,Arial,sans-serif" font-size="12" stroke-width="1.5">
+<title>Đổi ràng buộc ba bước</title><style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="310" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="32" font-size="17">Thêm NOT NULL trên bảng lớn mà không quét dưới khoá độc quyền</text>
+<rect class="green" x="24" y="70" width="276" height="110" rx="8"/>
+<text class="s c" x="162" y="111.5" font-size="13">ADD CHECK … NOT VALID</text>
+<text class="m c" x="162" y="129.6" font-size="13">ACCESS EXCLUSIVE</text>
+<text class="m c" x="162" y="147.6" font-size="13">không quét, 1 ms</text>
+<circle class="tblue" cx="38" cy="70" r="10"/>
+<text class="w b c" x="38" y="74" font-size="11.5">1</text>
+<line x1="302" y1="125" x2="340" y2="125" marker-end="url(#a)"/>
+<rect class="blue" x="342" y="70" width="276" height="110" rx="8"/>
+<text class="s c" x="480" y="111.5" font-size="13">VALIDATE CONSTRAINT</text>
+<text class="m c" x="480" y="129.6" font-size="13">SHARE UPDATE EXCL.</text>
+<text class="m c" x="480" y="147.6" font-size="13">quét 150 ms, vẫn ghi được</text>
+<circle class="tblue" cx="356" cy="70" r="10"/>
+<text class="w b c" x="356" y="74" font-size="11.5">2</text>
+<line x1="620" y1="125" x2="658" y2="125" marker-end="url(#a)"/>
+<rect class="green" x="660" y="70" width="276" height="110" rx="8"/>
+<text class="s c" x="798" y="111.5" font-size="13">SET NOT NULL</text>
+<text class="m c" x="798" y="129.6" font-size="13">ACCESS EXCLUSIVE</text>
+<text class="m c" x="798" y="147.6" font-size="13">dùng CHECK, bỏ quét: 0,4 ms</text>
+<circle class="tblue" cx="674" cy="70" r="10"/>
+<text class="w b c" x="674" y="74" font-size="11.5">3</text>
+<rect class="amber" x="24" y="220" width="912" height="62" rx="8"/>
+<text class="s c" x="480" y="246.6" font-size="13">Làm thẳng SET NOT NULL: quét cả bảng (179 ms với 2 triệu hàng) trong khi giữ ACCESS EXCLUSIVE</text>
+<text class="m c" x="480" y="264.6" font-size="13">mỗi bước có khoá độc quyền vẫn cần lock_timeout + thử lại</text>
+</svg>

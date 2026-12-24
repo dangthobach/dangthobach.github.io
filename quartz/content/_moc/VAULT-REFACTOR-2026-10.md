@@ -245,6 +245,6 @@ SORT updated DESC
 
 ## 10. Database Mastery (2026-12-23)
 
-- Tạo thư mục `Database-Mastery/` gồm: [[Database-Mastery/00-Hub-Database-Mastery]], [[Database-Mastery/01-Ban-Do-Bai-Cu]], [[Database-Mastery/L0-01-Ban-Do-Cac-Ho-Database]], [[Database-Mastery/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong]] và 5 file SVG trong `Database-Mastery/assets/`.
+- Tạo thư mục `Database-Mastery/` gồm: [[Database-Mastery/00-Hub-Database-Mastery]], [[Database-Mastery/01-Ban-Do-Bai-Cu]], [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database]], [[Database-Mastery/05-Key-Value/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong]] và 5 file SVG trong `Database-Mastery/assets/`.
 - Chỉ tạo mới và append: thêm mục "Bổ sung (2026-12-23)" vào cuối `_moc/MOC-Database`, `_moc/MOC-Database-Internals`, `Database-Patterns/00-Hub-Database-Persistence`, `Database-Patterns/PostgreSQL/00-PostgreSQL-Hub`. Không đổi tên, di chuyển, gộp hay sửa dòng cũ của bài nào; không bump `updated` của note cũ.
 - Việc mở cho P2/P4: 3 cặp nghi trùng PostgreSQL/04–06 ↔ `concepts/`, cụm sharding, cụm index (danh sách ở mục 9 của bản đồ bài cũ).

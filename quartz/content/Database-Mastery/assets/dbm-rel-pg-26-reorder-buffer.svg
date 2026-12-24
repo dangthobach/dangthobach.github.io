@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" font-family="Segoe UI,Arial,sans-serif" font-size="12" stroke-width="1.5">
+<title>Đường đi của một thay đổi qua logical decoding</title><style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.red{fill:#FBE4E2;stroke:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="400" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="32" font-size="17">Từ WAL tới consumer: gom theo transaction, phát theo thứ tự commit</text>
+<text class="b" x="24" y="66" font-size="12.5">WAL (xen kẽ)</text>
+<rect class="blue" x="24" y="78" width="140" height="40" rx="8"/>
+<text class="s c" x="94" y="102.4" font-size="12.5">T1 insert</text>
+<rect class="green" x="176" y="78" width="140" height="40" rx="8"/>
+<text class="s c" x="246" y="102.4" font-size="12.5">T2 insert</text>
+<rect class="red" x="328" y="78" width="140" height="40" rx="8"/>
+<text class="s c" x="398" y="102.4" font-size="12.5">T3 insert</text>
+<rect class="green" x="480" y="78" width="140" height="40" rx="8"/>
+<text class="s c" x="550" y="102.4" font-size="12.5">T2 COMMIT</text>
+<rect class="red" x="632" y="78" width="140" height="40" rx="8"/>
+<text class="s c" x="702" y="102.4" font-size="12.5">T3 ABORT</text>
+<rect class="blue" x="784" y="78" width="140" height="40" rx="8"/>
+<text class="s c" x="854" y="102.4" font-size="12.5">T1 COMMIT</text>
+<line x1="480" y1="122" x2="480" y2="152" marker-end="url(#a)"/>
+<rect class="gray" x="24" y="156" width="912" height="110" rx="8"/>
+<text class="s" x="40" y="178">walsender: reorder buffer (mỗi transaction một hàng đợi; vượt logical_decoding_work_mem thì ghi ra đĩa hoặc stream)</text>
+<rect class="blue" x="60" y="192" width="250" height="58" rx="8"/>
+<text class="s c" x="185" y="216.6" font-size="13">T1: insert</text>
+<text class="m c" x="185" y="234.6" font-size="13">chờ COMMIT</text>
+<rect class="green" x="355" y="192" width="250" height="58" rx="8"/>
+<text class="s c" x="480" y="216.6" font-size="13">T2: insert</text>
+<text class="m c" x="480" y="234.6" font-size="13">COMMIT → phát trước</text>
+<rect class="red" x="650" y="192" width="250" height="58" rx="8"/>
+<text class="s c" x="775" y="216.6" font-size="13">T3: insert</text>
+<text class="m c" x="775" y="234.6" font-size="13">ABORT → bỏ, không phát</text>
+<line x1="480" y1="270" x2="480" y2="300" marker-end="url(#a)"/>
+<rect class="purple" x="60" y="304" width="300" height="62" rx="8"/>
+<text class="s c" x="210" y="330.6" font-size="13">output plugin</text>
+<text class="m c" x="210" y="348.6" font-size="13">pgoutput / test_decoding / wal2json</text>
+<line x1="364" y1="335" x2="440" y2="335" marker-end="url(#a)"/>
+<rect class="green" x="444" y="304" width="200" height="62" rx="8"/>
+<text class="s c" x="544" y="330.6" font-size="13">BEGIN T2 … COMMIT</text>
+<text class="m c" x="544" y="348.6" font-size="13">đi trước</text>
+<rect class="blue" x="660" y="304" width="200" height="62" rx="8"/>
+<text class="s c" x="760" y="330.6" font-size="13">BEGIN T1 … COMMIT</text>
+<text class="m c" x="760" y="348.6" font-size="13">đi sau, dù T1 ghi trước</text>
+</svg>

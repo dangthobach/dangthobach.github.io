@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Hash riêng từng tiến trình và Parallel Hash</title><desc>Không parallel hash thì mỗi tiến trình dựng một bản sao đầy đủ</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.gray{fill:#EEF1F4;stroke:#7B8794}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="440" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Hai cách băm phía build khi có 3 tiến trình</text>
+<text class="tred b" x="24" y="68" font-size="13">Hash Join dưới Gather (mỗi tiến trình tự build)</text>
+<rect class="gray" x="24" y="82" width="272" height="46" rx="8"/>
+<text class="s c" x="160" y="109.4" font-size="12.5">leader: Seq Scan u (đủ 2 triệu)</text>
+<line x1="160" y1="128" x2="160" y2="150" marker-end="url(#a)"/>
+<rect class="red" x="24" y="152" width="272" height="46" rx="8"/>
+<text class="s c" x="160" y="179.4" font-size="12.5">hash table riêng (bản sao)</text>
+<rect class="gray" x="344" y="82" width="272" height="46" rx="8"/>
+<text class="s c" x="480" y="109.4" font-size="12.5">worker 1: Seq Scan u (đủ 2 triệu)</text>
+<line x1="480" y1="128" x2="480" y2="150" marker-end="url(#a)"/>
+<rect class="red" x="344" y="152" width="272" height="46" rx="8"/>
+<text class="s c" x="480" y="179.4" font-size="12.5">hash table riêng (bản sao)</text>
+<rect class="gray" x="664" y="82" width="272" height="46" rx="8"/>
+<text class="s c" x="800" y="109.4" font-size="12.5">worker 2: Seq Scan u (đủ 2 triệu)</text>
+<line x1="800" y1="128" x2="800" y2="150" marker-end="url(#a)"/>
+<rect class="red" x="664" y="152" width="272" height="46" rx="8"/>
+<text class="s c" x="800" y="179.4" font-size="12.5">hash table riêng (bản sao)</text>
+<text class="tgreen b" x="24" y="240" font-size="13">Parallel Hash Join (cùng build một bảng trong shared memory)</text>
+<rect class="gray" x="24" y="254" width="272" height="46" rx="8"/>
+<text class="s c" x="160" y="281.4" font-size="12.5">leader: Parallel Seq Scan u (1/3)</text>
+<line x1="160" y1="300" x2="330" y2="338" marker-end="url(#a)"/>
+<rect class="gray" x="344" y="254" width="272" height="46" rx="8"/>
+<text class="s c" x="480" y="281.4" font-size="12.5">worker 1: Parallel Seq Scan u (1/3)</text>
+<line x1="480" y1="300" x2="480" y2="338" marker-end="url(#a)"/>
+<rect class="gray" x="664" y="254" width="272" height="46" rx="8"/>
+<text class="s c" x="800" y="281.4" font-size="12.5">worker 2: Parallel Seq Scan u (1/3)</text>
+<line x1="800" y1="300" x2="630" y2="338" marker-end="url(#a)"/>
+<rect class="green" x="200" y="340" width="560" height="52" rx="8"/>
+<text class="s c" x="480" y="361.6" font-size="12.5">một hash table dùng chung (DSM)</text>
+<text class="m c" x="480" y="379.1" font-size="12.5">ngân sách bộ nhớ gộp của các tiến trình</text>
+<text class="m" x="24" y="424">Lab 19.0: build đọc 6 triệu hàng so với 2 triệu; thời gian 2,35 s so với 1,88 s.</text>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Xung đột ghi và write skew dưới snapshot isolation</title><desc>Trái: hai transaction ghi cùng một tài liệu, bên sau bị abort ngay. Phải: hai transaction ghi hai tài liệu khác nhau dựa trên cùng một ảnh, cả hai commit và bất biến bị phá</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Snapshot isolation chặn được gì và để lọt gì</text>
+<rect class="white" x="16" y="52" width="456" height="434" rx="8"/>
+<text class="b" x="32" y="78" font-size="14">A. Cùng một tài liệu: write conflict</text>
+<rect class="blue" x="56" y="92" width="170" height="32" rx="8"/>
+<text class="s c" x="141" y="112.2">Transaction T1</text>
+<rect class="purple" x="262" y="92" width="170" height="32" rx="8"/>
+<text class="s c" x="347" y="112.2">Transaction T2</text>
+<rect class="gray" x="40" y="140" width="200" height="46" rx="8"/>
+<text class="c" x="140" y="158.8" font-size="11.5">đọc ảnh tại lúc bắt đầu</text>
+<text class="m c" x="140" y="175.3" font-size="11.5">A = 100</text>
+<rect class="gray" x="252" y="140" width="200" height="46" rx="8"/>
+<text class="c" x="352" y="158.8" font-size="11.5">đọc ảnh tại lúc bắt đầu</text>
+<text class="m c" x="352" y="175.3" font-size="11.5">A = 100</text>
+<rect class="green" x="40" y="200" width="200" height="46" rx="8"/>
+<text class="c" x="140" y="218.8" font-size="11.5">update A</text>
+<text class="m c" x="140" y="235.3" font-size="11.5">nhận quyền ghi A</text>
+<rect class="red" x="252" y="260" width="200" height="46" rx="8"/>
+<text class="c" x="352" y="278.8" font-size="11.5">update A</text>
+<text class="m c" x="352" y="295.3" font-size="11.5">WriteConflict (112)</text>
+<rect class="red" x="252" y="320" width="200" height="46" rx="8"/>
+<text class="c" x="352" y="338.8" font-size="11.5">abort ngay, không chờ</text>
+<text class="m c" x="352" y="355.3" font-size="11.5">lab: 0,9 ms</text>
+<rect class="green" x="40" y="320" width="200" height="46" rx="8"/>
+<text class="c" x="140" y="338.8" font-size="11.5">commit</text>
+<text class="m c" x="140" y="355.3" font-size="11.5">A = 101</text>
+<rect class="amber" x="252" y="382" width="200" height="46" rx="8"/>
+<text class="c" x="352" y="400.8" font-size="11.5">chạy lại TOÀN BỘ</text>
+<text class="m c" x="352" y="417.3" font-size="11.5">transaction, ảnh mới</text>
+<text class="s" x="40" y="462">Ai ghi trước thắng; bên sau trả giá bằng retry.</text>
+<rect class="white" x="488" y="52" width="456" height="434" rx="8"/>
+<text class="b" x="504" y="78" font-size="14">B. Hai tài liệu khác nhau: write skew</text>
+<rect class="blue" x="528" y="92" width="170" height="32" rx="8"/>
+<text class="s c" x="613" y="112.2">Transaction T1</text>
+<rect class="purple" x="734" y="92" width="170" height="32" rx="8"/>
+<text class="s c" x="819" y="112.2">Transaction T2</text>
+<rect class="gray" x="512" y="140" width="200" height="46" rx="8"/>
+<text class="c" x="612" y="158.8" font-size="11.5">đếm bác sĩ đang trực</text>
+<text class="m c" x="612" y="175.3" font-size="11.5">thấy 2</text>
+<rect class="gray" x="724" y="140" width="200" height="46" rx="8"/>
+<text class="c" x="824" y="158.8" font-size="11.5">đếm bác sĩ đang trực</text>
+<text class="m c" x="824" y="175.3" font-size="11.5">thấy 2</text>
+<rect class="green" x="512" y="200" width="200" height="46" rx="8"/>
+<text class="c" x="612" y="227" font-size="11.5">update a: on = false</text>
+<rect class="green" x="724" y="200" width="200" height="46" rx="8"/>
+<text class="c" x="824" y="227" font-size="11.5">update b: on = false</text>
+<rect class="green" x="512" y="260" width="200" height="46" rx="8"/>
+<text class="c" x="612" y="287" font-size="11.5">commit: thành công</text>
+<rect class="green" x="724" y="260" width="200" height="46" rx="8"/>
+<text class="c" x="824" y="287" font-size="11.5">commit: thành công</text>
+<rect class="red" x="548" y="330" width="336" height="54" rx="8"/>
+<text class="s c" x="716" y="352.7">Kết quả: 0 người trực</text>
+<text class="m c" x="716" y="369.7">bất biến &quot;ít nhất 1&quot; đã bị phá, không có lỗi nào</text>
+<text class="s" x="512" y="416">Cách chặn: cả hai cùng GHI một tài liệu gác</text>
+<text class="m" x="512" y="436">(ví dụ tài liệu ca trực: $inc version)</text>
+<text class="m" x="512" y="456">để biến write skew thành write conflict (case A).</text>
+</svg>

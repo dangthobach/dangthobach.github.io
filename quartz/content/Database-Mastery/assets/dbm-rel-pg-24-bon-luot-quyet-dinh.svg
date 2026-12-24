@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="Segoe UI, Roboto, Helvetica Neue, Arial, sans-serif" font-size="12" stroke-width="1.5">
+<title>Bốn lượt của thuật toán TOAST</title><desc>Thứ tự nén và đẩy ra ngoài khi tuple vượt ngưỡng khoảng 2 kB</desc>
+<style>text{fill:#1F2933}.m{fill:#52606D}.w{fill:#fff}.b{font-weight:700}.s{font-weight:600}.c{text-anchor:middle}.k{font-family:Consolas,Menlo,monospace}line,path{stroke:#52606D;stroke-width:1.6;fill:none}.blue{fill:#E3EDFC;stroke:#2F6FDE}.tblue{fill:#2F6FDE}.green{fill:#DFF3E8;stroke:#1E8E5A}.tgreen{fill:#1E8E5A}.amber{fill:#FBF0D5;stroke:#B7791F}.tamber{fill:#B7791F}.red{fill:#FBE4E2;stroke:#C2413B}.tred{fill:#C2413B}.purple{fill:#ECE6FA;stroke:#6B4FBB}.tpurple{fill:#6B4FBB}.gray{fill:#EEF1F4;stroke:#7B8794}.tgray{fill:#7B8794}.white{fill:#FFFFFF;stroke:#9AA5B1}.twhite{fill:#9AA5B1}</style><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:#52606D;stroke:none"/></marker></defs>
+<rect width="960" height="500" style="fill:#FAFAF7;stroke:none"/>
+<text class="b" x="24" y="34" font-size="17">Khi tuple dài quá ngưỡng (~2.032 byte): bốn lượt, dừng ngay khi đủ nhỏ</text>
+<rect class="blue" x="24" y="56" width="280" height="52" rx="8"/>
+<text class="s c" x="164" y="77.6" font-size="12.5">INSERT / UPDATE</text>
+<text class="m c" x="164" y="95.1" font-size="12.5">tuple &gt; TOAST_TUPLE_THRESHOLD?</text>
+<line x1="304" y1="82" x2="350" y2="82" marker-end="url(#a)"/>
+<rect class="green" x="352" y="56" width="220" height="52" rx="8"/>
+<text class="s c" x="462" y="77.6" font-size="12.5">Không</text>
+<text class="m c" x="462" y="95.1" font-size="12.5">ghi nguyên vào heap</text>
+<rect class="blue" x="60" y="142" width="520" height="56" rx="8"/>
+<text class="s c" x="320" y="165.6" font-size="12.5">Nén cột EXTENDED, lớn nhất trước</text>
+<text class="m c" x="320" y="183.1" font-size="12.5">giá trị vẫn quá to thì đẩy ra ngay</text>
+<circle class="tblue" cx="60" cy="142" r="10"/>
+<text class="w b c" x="60" y="146" font-size="11.5">1</text>
+<line x1="320" y1="198" x2="320" y2="218" marker-end="url(#a)"/>
+<text class="m c" x="364" y="212" font-size="11.5">vẫn còn to</text>
+<rect class="amber" x="60" y="220" width="520" height="56" rx="8"/>
+<text class="s c" x="320" y="243.6" font-size="12.5">Đẩy ra ngoài cột EXTENDED và EXTERNAL</text>
+<text class="m c" x="320" y="261.1" font-size="12.5">lớn nhất trước, tới khi tuple đủ nhỏ</text>
+<circle class="tamber" cx="60" cy="220" r="10"/>
+<text class="w b c" x="60" y="224" font-size="11.5">2</text>
+<line x1="320" y1="276" x2="320" y2="296" marker-end="url(#a)"/>
+<text class="m c" x="364" y="290" font-size="11.5">vẫn còn to</text>
+<rect class="purple" x="60" y="298" width="520" height="56" rx="8"/>
+<text class="s c" x="320" y="321.6" font-size="12.5">Nén cột MAIN</text>
+<text class="m c" x="320" y="339.1" font-size="12.5">MAIN được giữ lại lâu hơn</text>
+<circle class="tpurple" cx="60" cy="298" r="10"/>
+<text class="w b c" x="60" y="302" font-size="11.5">3</text>
+<line x1="320" y1="354" x2="320" y2="374" marker-end="url(#a)"/>
+<text class="m c" x="364" y="368" font-size="11.5">vẫn còn to</text>
+<rect class="red" x="60" y="376" width="520" height="56" rx="8"/>
+<text class="s c" x="320" y="399.6" font-size="12.5">Đẩy ra ngoài cột MAIN (phương án cuối)</text>
+<text class="m c" x="320" y="417.1" font-size="12.5">đích được nới lên mức gần một page</text>
+<circle class="tred" cx="60" cy="376" r="10"/>
+<text class="w b c" x="60" y="380" font-size="11.5">4</text>
+<line x1="164" y1="108" x2="164" y2="140" marker-end="url(#a)"/>
+<text class="m c" x="146" y="128" font-size="11.5">Có</text>
+<text class="b" x="612" y="150" font-size="13">PLAIN</text>
+<text class="m" x="612" y="170">không nén, không đẩy ra</text>
+<text class="m" x="612" y="188">không vừa page: lỗi row is too big</text>
+<text class="b" x="612" y="230" font-size="13">Nén chỉ được nhận khi có lợi</text>
+<text class="m" x="612" y="250">pglz: phải giảm ít nhất 25%</text>
+<text class="m" x="612" y="268">pglz: chỉ tìm lặp trong 4.095 byte</text>
+<text class="m" x="612" y="286">mọi loại: phải giảm hơn 2 byte</text>
+<text class="b" x="612" y="330" font-size="13">Cột nhỏ hơn con trỏ</text>
+<text class="m" x="612" y="350">không bao giờ đáng đẩy ra</text>
+<text class="b" x="612" y="394" font-size="13">Lab: a=900, b=700, c=600 byte</text>
+<text class="m" x="612" y="414">chỉ a (lớn nhất) rời heap,</text>
+<text class="m" x="612" y="432">tuple còn 1.352 byte thì dừng</text>
+<text class="m" x="24" y="478">Ngưỡng tính trên cả tuple, không phải từng cột: nhiều cột vừa phải cũng kích hoạt TOAST.</text>
+</svg>

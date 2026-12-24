@@ -138,4 +138,4 @@ tags: []
 ## Bổ sung (2026-12-23) — Series Database Mastery
 
 - [[Database-Mastery/00-Hub-Database-Mastery|Database Mastery — Hub]] — 20 bài PostgreSQL ở hub này là trục chính của họ Relational; hub mới xếp chúng theo 4 bậc (cơ bản → trung cấp → internals → thực chiến) và liệt kê các khoảng trống còn thiếu (replication/HA, partitioning, backup/PITR).
-- [[Database-Mastery/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — PostgreSQL đứng ở đâu so với 9 họ còn lại.
+- [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — PostgreSQL đứng ở đâu so với 9 họ còn lại.

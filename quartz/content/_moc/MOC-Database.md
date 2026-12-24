@@ -133,5 +133,5 @@ updated: 2026-05-06
 
 - [[Database-Mastery/00-Hub-Database-Mastery|Database Mastery — Hub]] — lộ trình đánh số từ cơ bản đến chuyên sâu, trạng thái từng bài.
 - [[Database-Mastery/01-Ban-Do-Bai-Cu|Bản đồ bài cũ → vị trí mới]] — mỗi bài database cũ thuộc ô nào, cặp nào nghi trùng.
-- [[Database-Mastery/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — 10 họ, 4 cách xếp dữ liệu trên đĩa, 3 mô hình nhân bản.
-- [[Database-Mastery/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 — Redis: kiến trúc và cơ chế bên trong]] — event loop, encoding, RDB/AOF, replication, cluster; có lab đã chạy.
+- [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — 10 họ, 4 cách xếp dữ liệu trên đĩa, 3 mô hình nhân bản.
+- [[Database-Mastery/05-Key-Value/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 — Redis: kiến trúc và cơ chế bên trong]] — event loop, encoding, RDB/AOF, replication, cluster; có lab đã chạy.

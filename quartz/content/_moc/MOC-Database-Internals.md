@@ -61,5 +61,5 @@ updated: 2026-05-01
 ## Bổ sung (2026-12-23) — Series Database Mastery
 
 - [[Database-Mastery/00-Hub-Database-Mastery|Database Mastery — Hub]] — các bài Bitcask / LSM / SSTable / Memtable ở trên được xếp vào ô L1-02 và L1-03 (nền tảng lưu trữ) của lộ trình mới.
-- [[Database-Mastery/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — đặt row store, LSM-tree, column store và inverted index cạnh nhau trên cùng một ví dụ.
-- [[Database-Mastery/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 — Redis internals]] — listpack, quicklist, skiplist, hash table trong một engine thật.
+- [[Database-Mastery/00-Ban-Do/L0-01-Ban-Do-Cac-Ho-Database|L0-01 — Bản đồ các họ database]] — đặt row store, LSM-tree, column store và inverted index cạnh nhau trên cùng một ví dụ.
+- [[Database-Mastery/05-Key-Value/KV-01-Redis-Kien-Truc-Va-Co-Che-Ben-Trong|KV-01 — Redis internals]] — listpack, quicklist, skiplist, hash table trong một engine thật.
