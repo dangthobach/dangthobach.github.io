@@ -296,7 +296,7 @@ Ví dụ với pattern vô hướng `(a)-[:KNOWS]-(b)-[:KNOWS]-(c)` trên đồ 
 
 **Hiện tượng.** Pattern không cận trên `-[:KNOWS*]->` trên đồ thị có chu trình không treo vô hạn trong Cypher, nhưng cũng không trả về.
 
-**Nguyên nhân.** Quy tắc không đi lại relationship [G4] khiến mỗi đường dài tối đa `E` cạnh, nên tập kết quả hữu hạn. Nhưng số đường đi không lặp cạnh (trail) trong đồ thị có chu trình vẫn tăng theo hàm mũ của kích thước đồ thị. Đếm đường đi đơn giữa hai đỉnh là bài toán #P-đầy-đủ. ◇ Kết quả kinh điển của Valiant (1979), trích theo tên.
+**Nguyên nhân.** Quy tắc không đi lại relationship [G4] khiến mỗi đường dài tối đa `E` cạnh, nên tập kết quả hữu hạn. Nhưng số đường đi không lặp cạnh (trail) trong đồ thị có chu trình vẫn tăng theo hàm mũ của kích thước đồ thị. Đếm đường đi đơn giữa hai đỉnh là bài toán `#P`-đầy-đủ. ◇ Kết quả kinh điển của Valiant (1979), trích theo tên.
 
 **Các ngôn ngữ chọn gì.**
 - SQL `WITH RECURSIVE` không có quy tắc nào: `UNION ALL` trên đồ thị có chu trình lặp vô hạn, phải tự chặn bằng `UNION`, mảng đường đi, hoặc mệnh đề `CYCLE`. [G8] Chi tiết và lab ở bài GR-03 (dự kiến).
@@ -469,7 +469,7 @@ Kỳ vọng theo tài liệu: `paths` có thể nhỏ hơn 1 111 110 một chút
 | SQL/PGQ là ISO/IEC 9075-16:2023; PostgreSQL 19 phát hành 19/11/2026, có `GRAPH_TABLE` | G11, G12 |
 | Bảng đo theo độ sâu, kế hoạch thực thi, thời gian BFS; kế hoạch của Apache AGE có `_ag_enforce_edge_uniqueness` | Tôi chạy trực tiếp trên PostgreSQL 16.16 + AGE 1.5.0 và Python 3.13, ngày 2026-12-23 |
 | ◇ GQL và SQL/PGQ dùng chung ngôn ngữ con khớp pattern | Deutsch và cộng sự, SIGMOD 2022, trích theo tên |
-| ◇ Đếm đường đi đơn là #P-đầy-đủ; ngữ nghĩa đếm của bản nháp SPARQL 1.1 không khả thi | Valiant 1979; Arenas, Conca, Pérez, WWW 2012, trích theo tên |
+| ◇ Đếm đường đi đơn là `#P`-đầy-đủ; ngữ nghĩa đếm của bản nháp SPARQL 1.1 không khả thi | Valiant 1979; Arenas, Conca, Pérez, WWW 2012, trích theo tên |
 | ◇ Cú pháp Turtle 1.2 của triple term; sai số ước lượng nhân theo số join; các dạng `DISTINCT` mà planner tự tối ưu | Kiến thức nền, **chưa đối chiếu trong đợt này** |
 
 ### Danh mục nguồn
